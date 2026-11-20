@@ -54,20 +54,16 @@ const Rogue = {
     const C = CONFIG.layerCfg(r.layer);
 
     if (type === 'combat') {
-      const count = U.randInt(...CONFIG.ROGUE.MOBS_PER_ROOM);
-      const mobs = [];
-      for (let i = 0; i < count; i++) {
-        const variant = U.pick(C.mobPool);
-        mobs.push({ variant, skin: this._skin(variant), elite: i === 0 && Math.random() < C.eliteChance });
-      }
-      return { type, layer: r.layer, mobs };
+      // 讨伐配额房：cfg 带配额，首波先进场，后续波由 room 按 spawnInt 补
+      return { type, layer: r.layer, quota: C.killQuota,
+               mobs: this.spawnWave(r.layer, Math.min(C.waveSize, C.killQuota, C.spawnCap)) };
     }
     if (type === 'boss') {
       if (!C.isBossLayer) {                          // 普通层终点：无名守关妖
         const variant = U.pick(C.mobPool);
         return { type: 'boss', layer: r.layer, mobs: [{ variant, skin: this._skin(variant), elite: false, miniboss: true }] };
       }
-      // 妖王层：5/10/…/95 按名册出妖王，99 为终极
+      // 妖王层：5/10/…/95 按名册出妖王，100 为终极
       const idx = Math.min(CONFIG.ROGUE.BOSS_LIST.length, Math.max(1, Math.round(r.layer / CONFIG.ROGUE.BOSS_EVERY)));
       return { type: 'boss', layer: r.layer, mobs: [], boss: true, bossIdx: idx };
     }
@@ -83,6 +79,17 @@ const Rogue = {
   _skin(variant) {
     const pool = CONFIG.ROGUE.MOB_SKINS[variant];
     return pool && pool.length ? U.pick(pool) : undefined;
+  },
+
+  // 生成一批妖物（波次刷怪共用）：变体按层池抽，皮肤/精英随出随掷
+  spawnWave(layer, n) {
+    const C = CONFIG.layerCfg(layer);
+    const list = [];
+    for (let i = 0; i < n; i++) {
+      const variant = U.pick(C.mobPool);
+      list.push({ variant, skin: this._skin(variant), elite: Math.random() < C.eliteChance });
+    }
+    return list;
   },
 
   // 精英房消消配置（应用天赋修饰）+ 英雄快照
@@ -170,7 +177,7 @@ const Rogue = {
       merit: Math.round(CONFIG.ROGUE.BOSS.reward.merit * C.rewardMult),
       shenli: CONFIG.ROGUE.BOSS.reward.shenli + Math.floor(C.rewardMult),
     };
-    if (r.layer >= CONFIG.ROGUE.LAYERS) {            // 99 层终极妖王 → 通关
+    if (r.layer >= CONFIG.ROGUE.LAYERS) {            // 100 层终极妖王 → 通关
       r.merit += rew.merit;
       return { win: true, msg: `第${r.layer}层妖王授首！+${rew.merit}功德` };
     }

@@ -69,6 +69,9 @@ class RoomScene {
       this._spawnBoss();
     } else {
       this.state = 'fight';
+      this.quota = cfg.quota || 0;                    // 讨伐配额（>0 = 波次刷怪房）
+      this.roomKills = 0;
+      this.spawnT = 1.2;                              // 首波补位倒计时
       this._spawnMobs(cfg.mobs || []);
       if (cfg.ambushMerit) this.ambushMerit = cfg.ambushMerit;
     }
@@ -120,6 +123,25 @@ class RoomScene {
       sp.push({ x: c * R.TILE + R.TILE / 2, y: this.mapY + r * R.TILE + R.TILE / 2 });
     }
     return sp;
+  }
+
+  // 补波：从层曲线生成一批，落点避开玩家，带召唤圈提示
+  _nextWave(C) {
+    const remain = this.quota - this.roomKills;
+    const n = Math.max(1, Math.min(C.waveSize, C.spawnCap - this.mobs.length, remain));
+    const list = Rogue.spawnWave(this.cfg.layer, n);
+    const sp = this._spawnPoints().filter(p => U.dist(p.x, p.y, this.px, this.py) > 80);
+    const pool = sp.length ? sp : this._spawnPoints();
+    list.forEach((m, i) => {
+      const s = this._mobStats(m.variant, this.cfg.layer, { elite: m.elite, miniboss: m.miniboss });
+      if (m.skin) s.skin = m.skin;
+      const p = pool[i % pool.length];
+      s.x = p.x + U.randInt(-12, 12); s.y = p.y + U.randInt(-12, 12);
+      s.home = { x: s.x, y: s.y };
+      this.mobs.push(s);
+      this._ringFx(s.x, s.y - 10, '#7f5ddf', 26, 0.35);
+    });
+    this.float('妖气翻涌', '#9b8ae0', this.px, this.py - 66, 11);
   }
 
   _spawnMobs(list) {
@@ -196,7 +218,9 @@ class RoomScene {
 
     const paused = ['event', 'chest', 'talent', 'layer', 'elite', 'equip'].includes(this.state);
     if (paused) {
-      if (this.idle && this.modal) {                  // 全托管：弹窗自动抉择（600ms 停留看清）
+      // 挂机只代「杂活」弹窗（宝箱/装备/绕阵/过层）；技能三选一、奇遇抉择必须玩家亲手点——保参与感
+      const AUTO_KINDS = ['chest', 'equip', 'elite', 'layer'];
+      if (this.idle && this.modal && AUTO_KINDS.includes(this.modal.kind)) {
         if (this.autoT === undefined) this.autoT = 0.6;
         this.autoT -= dt;
         if (this.autoT <= 0) { this.autoT = 0.6; this._autoModal(); }
@@ -243,7 +267,17 @@ class RoomScene {
     this._updateBullets(dt);
 
     // 战斗结束判定
-    if (this.state === 'fight' && this.mobsLeft <= 0) this._onRoomCleared();
+    if (this.state === 'fight') {
+      const C = CONFIG.layerCfg(this.cfg.layer);
+      if (this.quota) {                               // 讨伐配额房：杀满才开门，怪按波次补
+        if (this.roomKills < this.quota && this.mobs.length < C.spawnCap) {
+          this.spawnT -= dt;
+          if (this.spawnT <= 0) { this.spawnT = C.spawnInt; this._nextWave(C); }
+        } else if (this.roomKills >= this.quota && this.mobs.length <= 0) {
+          this._onRoomCleared();
+        }
+      } else if (this.mobsLeft <= 0) this._onRoomCleared();
+    }
 
     // 升级三选一
     if (this.state === 'fight' && r.pendingPicks > 0) {
@@ -471,6 +505,7 @@ class RoomScene {
       return;
     }
     const lv0 = r.lv;
+    if (this.quota) this.roomKills++;                 // 讨伐配额：只认击杀数
     const drop = { merit: CONFIG.ROGUE.MERIT_PER_KILL * m.drop, shenli: CONFIG.ROGUE.SHENLI_PER_KILL * (m.drop > 1 ? m.drop : 1) };
     Rogue.gainKill(drop);
     // 死亡碎裂粒子（按妖物主色）
@@ -485,7 +520,7 @@ class RoomScene {
       this._ringFx(this.px, this.py - 10, '#ffe66d', 64, 0.45);
       this.float(`Lv.${r.lv} 升级！气血回满`, '#ffe66d', this.px, this.py - 52, 14);
     }
-    this.mobsLeft = this.mobs.filter(t => !t.boss).length;
+    this.mobsLeft = this.mobs.length;                // 含妖王：小怪清光而妖王存活不算清房
   }
 
   _onRoomCleared() {
@@ -523,26 +558,11 @@ class RoomScene {
     this.float('此房已清，择路而行的门开了', '#9aa0b5', 180, this.mapY + 70, 12);
   }
 
-  // ---------- 挂机托管：弹窗自动抉择 ----------
+  // ---------- 挂机托管：杂活弹窗自动抉择（技能/奇遇不在此列，必须人点） ----------
   _autoModal() {
     const M = this.modal, r = Rogue.run;
     if (!M) return;
-    if (M.kind === 'talent') {
-      const PREF = ['连斩', '疾风步', '强体', '吸血', '铁布衫'];
-      const pick = M.picks.find(p => PREF.includes(p.name)) || M.picks[0];
-      const idx = M.picks.indexOf(pick);
-      Talents.onPick(r, M.picks[idx].id);
-      r.pendingPicks--;
-      this.float('悟得：' + M.picks[idx].name, '#ffe66d', 180, 300, 14);
-      if (r.pendingPicks > 0) M.picks = Talents.draw3(r);
-      else { this.modal = null; this.state = 'fight'; }
-    } else if (M.kind === 'event') {
-      if (M.resultText) {
-        if (r.pendingJump != null) { const t = r.pendingJump; r.pendingJump = null; this.modal = null; Main.jumpToLayer(t); return; }
-        this.modal = null; this.state = 'clear'; this._openDoors(Rogue.rollDoors());
-      }
-      else { M.resultText = Events.choose(r, M.ev, 0); Sfx.play('event'); }   // 保守：总是第一个选项
-    } else if (M.kind === 'chest') {
+    if (M.kind === 'chest') {
       this._chestOk();                                // 收下 → 若有装备转装备抉择
     } else if (M.kind === 'equip') {                  // 挂机：只装更强的
       if (Equip.score(M.item) > Equip.score((r.equip || {})[M.item.slot])) Equip.putOn(r, M.item);
@@ -647,6 +667,11 @@ class RoomScene {
     ctx.font = 'bold 13px "Microsoft YaHei", sans-serif';
     ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
     ctx.fillText(`${C.name} Lv.${r.lv} · 第${r.layer}/${CONFIG.ROGUE.LAYERS}层`, 10, 20);
+    if (this.quota && this.state === 'fight') {       // 讨伐配额进度
+      ctx.font = '11px "Microsoft YaHei", sans-serif';
+      ctx.fillStyle = '#9b8ae0';
+      ctx.fillText(`讨伐 ${this.roomKills}/${this.quota}`, 10, 72);
+    }
     ctx.font = '12px "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'right';
     ctx.fillStyle = '#ffd166'; ctx.fillText(`功德 ${r.merit}`, W - 10, 20);
@@ -808,6 +833,10 @@ class RoomScene {
     if (M.kind === 'talent') {
       ctx.font = 'bold 18px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffe66d';
       ctx.fillText('悟得心法 · 择其一', W / 2, 120);
+      if (this.idle) {
+        ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';
+        ctx.fillText('挂机已暂停 · 心法需你亲手定夺', W / 2, 140);
+      }
       M.picks.forEach((t, i) => {
         const x = 24 + i * 106, y = 170, w = 100, h = 170;
         UI.button(ctx, x, y, w, h, ' ', { id: 'talent' + i, color: '#2b3050' });
@@ -828,6 +857,10 @@ class RoomScene {
       ctx.textAlign = 'center';
       ctx.font = 'bold 17px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffe66d';
       ctx.fillText('奇遇 · ' + M.ev.title, W / 2, y + 36);
+      if (this.idle) {
+        ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';
+        ctx.fillText('挂机已暂停 · 奇遇由你亲自抉择', W / 2, y + 56);
+      }
       // 正文（自动换行）
       ctx.font = '12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#c9cede';
       let line = '', ln = 0;

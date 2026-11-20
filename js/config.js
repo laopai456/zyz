@@ -16,7 +16,7 @@ const CONFIG = {
 
   // ---------------- 肉鸽 Run ----------------
   ROGUE: {
-    LAYERS: 99,              // 挂机99层：5的倍数层出妖王（专属立绘），99为终极妖王
+    LAYERS: 100,             // 挂机100层：5的倍数层出妖王（专属立绘），100为终极妖王
     BOSS_EVERY: 5,
     // 妖王名册（解包立绘占位，可经「换素材」口令逐个替换；layer=5*(序号)，99为终极）
     BOSS_LIST: [
@@ -39,7 +39,7 @@ const CONFIG = {
       { layer: 85, slot: 'boss_85', name: '金甲天官', lihui: '5022' },
       { layer: 90, slot: 'boss_90', name: '九尾黑狐', lihui: '2021_skin3' },
       { layer: 95, slot: 'boss_95', name: '金身天王', lihui: '4031_skin1' },
-      { layer: 99, slot: 'boss_99', name: '堕天魔王', lihui: '4022_skin1', final: true },
+      { layer: 100, slot: 'boss_99', name: '堕天魔王', lihui: '4022_skin1', final: true },
     ],
     // 层构成与难度系数（v5 的三层手调表由 CONFIG.layerCfg(n) 公式取代）
     // 妖物变体（复用史莱姆 AI 改参数）
@@ -57,7 +57,7 @@ const CONFIG = {
       purple: ['mobsk_drop', 'mobsk_oneeye', 'mobsk_wraith'],
       gold:   ['mobsk_skull', 'mobsk_scarab', 'mobsk_warlock'],
     },
-    // 地牢背景层段：约每11层换一套场景（1-11层第1段 … 89-99层第9段）
+    // 地牢背景层段：约每11层换一套场景（1-11层第1段 … 89-100层第9段）
     BG_BANDS: 9,
     bgBand: function (layer) {
       return Math.min(this.BG_BANDS, Math.max(1, Math.ceil(layer / 11)));
@@ -68,7 +68,7 @@ const CONFIG = {
     BOSS: { hp: 320, atk: 15, speed: 40, scale: 2.4,
             summonHpPct: 0.2, summonCount: 2, summonCap: 4,
             reward: { merit: 120, shenli: 5 }, clearBonus: 100 },
-    MOBS_PER_ROOM: [3, 5],   // 战斗房妖物数量范围
+    MOBS_PER_ROOM: [3, 5],   // (已废弃，被讨伐配额制取代，留作兼容)
     XP_PER_KILL: 8, MERIT_PER_KILL: 3, SHENLI_PER_KILL: 1, SHENLI_CAP: 20,
     ELITE_WIN: { merit: 25, shenli: 3 },
     ELITE_LOSE_PENALTY: 20,
@@ -127,7 +127,7 @@ function heroMaxHp(lv) { return 60 + 10 * (lv - 1); }
 function heroAtk(cls, lv) { return CONFIG.CLASSES[cls].atkBase + 2 * (lv - 1); }
 function xpNeed(lv) { return 10 + 8 * (lv - 1); }
 
-// 挂机99层：层曲线公式（妖物指数成长，玩家靠等级+心法+参悟 meta 追）
+// 挂机100层：层曲线公式（妖物指数成长，玩家靠等级+心法+参悟 meta 追）
 // 墙设计在 20-40 层：逼玩家用「死亡→功德参悟→永久变强」循环爬塔
 CONFIG.layerCfg = function (n) {
   const boss = n % CONFIG.ROGUE.BOSS_EVERY === 0 || n >= CONFIG.ROGUE.LAYERS;
@@ -146,6 +146,11 @@ CONFIG.layerCfg = function (n) {
     bossRooms: boss ? 1 : 0,
     isBossLayer: boss,
     rewardMult: 1 + 0.1 * (n - 1),                       // 杀怪/妖王奖励随层放大
+    // ---- 讨伐配额制：战斗房要杀满配额才开门，怪按波次持续补 ----
+    killQuota: Math.min(28, 8 + Math.floor(n * 0.35) + (n % 5)),  // 每房讨伐数（随层涨，封顶28）
+    waveSize: 3 + (n >= 10 ? 1 : 0) + (n >= 25 ? 1 : 0) + (n >= 45 ? 1 : 0), // 每波只数 3→6
+    spawnCap: 7,                                          // 同屏并发上限（性能+压迫感平衡）
+    spawnInt: Math.max(0.9, 2.4 - n * 0.02),              // 补波间隔秒（越深层越快）
   };
 };
 
