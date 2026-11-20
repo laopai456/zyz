@@ -1,28 +1,88 @@
 // ============================================================
-// AI 素材加载层：assets/ 下存在对应 PNG 时自动替换矢量立绘，
-// 缺失/加载失败则静默回退 Pixel 矢量烘焙（游戏永远可跑）。
-// 目录约定（方形透明 PNG，人物脚底贴边、四周留白会被自动裁掉）：
-//   assets/portraits/{swordsman,taoist,monk}.png      建议 512+ 方形
-//   assets/sprites/{职业+妖物名}.png                    全身像
+// 素材加载层（三层替换链，方便占位素材批量换正版）：
+//   ① assets/sets/{activeSet}/{kind}/{槽位}.png   ← 当前套件（占位/成稿），由
+//      assets/manifest.json 的 activeSet 驱动，台账也记在该文件（出处/状态）
+//   ② assets/{kind}/{槽位}.png                     ← 旧路径定稿家（v3 剑客在此层）
+//   ③ Pixel 矢量烘焙                               ← 永远兜底，游戏不会缺图
+// 槽位见 LOGICAL（方形透明 PNG，脚底贴边，四周留白自动裁掉）。
+// 换素材 = 换 sets/ 目录文件 + manifest 一行，零代码改动。
 // 注意：自动裁透明边依赖 getImageData，file:// 下 canvas 会被
 // 污染而抛错——此时跳过裁剪用整图（http://127.0.0.1 下正常）。
 // ============================================================
 const Assets = {
   LOGICAL: {
     sprites: { swordsman: 48, taoist: 48, monk: 48, elite: 32,
-      mob_green: 24, mob_red: 24, mob_purple: 24, mob_gold: 24, tree: 24, rock: 24 },
+      mob_green: 24, mob_red: 24, mob_purple: 24, mob_gold: 24, tree: 24, rock: 24,
+      boss_05: 40, boss_10: 40, boss_15: 40, boss_20: 40, boss_25: 40,
+      boss_30: 40, boss_40: 40, boss_35: 40, boss_45: 40, boss_50: 40,
+      boss_55: 40, boss_60: 40, boss_65: 40, boss_70: 40, boss_75: 40,
+      boss_80: 40, boss_85: 40, boss_90: 40, boss_95: 40, boss_99: 40,
+      mobsk_tree: 24, mobsk_mist: 24, mobsk_mummy: 24,
+      mobsk_wolf: 24, mobsk_redbat: 24, mobsk_rat: 24,
+      mobsk_drop: 24, mobsk_oneeye: 24, mobsk_wraith: 24,
+      mobsk_skull: 24, mobsk_scarab: 24, mobsk_warlock: 24 },
     portraits: { swordsman: 64, taoist: 64, monk: 64 },
   },
+  // 大招特写横图（整图直接用，不归一化）：assets/ult/{cls}.png
+  ULT: { swordsman: 'assets/ult/swordsman.png' },
+  ultImgs: {},
+
+  ASSET_SET: '',   // 当前素材套件名，由 manifest.activeSet 驱动；'' = 只用旧路径
+  manifest: null,  // assets/manifest.json：槽位台账（出处/状态），发布前清点的唯一依据
+  bgImgs: {},      // 地牢背景整图（bg/bg_XX，JPG 不透明，room 按 cover 裁绘；缺图回退棋盘格）
 
   load() {
+    fetch('assets/manifest.json')
+      .then(r => r.ok ? r.json() : null)
+      .then(m => {
+        this.manifest = m;
+        if (m && m.activeSet) this.ASSET_SET = m.activeSet;
+        console.log('素材套件:', this.ASSET_SET || '(旧路径)');
+      })
+      .catch(() => {})
+      .finally(() => this._loadAll());
+  },
+
+  _loadAll() {
     for (const [name, size] of Object.entries(this.LOGICAL.sprites))
       this._load('sprites', name, size, size);
     for (const [name, size] of Object.entries(this.LOGICAL.portraits))
       this._load('portraits', name, size, size);
+    // 地牢背景：台账里 kind=bg 的槽位逐张整图加载（JPG 无需归一化）
+    if (this.manifest && this.ASSET_SET)
+      for (const [slot, info] of Object.entries(this.manifest.slots || {}))
+        if (slot.startsWith('bg/')) {
+          const name = slot.slice(3);
+          const img = new Image();
+          img.onload = () => { this.bgImgs[name] = img; console.log('背景已接入:', name); };
+          img.onerror = () => { /* 缺图 → room 回退棋盘格 */ };
+          img.src = `assets/sets/${this.ASSET_SET}/bg/${info.file}?v=${Date.now()}`;
+        }
+    for (const cls of Object.keys(this.ULT)) {
+      const img = new Image();
+      img.onload = () => { this.ultImgs[cls] = img; console.log('大招图已接入:', cls); };
+      img.onerror = () => { /* 无素材 → 回退立绘卡版切屏 */ };
+      img.src = `${this._urls('ult', cls)[0]}?v=${Date.now()}`;
+    }
+    // 预载书法字体（canvas 绘制前必须已加载）
+    if (document.fonts && document.fonts.load) {
+      document.fonts.load('36px "MaShanZheng"');
+      document.fonts.load('15px "ZhiMangXing"');
+    }
+  },
+
+  // 套件目录优先 → 旧路径回退
+  _urls(kind, name) {
+    const urls = [];
+    if (this.ASSET_SET) urls.push(`assets/sets/${this.ASSET_SET}/${kind}/${name}.png`);
+    urls.push(`assets/${kind}/${name}.png`);
+    return urls;
   },
 
   _load(kind, name, lw, lh) {
+    const urls = this._urls(kind, name);
     const img = new Image();
+    let i = 0;
     img.onload = () => {
       try {
         const cv = this._normalize(img, lw, lh);
@@ -33,8 +93,12 @@ const Assets = {
         console.warn('素材接入失败，回退矢量:', name, e.message);
       }
     };
-    img.onerror = () => { /* 无素材 → 保持矢量 */ };
-    img.src = `assets/${kind}/${name}.png?v=${Date.now()}`;
+    img.onerror = () => {
+      i += 1;
+      if (i < urls.length) img.src = `${urls[i]}?v=${Date.now()}`;
+      /* 全部缺 → 保持矢量 */
+    };
+    img.src = `${urls[0]}?v=${Date.now()}`;
   },
 
   // 裁透明边 → 等比缩进逻辑框 → 底部居中锚点 → 高清画布（逻辑尺寸覆盖保持旧缩放数学）

@@ -39,28 +39,28 @@ const Talents = {
     return picks;
   },
 
-  // ---- 属性/战斗修饰统一出口（room/battle 均从这里取） ----
-  atkMult(run)      { return (1 + 0.20 * this.count(run, 1)) * (Events.has(run, 'chiyang') ? 1.25 : 1); },
-  atkIntMult(run)   { return Math.pow(0.85, this.count(run, 2)); },      // 攻速+15%/层
-  speedMult(run)    { return (1 + 0.20 * this.count(run, 4)) * (Events.has(run, 'yufeng') ? 1.3 : 1); },
-  vampHeal(run)     { return 4 * this.count(run, 5); },
+  // ---- 属性/战斗修饰统一出口（room/battle 均从这里取；装备词缀在此并入） ----
+  atkMult(run)      { return (1 + 0.20 * this.count(run, 1)) * (Events.has(run, 'chiyang') ? 1.25 : 1) * (1 + (Equip.stats(run).atkPct || 0) / 100); },
+  atkIntMult(run)   { return Math.pow(0.85, this.count(run, 2)) * (1 + (Equip.stats(run).atkIntPct || 0) / 100); },      // 攻速+15%/层
+  speedMult(run)    { return (1 + 0.20 * this.count(run, 4)) * (Events.has(run, 'yufeng') ? 1.3 : 1) * (1 + (Equip.stats(run).speedPct || 0) / 100); },
+  vampHeal(run)     { return 4 * this.count(run, 5) + (Equip.stats(run).vamp || 0); },
   eliteSlashCut(run){ return 3 * this.count(run, 6); },
   cascadeBonus(run) { return 1 + this.count(run, 7); },
   ultAddUses(run)   { return this.count(run, 8); },
   bloodRage(run)    { return this.count(run, 9) > 0; },
   splashMult(run)   { return this.count(run, 10) > 0 ? 0.3 + 0.3 * (this.count(run, 10) - 1) : 0; },
-  damageCut(run)    { return 1 - 0.15 * this.count(run, 11); },
+  damageCut(run)    { return Math.max(0.3, (1 - 0.15 * this.count(run, 11)) * (1 - (Equip.stats(run).cutPct || 0) / 100)); },
   burnTurns(run)    { return CONFIG.BATTLE.BURN_TURNS + this.count(run, 12); },
   priestErrBonus(run){ return 3 * this.count(run, 13); },
   layerShenli(run)  { return 2 * this.count(run, 14); },
-  cdMult(run)       { return Events.has(run, 'jianxin') ? 0.7 : 1; },   // 剑心通明
+  cdMult(run)       { return (Events.has(run, 'jianxin') ? 0.7 : 1) * (1 - (Equip.stats(run).cdPct || 0) / 100); },   // 剑心通明
 
   // 拾取即时生效的部分（其余在战斗中按需读取）
   onPick(run, id) {
     this.add(run, id);
     if (id === 3) { run.maxHpBonus += 30; run.hp = this.maxHp(run); }
   },
-  maxHp(run) { return heroMaxHp(run.lv) + run.maxHpBonus + (Events.has(run, 'jingang') ? 40 : 0); },
+  maxHp(run) { return heroMaxHp(run.lv) + run.maxHpBonus + (Events.has(run, 'jingang') ? 40 : 0) + (Equip.stats(run).hpFlat || 0); },
   atk(run) {
     let a = heroAtk(run.cls, run.lv) * this.atkMult(run);
     if (this.bloodRage(run) && run.hp < this.maxHp(run) * 0.5) a *= 1.3;

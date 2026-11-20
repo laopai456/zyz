@@ -62,6 +62,14 @@ const Main = {
 
     this._resize();
     window.addEventListener('resize', () => this._resize());
+    // 调试钩子：?debug=layer=N 直跳第 N 层并开启挂机（99 层挂机验收用）
+    const dbg = new URLSearchParams(location.search).get('debug');
+    if (dbg && dbg.startsWith('layer')) {
+      const n = Math.max(1, +dbg.split('=')[1] || 5);
+      this.launchRun('swordsman');
+      this.startNextLayer(n);
+      if (this.room) this.room.idle = true;
+    }
     requestAnimationFrame(t => this._loop(t));
     // 兜底：标签页隐藏时 rAF 会整帧暂停，用定时器补驱动（可见时自动闲置）
     setInterval(() => {
@@ -83,7 +91,9 @@ const Main = {
 
   startRoom(type) {
     const cfg = Rogue.enterRoom(type);
+    const prev = this.room;
     this.room = new RoomScene(cfg);
+    if (prev) this.room.idle = prev.idle;          // 挂机托管跨房延续（99层挂机不断档）
     this.scene = 'room';
   },
 
@@ -115,13 +125,25 @@ const Main = {
       return;
     }
     // 离开（胜/负均可）：精英房已消耗，直接开门
+    const prev = this.room;
     this.room = new RoomScene({ type: 'combat', layer: Rogue.run.layer, doors: Rogue.rollDoors() });
+    if (prev) this.room.idle = prev.idle;
     this.scene = 'room';
   },
 
   startNextLayer(layer) {
     Rogue._enterLayer(layer);
     this.startRoom('combat');
+  },
+
+  // 奇遇跳层：直达目标层（落地2秒无敌缓冲，高处妖物依然致命）
+  jumpToLayer(n) {
+    n = U.clamp(Math.round(n), 1, CONFIG.ROGUE.LAYERS);
+    this.startNextLayer(n);
+    if (this.room) {
+      this.room.invuln = 2;
+      this.room.banner = { text: `妖风送客 · 抵达第 ${n} 层`, t: 2.5 };
+    }
   },
 
   onRunDeath() {

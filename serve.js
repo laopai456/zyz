@@ -1,16 +1,131 @@
 // 本地预览静态服务器：node serve.js 后浏览器打开 http://127.0.0.1:8123
+// 附带 /ai-out/ 出图目录直览（每次 AI 出图自动出现在列表里，点开即原图）
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
 const ROOT = __dirname;
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.md': 'text/plain' };
+const MIME = {
+  '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.md': 'text/plain',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif',
+  '.ttf': 'font/ttf', '.woff': 'font/woff', '.webm': 'video/webm',
+};
 
 http.createServer((req, res) => {
   let p = decodeURIComponent(req.url.split('?')[0]);
   if (p === '/') p = '/index.html';
   const file = path.join(ROOT, p);
-  if (!file.startsWith(ROOT) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+  if (!file.startsWith(ROOT)) { res.writeHead(404); res.end('not found'); return; }
+
+  // /ai-out/ 出图目录直览：缩略图墙 + 单张删除（验收工作台）
+  if (p === '/ai-out/' || p === '/ai-out') {
+    const dir = path.join(ROOT, 'ai-out');
+    const list = fs.existsSync(dir)
+      ? fs.readdirSync(dir).filter(f => /\.(png|jpg|jpeg|gif)$/i.test(f))
+          .map(f => ({ f, m: fs.statSync(path.join(dir, f)).mtimeMs }))
+          .sort((a, b) => b.m - a.m)
+      : [];
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(`<!DOCTYPE html><meta charset="utf-8"><title>AI 出图工作台</title>
+<style>
+body{background:#14161f;color:#dde;font-family:Microsoft YaHei;margin:0;padding:24px}
+h2{color:#ffd166;margin:0 0 6px}
+.tip{font-size:12px;color:#8a94c4;margin-bottom:18px;line-height:1.8}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.c{background:#1c2030;border:2px solid #3a4166;border-radius:10px;padding:10px}
+.c img{width:100%;height:170px;object-fit:contain;display:block;cursor:zoom-in;
+  background:repeating-conic-gradient(#2a2f45 0 25%,#22263a 0 50%) 0 0/20px 20px;border-radius:6px}
+.n{font-size:12px;color:#7fd4e8;margin:8px 0 6px;word-break:break-all}
+.row{display:flex;gap:8px}
+.row a,.row button{flex:1;font-size:12px;padding:5px 0;border-radius:6px;cursor:pointer;text-align:center;text-decoration:none}
+.row a{background:#242a40;color:#9aa3c4;border:1px solid #3a4166}
+.row button{background:#3a2430;color:#ff8b9e;border:1px solid #6b3a4a;font-family:inherit}
+.row button.arm{background:#8b2f3f;color:#fff;border-color:#c04a5e}
+.bar{display:flex;align-items:center;gap:16px;background:#1c2030;border:1px solid #3a4166;
+  border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:13px}
+.bar label{display:flex;align-items:center;gap:6px;cursor:pointer;color:#9aa3c4}
+.bar button{background:#3a2430;color:#ff8b9e;border:1px solid #6b3a4a;border-radius:6px;
+  padding:6px 18px;font-size:13px;cursor:pointer;font-family:inherit}
+.bar button:disabled{opacity:.4;cursor:default}
+.bar button.arm{background:#8b2f3f;color:#fff;border-color:#c04a5e}
+.c{position:relative}
+.pick{position:absolute;top:16px;left:16px;width:22px;height:22px;cursor:pointer;z-index:2;accent-color:#c04a5e}
+.empty{color:#8a94c4}
+</style>
+<h2>AI 出图工作台（ai-out/）</h2>
+<div class="tip">新图在最上面 · 点缩略图看原图 · 勾选后「删除所选」批量删 · 「扔」连点两次删单张 · <b>_t = 已抠透明底</b>（棋盘格是透明区）</div>
+<div class="bar">
+  <label><input type="checkbox" id="all" onchange="toggleAll(this)"> 全选</label>
+  <button id="batch" onclick="delBatch(this)" disabled>删除所选（0）</button>
+</div>
+<div class="g">
+${list.map(({ f }) => `<div class="c" data-f="${f}">
+<input type="checkbox" class="pick" onchange="count()">
+<a href="/ai-out/${encodeURIComponent(f)}" target="_blank"><img src="/ai-out/${encodeURIComponent(f)}" loading="lazy" alt=""></a>
+<div class="n">${f}</div>
+<div class="row"><a href="/ai-out/${encodeURIComponent(f)}" target="_blank">原图</a>
+<button onclick="del(this,'${f}')">扔</button></div>
+</div>`).join('')}
+</div>
+${list.length ? '' : '<div class="empty">暂无出图</div>'}
+<script>
+function del(btn, f){
+  if(!btn.classList.contains('arm')){
+    btn.classList.add('arm'); btn.textContent='确认扔?';
+    setTimeout(()=>{ btn.classList.remove('arm'); btn.textContent='扔'; }, 2500);
+    return;
+  }
+  fetch('/ai-out/'+encodeURIComponent(f),{method:'DELETE'})
+    .then(r=>{ if(r.ok) btn.closest('.c').remove(); });
+}
+const $ = id => document.getElementById(id);
+const picked = () => [...document.querySelectorAll('.pick:checked')];
+function count(){
+  const n = picked().length, b = $('batch');
+  b.disabled = !n;
+  b.textContent = '删除所选（' + n + '）';
+  $('all').checked = n > 0 && n === document.querySelectorAll('.pick').length;
+}
+function toggleAll(cb){
+  document.querySelectorAll('.pick').forEach(c => c.checked = cb.checked);
+  count();
+}
+function delBatch(btn){
+  const boxes = picked();
+  if(!boxes.length) return;
+  if(!btn.classList.contains('arm')){
+    btn.classList.add('arm'); btn.textContent = '确认删除 ' + boxes.length + ' 张？';
+    setTimeout(()=>{ btn.classList.remove('arm'); count(); }, 3000);
+    return;
+  }
+  btn.disabled = true;
+  (async () => {
+    for(const box of boxes){
+      const f = box.closest('.c').dataset.f;
+      const r = await fetch('/ai-out/' + encodeURIComponent(f), { method: 'DELETE' });
+      if(r.ok) box.closest('.c').remove();
+    }
+    btn.classList.remove('arm');
+    count();
+  })();
+}
+</script>`);
+    return;
+  }
+
+  // DELETE /ai-out/<file>：删除单张出图（仅限 ai-out 目录内的图片文件）
+  if (req.method === 'DELETE' && p.startsWith('/ai-out/')) {
+    const dir = path.join(ROOT, 'ai-out');
+    const name = path.basename(p.slice('/ai-out/'.length));
+    const victim = path.join(dir, name);
+    if (!/\.(png|jpg|jpeg|gif)$/i.test(name) || !fs.existsSync(victim)) {
+      res.writeHead(404); res.end('not found'); return;
+    }
+    fs.unlinkSync(victim);
+    res.writeHead(200); res.end('deleted'); return;
+  }
+
+  if (!fs.existsSync(file) || !fs.statSync(file).isFile()) {
     res.writeHead(404); res.end('not found'); return;
   }
   res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });

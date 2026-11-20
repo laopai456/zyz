@@ -16,16 +16,32 @@ const CONFIG = {
 
   // ---------------- 肉鸽 Run ----------------
   ROGUE: {
-    LAYERS: 3,
-    // 每层构成与难度系数
-    LAYER_CFG: [
-      { combat: 4, elite: 1, event: 1, chest: 0, boss: 1, mult: 1.0,
-        mobPool: ['green', 'red'], eliteChance: 0, roomCount: 7 },
-      { combat: 4, elite: 1, event: 2, chest: 0, boss: 1, mult: 1.6,
-        mobPool: ['green', 'red', 'purple'], eliteChance: 0.3, roomCount: 8 },
-      { combat: 4, elite: 1, event: 2, chest: 1, boss: 1, mult: 2.2,
-        mobPool: ['green', 'red', 'purple', 'gold'], eliteChance: 0.3, roomCount: 9 },
+    LAYERS: 99,              // 挂机99层：5的倍数层出妖王（专属立绘），99为终极妖王
+    BOSS_EVERY: 5,
+    // 妖王名册（解包立绘占位，可经「换素材」口令逐个替换；layer=5*(序号)，99为终极）
+    BOSS_LIST: [
+      { layer: 5,  slot: 'boss_05', name: '冰魄小妖', lihui: '1003' },
+      { layer: 10, slot: 'boss_10', name: '青木妖藤', lihui: '1015' },
+      { layer: 15, slot: 'boss_15', name: '赤焰山猫', lihui: '3000' },
+      { layer: 20, slot: 'boss_20', name: '赤尾狐妖', lihui: '2002' },
+      { layer: 25, slot: 'boss_25', name: '金瞳鼠妖', lihui: '4000' },
+      { layer: 30, slot: 'boss_30', name: '藏钱松精', lihui: '4002' },
+      { layer: 35, slot: 'boss_35', name: '幽灯鬼火', lihui: '5000' },
+      { layer: 40, slot: 'boss_40', name: '苍狼妖将', lihui: '5003' },
+      { layer: 45, slot: 'boss_45', name: '夜行刀客', lihui: '2015' },
+      { layer: 50, slot: 'boss_50', name: '玄鼠盗帅', lihui: '5002' },
+      { layer: 55, slot: 'boss_55', name: '朱羽翼卫', lihui: '4003' },
+      { layer: 60, slot: 'boss_60', name: '锤妖小圣', lihui: '5011' },
+      { layer: 65, slot: 'boss_65', name: '赤蟹妖姬', lihui: '5012' },
+      { layer: 70, slot: 'boss_70', name: '白骨巫姬', lihui: '5014' },
+      { layer: 75, slot: 'boss_75', name: '望月仙子', lihui: '4023' },
+      { layer: 80, slot: 'boss_80', name: '幽冥妖姬', lihui: '5021' },
+      { layer: 85, slot: 'boss_85', name: '金甲天官', lihui: '5022' },
+      { layer: 90, slot: 'boss_90', name: '九尾黑狐', lihui: '2021_skin3' },
+      { layer: 95, slot: 'boss_95', name: '金身天王', lihui: '4031_skin1' },
+      { layer: 99, slot: 'boss_99', name: '堕天魔王', lihui: '4022_skin1', final: true },
     ],
+    // 层构成与难度系数（v5 的三层手调表由 CONFIG.layerCfg(n) 公式取代）
     // 妖物变体（复用史莱姆 AI 改参数）
     MOBS: {
       green:  { hp: 30, atk: 5, speed: 45, scale: 1.3, drop: 1, atkInt: 1.5, range: 24 },
@@ -33,6 +49,18 @@ const CONFIG = {
       purple: { hp: 24, atk: 6, speed: 36, scale: 1.3, drop: 1, atkInt: 2.2, range: 24,
                 ranged: { keepDist: 90, bulletSpeed: 120, interval: 2.0 } },
       gold:   { hp: 75, atk: 8, speed: 27, scale: 1.5, drop: 3, atkInt: 1.8, range: 26 },
+    },
+    // 妖物皮肤池（解包 Q版妖物，行为复用四种 slimeType，出怪时按 variant 随机换皮）
+    MOB_SKINS: {
+      green:  ['mobsk_tree', 'mobsk_mist', 'mobsk_mummy'],
+      red:    ['mobsk_wolf', 'mobsk_redbat', 'mobsk_rat'],
+      purple: ['mobsk_drop', 'mobsk_oneeye', 'mobsk_wraith'],
+      gold:   ['mobsk_skull', 'mobsk_scarab', 'mobsk_warlock'],
+    },
+    // 地牢背景层段：约每11层换一套场景（1-11层第1段 … 89-99层第9段）
+    BG_BANDS: 9,
+    bgBand: function (layer) {
+      return Math.min(this.BG_BANDS, Math.max(1, Math.ceil(layer / 11)));
     },
     ELITE_AFFIX: { statMult: 1.8, scaleMult: 1.3, dropMult: 3, chance: 0.3 },
     MINIBOSS: { statMult: 3, scaleMult: 1.5,
@@ -87,7 +115,7 @@ const CONFIG = {
       DMG: { perfect: 2, good: 2, bad: 1 },
     },
     ULT_LABEL: {
-      swordsman: '剑痕斩击·划线', monk: '同心祈祷·长按', taoist: '咏唱灼烧·读条',
+      swordsman: '王不留行·划线', monk: '同心祈祷·长按', taoist: '咏唱灼烧·读条',
     },
   },
 
@@ -98,3 +126,36 @@ const CONFIG = {
 function heroMaxHp(lv) { return 60 + 10 * (lv - 1); }
 function heroAtk(cls, lv) { return CONFIG.CLASSES[cls].atkBase + 2 * (lv - 1); }
 function xpNeed(lv) { return 10 + 8 * (lv - 1); }
+
+// 挂机99层：层曲线公式（妖物指数成长，玩家靠等级+心法+参悟 meta 追）
+// 墙设计在 20-40 层：逼玩家用「死亡→功德参悟→永久变强」循环爬塔
+CONFIG.layerCfg = function (n) {
+  const boss = n % CONFIG.ROGUE.BOSS_EVERY === 0 || n >= CONFIG.ROGUE.LAYERS;
+  return {
+    hpMult: Math.pow(1.15, n - 1),                       // 妖物血量 ×1.15/层
+    atkMult: Math.pow(1.08, n - 1),                      // 妖物攻击 ×1.08/层
+    speedAdd: Math.min(30, (n - 1) * 0.6),               // 妖物提速有上限
+    mobPool: n >= 51 ? ['green', 'red', 'purple', 'gold']
+           : n >= 21 ? ['green', 'red', 'purple']
+                     : ['green', 'red'],
+    eliteChance: n >= 2 ? Math.min(0.35, 0.08 + n * 0.006) : 0,
+    combatRooms: Math.min(9, 4 + Math.floor((n - 1) / 15)),
+    eventRooms: 1,
+    chestRooms: n >= 15 ? 1 : 0,
+    eliteRooms: n >= 15 ? 1 : 0,                         // 缚妖阵（消消乐占位）15层起回池
+    bossRooms: boss ? 1 : 0,
+    isBossLayer: boss,
+    rewardMult: 1 + 0.1 * (n - 1),                       // 杀怪/妖王奖励随层放大
+  };
+};
+
+// 消消乐（缚妖阵）难度公式预留：玩法后续设计，入口见 rogue/room 的 elite 占位房
+CONFIG.eliteCfg = function (n) {
+  return {
+    slashes: 20 + n * 2,                     // 总刀数随层
+    dmgPerTurn: 5 + Math.floor(n / 2),       // 每回合反噬
+    locks: Math.min(8, Math.floor(n / 8)),   // 锁定符文数
+    ultUses: 3,
+    note: '消消乐规则设计中',
+  };
+};

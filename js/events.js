@@ -235,12 +235,85 @@ const Events = {
         } },
       ],
     },
+    {
+      id: 'crane', title: '仙鹤载客',
+      text: '一只白鹤落在面前，俯身展翅，似邀你同游云海。远处的妖气浓得化不开。',
+      choices: [
+        { label: '稳飞几层', fx: r => {
+          const n = U.randInt(2, 5);
+          r.pendingJump = Math.max(1, r.layer + n);
+          return `仙鹤振翅，青云直上——第 ${r.layer + n} 层在望！`;
+        } },
+        { label: '搏命远飞', fx: r => {
+          if (Math.random() < 0.3) {
+            const back = U.randInt(5, 15);
+            r.pendingJump = Math.max(1, r.layer - back);
+            return `妖风骤起，鹤鸣哀厉——你直坠 ${back} 层！`;
+          }
+          const up = U.randInt(10, 30);
+          r.pendingJump = Math.min(CONFIG.ROGUE.LAYERS, r.layer + up);
+          return `风雷相送，扶摇直上 ${up} 层——高处妖物可是一击毙命！`;
+        } },
+      ],
+    },
+    {
+      id: 'rift', title: '时空乱流',
+      text: '脚下裂开一圈银色漩涡，吸力疯狂，不知通向何方。',
+      choices: [
+        { label: '听天由命', fx: r => {
+          const delta = U.randInt(-30, 30);
+          r.pendingJump = Math.max(1, Math.min(CONFIG.ROGUE.LAYERS, r.layer + delta));
+          return `天旋地转——落地时已是第 ${r.pendingJump} 层。`;
+        } },
+        { label: '死死抓住地面', fx: r => {
+          r.merit += 10;
+          return '漩涡散去，你惊出一身冷汗，功德 +10。';
+        } },
+      ],
+    },
+    {
+      id: 'valley', title: '崖底幽谷', cond: r => r.layer >= 8,
+      text: '一步踏空，你顺着崖缝滚进浓雾弥漫的谷底——似有宝光闪动，只是谷口高不可攀。',
+      choices: [
+        { label: '谷底寻宝再攀回', fx: r => {
+          const back = U.randInt(3, 8);
+          r.pendingJump = Math.max(1, r.layer - back);
+          return Equip.gainOrMerit(r, r.layer, `谷底藏有前人遗物：`) + ` 你攀藤而上，回到第 ${r.pendingJump} 层。`;
+        } },
+        { label: '咬牙攀回原层', fx: r => {
+          const mh = Talents.maxHp(r), hurt = Math.round(mh * 0.2);
+          r.hp = Math.max(1, r.hp - hurt);
+          return `指尖磨血，攀回崖顶（气血 -${hurt}）。`;
+        } },
+      ],
+    },
+    {
+      id: 'jade', title: '玉简传讯', cond: r => r.layer >= 3,
+      text: '一枚玉简破空而至，悬在眼前刻下涟漪般的符纹，似乎记着一条登天梯的路。',
+      choices: [
+        { label: '按图御行', fx: r => {
+          if (Math.random() < 0.4) {
+            const back = U.randInt(3, 6);
+            r.pendingJump = Math.max(1, r.layer - back);
+            return `符纹崩碎，气流反卷——你被卷回了 ${back} 层！`;
+          }
+          const up = U.randInt(15, 40);
+          r.pendingJump = Math.min(CONFIG.ROGUE.LAYERS, r.layer + up);
+          return `玉简引路，瞬息千里——直上 ${up} 层！`;
+        } },
+        { label: '收起玉简慢慢参详', fx: r => {
+          r.merit += 30;
+          return '符纹入脑，隐隐有成，功德 +30。';
+        } },
+      ],
+    },
   ],
 
   random(r) {
     r.seenEvents = r.seenEvents || [];
-    const fresh = this.POOL.filter(e => !r.seenEvents.includes(e.id));
-    const ev = U.pick(fresh.length ? fresh : this.POOL);
+    const pool = this.POOL.filter(e => !e.cond || e.cond(r));
+    const fresh = pool.filter(e => !r.seenEvents.includes(e.id));
+    const ev = U.pick(fresh.length ? fresh : pool);
     r.seenEvents.push(ev.id);
     return ev;
   },

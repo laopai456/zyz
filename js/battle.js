@@ -133,7 +133,7 @@ class BattleScene {
 
   async performUlt(action) {
     const P = CONFIG.BATTLE.PRIEST, M = CONFIG.BATTLE.MAGE;
-    this.cutIn = { t: 0, cls: this.hero.cls };              // 出招立绘切版
+    this.cutIn = { t: 0, cls: this.hero.cls, dur: Assets.ultImgs[this.hero.cls] ? 1.9 : 1.15 }; // 大招切屏
     if (action.type === 'slash') {                          // 战士：固定3刀 + 划过的方块计入连锁
       const set = new Set(action.cells.map(({ c, r }) => r * this.board.COLS + c));
       this.board.clearCells(set);
@@ -141,7 +141,7 @@ class BattleScene {
       await this.animateFall(this.board.collapsePlan());
       const fixed = CONFIG.BATTLE.SLASH_FIXED;
       const extra = await this.clearAndCollapse(1);
-      this.float(`剑痕斩击 ${fixed}刀${extra > 0 ? ` +连锁${extra}刀` : ''}`, '#ff9f6b', 296, 92);
+      this.float(`王不留行 ${fixed}刀${extra > 0 ? ` +连锁${extra}刀` : ''}`, '#ff9f6b', 296, 92);
       return fixed + extra;
     }
     if (action.type === 'priest') {                         // 牧师：同心祈祷
@@ -169,12 +169,101 @@ class BattleScene {
     return 0;
   }
 
-  // ---------- 大招出招立绘切版 ----------
+  // ---------- 大招切屏（有横图→全宽电影级闪现；无图→立绘卡版） ----------
   _drawCutIn(ctx) {
     const c = this.cutIn;
     if (!c) return;
+    const art = Assets.ultImgs[c.cls];
+    if (art) this._drawCutInSplash(ctx, c, art);
+    else this._drawCutInCard(ctx, c);
+  }
+
+  // 全宽电影级闪现：横图推镜进场 + 「王不留行」竖排毛笔书法压屏
+  _drawCutInSplash(ctx, c, art) {
+    const W = CONFIG.LOGICAL_W;
     const accent = { swordsman: '#3fa7c4', taoist: '#e8b23a', monk: '#e8952f' }[c.cls];
-    const names = { swordsman: '剑痕斩击', taoist: '咏唱灼烧', monk: '同心祈祷' };
+    const names = { swordsman: '王不留行', taoist: '咏唱灼烧', monk: '同心祈祷' };
+    const subs = { swordsman: '一剑破万法', taoist: '符火燎原', monk: '佛光共渡' };
+    const PY = 84, PH = 192;
+    const inT = Math.min(1, c.t / 0.22);
+    const ease = 1 - Math.pow(1 - inT, 3);
+    const outT = Math.max(0, (c.t - (c.dur - 0.45)) / 0.45);
+    const outE = outT * outT;
+    const x = (1 - ease) * (W + 30) - outE * (W + 30);
+    const alpha = Math.max(0, 1 - outT);
+    ctx.save();
+    // 速度拖尾线
+    ctx.globalAlpha = alpha * 0.35;
+    ctx.fillStyle = accent;
+    for (let i = 0; i < 5; i++) ctx.fillRect(x - 26 - i * 16, PY + 18 + i * 38, 40 + i * 8, 2);
+    ctx.globalAlpha = alpha;
+    // 面板黑底 + 横图 cover 裁切（1.10→1.02 缓慢推近）
+    ctx.fillStyle = '#0b0d16';
+    ctx.fillRect(x, PY, W, PH);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x, PY, W, PH); ctx.clip();
+    const iw = art.naturalWidth || art.width, ih = art.naturalHeight || art.height;
+    const zoom = 1.1 - 0.08 * Math.min(1, c.t / 1.2);
+    const scale = Math.max(W / iw, PH / ih) * zoom;
+    const dw = iw * scale, dh = ih * scale;
+    ctx.drawImage(art, x + (W - dw) * 0.5, PY + (PH - dh) * 0.42, dw, dh);
+    // 底部渐晕（压住副标题区）
+    const gr = ctx.createLinearGradient(0, PY + PH - 64, 0, PY + PH);
+    gr.addColorStop(0, 'rgba(10,12,20,0)'); gr.addColorStop(1, 'rgba(10,12,20,0.85)');
+    ctx.fillStyle = gr; ctx.fillRect(x, PY + PH - 64, W, 64);
+    // 入场剑光斜闪（前 0.3s 一道白光扫过）
+    if (c.t < 0.3) {
+      const k = c.t / 0.3;
+      ctx.globalAlpha = alpha * (1 - k);
+      ctx.strokeStyle = '#eaf6ff'; ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x + W * (0.15 + 0.7 * k), PY + PH - 12);
+      ctx.lineTo(x + W * (0.45 + 0.7 * k), PY + 12);
+      ctx.stroke();
+      ctx.globalAlpha = alpha;
+    }
+    ctx.restore();
+    // 职业色上下描边
+    ctx.fillStyle = accent;
+    ctx.fillRect(x, PY, W, 2); ctx.fillRect(x, PY + PH - 2, W, 2);
+    // 招式名：竖排书法逐字浮现（毛笔感 = 交替微旋转 + 墨影 + 金渐变）
+    const name = names[c.cls];
+    const fs = 36, cw = fs + 6;
+    const revT = Math.max(0, Math.min(1, (c.t - 0.12) / 0.5));
+    const bx = x + W - 38, by0 = PY + 24;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x, PY, W, PH); ctx.clip();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (let i = 0; i < name.length; i++) {
+      const ap = Math.max(0, Math.min(1, revT * (name.length + 0.7) - i));
+      if (ap <= 0) break;
+      ctx.save();
+      ctx.translate(bx + (i % 2 ? 1.5 : -1.5), by0 + i * cw + (1 - ap) * -14);
+      ctx.rotate((i % 2 ? 1 : -1) * 0.045);
+      ctx.globalAlpha = alpha * ap;
+      ctx.font = `${fs}px "MaShanZheng", serif`;
+      ctx.fillStyle = 'rgba(8,9,15,0.9)';                     // 墨影
+      ctx.fillText(name[i], 2, 2);
+      const gg = ctx.createLinearGradient(0, -fs / 2, 0, fs / 2);
+      gg.addColorStop(0, '#fff3cf'); gg.addColorStop(0.55, '#ffd166'); gg.addColorStop(1, '#c8952e');
+      ctx.fillStyle = gg;
+      ctx.fillText(name[i], 0, 0);
+      ctx.restore();
+    }
+    // 副标题（行书横排，底部渐晕上）
+    ctx.globalAlpha = alpha * Math.max(0, Math.min(1, (c.t - 0.4) / 0.35));
+    ctx.font = '15px "ZhiMangXing", "MaShanZheng", serif';
+    ctx.fillStyle = '#e9eef8';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.fillText(subs[c.cls], x + 12, PY + PH - 14);
+    ctx.restore();
+    ctx.restore();
+  }
+
+  // 立绘卡版（无大招横图时的回退）
+  _drawCutInCard(ctx, c) {
+    const accent = { swordsman: '#3fa7c4', taoist: '#e8b23a', monk: '#e8952f' }[c.cls];
+    const names = { swordsman: '王不留行', taoist: '咏唱灼烧', monk: '同心祈祷' };
     const subs = { swordsman: '一剑破万法', taoist: '符火燎原', monk: '佛光共渡' };
     const inT = Math.min(1, c.t / 0.22);
     const ease = 1 - Math.pow(1 - inT, 3);
@@ -458,7 +547,7 @@ class BattleScene {
   update(dt) {
     if (this.cutIn) {
       this.cutIn.t += dt;
-      if (this.cutIn.t > 1.15) this.cutIn = null;
+      if (this.cutIn.t > this.cutIn.dur) this.cutIn = null;
     }
     for (const f of this.floats) f.update(dt);
     this.floats = this.floats.filter(f => !f.dead);

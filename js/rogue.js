@@ -11,6 +11,8 @@ const Rogue = {
       merit: 0, shenli: 0,
       talents: {},
       gongfa: [], items: [], seenEvents: [],     // 功法 / 道具(3格) / 已见事件
+      equip: {},                                 // 装备五槽 {weapon,armor,accessory,mask,treasure}
+      pendingJump: null,                         // 奇遇跳层目标（room 结算用）
       layer: 1, kills: 0, pendingPicks: 0,
       layerState: null, doors: [],
       ambushMerit: 0,
@@ -19,8 +21,8 @@ const Rogue = {
   },
 
   _layerCounts(layer) {
-    const c = CONFIG.ROGUE.LAYER_CFG[layer - 1];
-    return { combat: c.combat, elite: c.elite, event: c.event, chest: c.chest, boss: c.boss };
+    const c = CONFIG.layerCfg(layer);
+    return { combat: c.combatRooms, elite: c.eliteRooms, event: c.eventRooms, chest: c.chestRooms, boss: c.bossRooms };
   },
 
   _enterLayer(layer) {
@@ -31,13 +33,13 @@ const Rogue = {
     r.doors = [];                                   // 每层第一房固定战斗房
   },
 
-  // 清房后掷两扇门（BOSS 唯一终点、精英房中段后出现；保证至少一扇战斗房）
+  // 清房后掷两扇门（BOSS 为层终点单门；缚妖阵 15 层起回池，玩法为占位面板）
   rollDoors() {
     const ls = this.run.layerState;
     const avail = [];
     for (const t of ['combat', 'event', 'chest']) if (ls.remaining[t] > 0) avail.push(t);
-    if (ls.remaining.elite > 0 && !ls.eliteUsed && ls.combatCleared >= 2) avail.push('elite');
-    if (!avail.length) return ['boss'];              // 只剩 BOSS：单门终点
+    if (ls.remaining.elite > 0) avail.push('elite');
+    if (!avail.length) return ['boss'];             // 只剩 BOSS：单门终点
     for (let i = avail.length - 1; i > 0; i--) { const j = U.randInt(0, i); [avail[i], avail[j]] = [avail[j], avail[i]]; }
     const doors = avail.slice(0, 2);
     if (!doors.includes('combat') && avail.includes('combat')) doors[doors.length - 1] = 'combat';
@@ -48,31 +50,39 @@ const Rogue = {
     const r = this.run, ls = r.layerState;
     ls.remaining[type]--;
     if (type === 'combat') ls.combatCleared++;
-    if (type === 'elite') ls.eliteUsed = true;
     r.doors = [];
-    const L = CONFIG.ROGUE.LAYER_CFG[r.layer - 1];
+    const C = CONFIG.layerCfg(r.layer);
 
     if (type === 'combat') {
       const count = U.randInt(...CONFIG.ROGUE.MOBS_PER_ROOM);
       const mobs = [];
       for (let i = 0; i < count; i++) {
-        const variant = U.pick(L.mobPool);
-        mobs.push({ variant, elite: i === 0 && Math.random() < L.eliteChance });
+        const variant = U.pick(C.mobPool);
+        mobs.push({ variant, skin: this._skin(variant), elite: i === 0 && Math.random() < C.eliteChance });
       }
       return { type, layer: r.layer, mobs };
     }
     if (type === 'boss') {
-      if (r.layer < 3) {
-        const variant = U.pick(L.mobPool);
-        return { type: 'boss', layer: r.layer, mobs: [{ variant, elite: false, miniboss: true }] };
+      if (!C.isBossLayer) {                          // 普通层终点：无名守关妖
+        const variant = U.pick(C.mobPool);
+        return { type: 'boss', layer: r.layer, mobs: [{ variant, skin: this._skin(variant), elite: false, miniboss: true }] };
       }
-      return { type: 'boss', layer: 3, mobs: [], boss: true };
+      // 妖王层：5/10/…/95 按名册出妖王，99 为终极
+      const idx = Math.min(CONFIG.ROGUE.BOSS_LIST.length, Math.max(1, Math.round(r.layer / CONFIG.ROGUE.BOSS_EVERY)));
+      return { type: 'boss', layer: r.layer, mobs: [], boss: true, bossIdx: idx };
     }
     if (type === 'event') {
       return { type: 'event', layer: r.layer };
     }
     if (type === 'chest') return { type: 'chest', layer: r.layer };
+    if (type === 'elite') return { type: 'elite', layer: r.layer };   // 缚妖阵占位房
     return { type: 'combat', layer: r.layer, mobs: [{ variant: 'green', elite: false }] };
+  },
+
+  // 妖物随机皮肤（行为组池里抽；池缺失/素材未接则 undefined → 矢量兜底）
+  _skin(variant) {
+    const pool = CONFIG.ROGUE.MOB_SKINS[variant];
+    return pool && pool.length ? U.pick(pool) : undefined;
   },
 
   // 精英房消消配置（应用天赋修饰）+ 英雄快照
@@ -109,7 +119,8 @@ const Rogue = {
     const r = this.run;
     r.kills++;
     this.gainXp(CONFIG.ROGUE.XP_PER_KILL);
-    r.merit += (reward.merit ?? CONFIG.ROGUE.MERIT_PER_KILL);
+    const gm = 1 + (Equip.stats(r).gainPct || 0) / 100;             // 宝物槽：功德获取加成
+    r.merit += Math.round((reward.merit ?? CONFIG.ROGUE.MERIT_PER_KILL) * gm);
     r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + (reward.shenli ?? CONFIG.ROGUE.SHENLI_PER_KILL));
     if (Talents.vampHeal(r) > 0) r.hp = Math.min(Talents.maxHp(r), r.hp + Talents.vampHeal(r));
   },
@@ -146,17 +157,27 @@ const Rogue = {
 
   // ---- 层与结算 ----
   onBossCleared() {
-    const r = this.run;
+    const r = this.run, C = CONFIG.layerCfg(r.layer);
     r.hp = Talents.maxHp(r);
-    if (r.layer < 3) {
-      const rew = CONFIG.ROGUE.MINIBOSS.reward[r.layer - 1];
-      r.merit += rew.merit;
-      r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + rew.shenli);
-      return { nextLayer: r.layer + 1, msg: `守关妖伏诛！+${rew.merit}功德 +${rew.shenli}灵力` };
+    if (!C.isBossLayer) {                            // 普通层终点守关妖：小额奖励
+      const merit = Math.round(CONFIG.ROGUE.MINIBOSS.reward[0].merit * C.rewardMult);
+      const shenli = CONFIG.ROGUE.MINIBOSS.reward[0].shenli + Math.floor(C.rewardMult / 2);
+      r.merit += merit;
+      r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + shenli);
+      return { nextLayer: r.layer + 1, msg: `守关妖伏诛！+${merit}功德 +${shenli}灵力` };
     }
-    r.merit += CONFIG.ROGUE.BOSS.reward.merit;
-    r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + CONFIG.ROGUE.BOSS.reward.shenli);
-    return { win: true, msg: `妖王授首！+${CONFIG.ROGUE.BOSS.reward.merit}功德 +${CONFIG.ROGUE.BOSS.reward.shenli}灵力` };
+    const rew = {
+      merit: Math.round(CONFIG.ROGUE.BOSS.reward.merit * C.rewardMult),
+      shenli: CONFIG.ROGUE.BOSS.reward.shenli + Math.floor(C.rewardMult),
+    };
+    if (r.layer >= CONFIG.ROGUE.LAYERS) {            // 99 层终极妖王 → 通关
+      r.merit += rew.merit;
+      return { win: true, msg: `第${r.layer}层妖王授首！+${rew.merit}功德` };
+    }
+    r.merit += rew.merit;
+    r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + rew.shenli);
+    const boss = CONFIG.ROGUE.BOSS_LIST[Math.max(0, Math.round(r.layer / CONFIG.ROGUE.BOSS_EVERY) - 1)];
+    return { nextLayer: r.layer + 1, msg: `${boss ? boss.name : '妖王'}伏诛！+${rew.merit}功德 +${rew.shenli}灵力` };
   },
 
   finishRun() {
@@ -164,7 +185,7 @@ const Rogue = {
     const win = r.won === true;
     if (win) Save.addMerit(CONFIG.ROGUE.BOSS.clearBonus);
     Save.addMerit(r.merit);
-    Save.recordLayer(win ? 3 : r.layer);
+    Save.recordLayer(win ? CONFIG.ROGUE.LAYERS : r.layer);
     return {
       win, merit: r.merit + (win ? CONFIG.ROGUE.BOSS.clearBonus : 0),
       layer: r.layer, lv: r.lv, kills: r.kills,

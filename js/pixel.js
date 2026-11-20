@@ -35,12 +35,13 @@ const Pixel = {
   },
 
   // 以 (x,y) 为脚底中心绘制；flash>0 叠加白色剪影受击闪烁；
-  // squash 纵向压扁时横向微膨胀（等体积呼吸感）
-  drawSprite(ctx, spr, x, y, scale = 1, flash = 0, squash = 1) {
+  // squash 纵向压扁时横向微膨胀（等体积呼吸感）；flip 水平翻转朝向
+  drawSprite(ctx, spr, x, y, scale = 1, flash = 0, squash = 1, flip = false) {
     const w = spr.width * scale * (1 + (1 - squash) * 0.6);
     const h = spr.height * scale * squash;
     ctx.save();
     ctx.imageSmoothingEnabled = true;
+    if (flip) { ctx.translate(x, y); ctx.scale(-1, 1); ctx.translate(-x, -y); }
     ctx.drawImage(spr, x - w / 2, y - h, w, h);
     if (flash > 0) {
       ctx.globalAlpha = Math.min(1, flash);
