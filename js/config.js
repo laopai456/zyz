@@ -21,7 +21,7 @@ const CONFIG = {
       desc: '妖物温和 · 30层终关',
       curve: { hp: 1.10, atk: 1.06, speedCap: 20, purpleAt: 21, goldAt: 99,
                combat: [2, 5, 12], quota: [5, 0.3, 20], wave: [12, 24], elite: [24],
-               spawnCap: 6, spawnInt: [2.6, 1.1], chestAt: 10, eliteAt: 15, eliteTeach: 2,
+               spawnCap: 6, spawnInt: [2.6, 1.1], chestAt: 10, eliteAt: 10, eliteTeach: 2,
                waveStart: 2, behav: [3, 6, 14], bands: 3, per: 10 },
     },
     xiuluo: {
@@ -212,7 +212,7 @@ const CONFIG = {
 // 派生数值：maxHP / 当前ATK / 升级需求
 function heroMaxHp(lv) { return 52 + 10 * (lv - 1); }
 function heroAtk(cls, lv) { return CONFIG.CLASSES[cls].atkBase + 2 * (lv - 1); }
-function xpNeed(lv) { return 10 + 8 * (lv - 1); }
+function xpNeed(lv) { return lv === 1 ? 20 : 10 + 8 * (lv - 1); }   // 首级门槛=5杀：首房节拍「杀满5→开门→选心法」
 
 // 层曲线公式：按 run 的难度档取参（凡间平缓/墙在25-30 · 修罗原版节奏 · 地狱旧版指数墙）
 CONFIG.layerCfg = function (n, diffKey) {
@@ -244,6 +244,7 @@ CONFIG.layerCfg = function (n, diffKey) {
     spawnInt: Math.max(C.spawnInt[1], C.spawnInt[0] - n * 0.02),   // 补波间隔秒（越深层越快）
     waveStart: C.waveStart || C.waveSize,                // 首波只数（序章1-2只，缺省同 waveSize）
     eliteTeach: C.eliteTeach,                            // 教学缚妖阵层（凡间第2层，缺省无）
+    behav: C.behav,                                      // 新行为解锁层 [炸弹分裂, 盾卫, 唤妖]（首秀保底用）
   };
 };
 

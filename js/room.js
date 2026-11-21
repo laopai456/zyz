@@ -75,7 +75,8 @@ class RoomScene {
         kind: 'elite', note: c.note, teach,
         merit: 25 + cfg.layer * 5,                    // 绕阵：固定小功德
         winMerit: CONFIG.ROGUE.ELITE_WIN.merit + cfg.layer * 6 + (teach ? CONFIG.ROGUE.ELITE_TEACH.bonusMerit : 0),
-        winShenli: CONFIG.ROGUE.ELITE_WIN.shenli + (teach ? CONFIG.ROGUE.ELITE_TEACH.bonusShenli : 0),
+        winShenli: Math.max(0, Math.min(CONFIG.ROGUE.SHENLI_CAP - r1.shenli,
+          CONFIG.ROGUE.ELITE_WIN.shenli + (teach ? CONFIG.ROGUE.ELITE_TEACH.bonusShenli : 0))),   // 显示实得（上限20封顶后写名义值会骗人）
         loseMerit: CONFIG.ROGUE.ELITE_LOSE_PENALTY,
       };
     } else if (type === 'event') {
@@ -206,6 +207,7 @@ class RoomScene {
       s.home = { x: s.x, y: s.y };
       this.mobs.push(s);
       if (m.elite) this.float('精英现身！', '#ff9f6b', s.x, s.y - 44, 12);
+      else if (m.debut) this.float('新妖首秀 · ' + ({ bomb: '自爆妖', split: '分裂妖', shielder: '盾卫妖', summoner: '唤妖师' }[m.variant] || '妖物'), '#c8a2ff', s.x, s.y - 58, 12);
     });
     this.mobsLeft = this.mobs.length;
   }

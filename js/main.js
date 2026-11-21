@@ -237,9 +237,10 @@ const Main = {
 
   onRunDeath() {
     const r = Rogue.run;
-    if (r.kills === 0 && !r.trial) {                 // 首败仁慈：一刀没杀不结算——保留续玩档，可原地重打本房
+    r._deaths = (r._deaths || 0) + 1;
+    if (r._deaths === 1 && !r.trial) {               // 本局首死仁慈：不结算——保留续玩档，可原地重打本房
       this.settle = {
-        death: true, retry: true, layer: r.layer, lv: r.lv, kills: 0, merit: 0,
+        death: true, retry: true, layer: r.layer, lv: r.lv, kills: r.kills, merit: 0,
         origin: null, newCodex: [], talents: [], gongfa: [], items: [],
       };
       this.scene = 'settle';

@@ -43,7 +43,7 @@ const Talents = {
     { id: 16, name: '药匣',     desc: '回春丹回复 +30%',                 tier: 2, max: 1, unlock: 0 },
     { id: 17, name: '妖骨',     desc: '气血<30% 时受伤 -25%',            tier: 2, max: 1, unlock: 0 },
     // ---- 紫阶（tier3）：全程恒定 ----
-    { id: 7,  name: '连斩',     desc: '消消连锁加成 +1刀 → +2刀',        tier: 3, max: 1, unlock: 0 },
+    { id: 7,  name: '连斩',     desc: '消消连锁加成 +1刀 → +2刀',        tier: 3, max: 1, unlock: 0, eliteOnly: true },
     { id: 9,  name: '血怒',     desc: 'HP<50% 时伤害 +15%',              tier: 3, max: 1, unlock: 0 },
     { id: 20, name: '荆棘',     desc: '受击反伤 2点/层',                 tier: 3, max: 2, unlock: 60 },
     // ---- 金阶（tier4）：前期强，缓降 ----
@@ -141,7 +141,7 @@ const Talents = {
     const pool = this.DATA.filter(t =>
       Save.data.unlockedTalents.includes(t.id) && this.count(run, t.id) < t.max &&
       (!t.cls || t.cls === run.cls) && (!t.branch || t.branch === run.branch1) &&
-      (!t.eliteOnly || run.layer >= 15));            // 精英房专属天赋 15 层前不进池（一场就废的陷阱 pick）
+      (!t.eliteOnly || run.layer >= CONFIG.diffOf(run).curve.eliteAt));   // 盘面/精英房专属天赋按档 eliteAt 前不进池（一场就废的陷阱 pick）
     const picks = [];
     const bag = pool.slice();
     while (picks.length < 3 && bag.length) {

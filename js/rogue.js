@@ -69,8 +69,15 @@ const Rogue = {
 
     if (type === 'combat') {
       // 讨伐配额房：cfg 带配额，首波先进场（序章首波只来1-2只），后续波由 room 按 spawnInt 补
-      return { type, layer: r.layer, quota: C.killQuota,
-               mobs: this.spawnWave(r.layer, Math.min(C.waveStart || C.waveSize, C.waveSize, C.killQuota, C.spawnCap)) };
+      const mobs = this.spawnWave(r.layer, Math.min(C.waveStart || C.waveSize, C.waveSize, C.killQuota, C.spawnCap));
+      // 新行为首秀保底：解锁层首间战斗房必出1只新妖（池子对了也可能连几房看不见）
+      const b = C.behav;
+      if (b && ls.combatCleared === 1) {
+        const debut = b[0] === r.layer ? 'bomb' : b[1] === r.layer ? 'shielder' : b[2] === r.layer ? 'summoner' : null;
+        if (debut && !mobs.some(m => m.variant === debut) && mobs.length)
+          mobs[U.randInt(0, mobs.length - 1)] = { variant: debut, skin: this._skin(debut), debut: true };
+      }
+      return { type, layer: r.layer, quota: C.killQuota, mobs };
     }
     if (type === 'boss') {
       if (!C.isBossLayer) {                          // 普通层终点：无名守关妖
@@ -137,9 +144,11 @@ const Rogue = {
         (firstTeach ? CONFIG.ROGUE.ELITE_TEACH.bonusMerit : 0);
       r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + CONFIG.ROGUE.ELITE_WIN.shenli +
         (firstTeach ? CONFIG.ROGUE.ELITE_TEACH.bonusShenli : 0));
-      if (firstTeach) {                              // 教学首胜：赠一件装备（略高品阶）
+      if (firstTeach) {                              // 教学首胜：赠一件装备（保底良品以上，首胜大奖不掉价）
         r._teachDone = true;
-        r._teachEquip = Equip.roll(r.layer + 4);
+        let eq = Equip.roll(r.layer + 4), tries = 0;
+        while (eq.tier < 1 && ++tries < 10) eq = Equip.roll(r.layer + 4);
+        r._teachEquip = eq;
       }
     } else {
       r.merit = Math.max(0, r.merit - CONFIG.ROGUE.ELITE_LOSE_PENALTY);
