@@ -128,6 +128,9 @@ function delBatch(btn){
   if (!fs.existsSync(file) || !fs.statSync(file).isFile()) {
     res.writeHead(404); res.end('not found'); return;
   }
-  res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
+  const ext = path.extname(file);
+  const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream' };
+  if (ext === '.html' || ext === '.js') headers['Cache-Control'] = 'no-cache';   // 调试期：代码永不缓存（改完刷新即新）
+  res.writeHead(200, headers);
   fs.createReadStream(file).pipe(res);
 }).listen(8123, '127.0.0.1', () => console.log('demo: http://127.0.0.1:8123'));

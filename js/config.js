@@ -14,11 +14,40 @@ const CONFIG = {
     DECOR: 4,              // 每房间装饰（树/石）数量，带碰撞
   },
 
+  // ---------------- 难度分档（凡间30 → 修罗60 → 地狱100，往上累加；曲线逐档收紧） ----------------
+  DIFFS: {
+    fanjian: {
+      name: '凡间', color: '#7de89a', layers: 30, branch2: 20, redrawAt: 10,
+      desc: '妖物温和 · 30层终关',
+      curve: { hp: 1.10, atk: 1.06, speedCap: 20, purpleAt: 21, goldAt: 99,
+               combat: [2, 5, 12], quota: [5, 0.3, 20], wave: [12, 24], elite: [24],
+               spawnCap: 6, spawnInt: [2.6, 1.1], chestAt: 10, eliteAt: 15, eliteTeach: 2,
+               waveStart: 2, behav: [3, 6, 14], bands: 3, per: 10 },
+    },
+    xiuluo: {
+      name: '修罗', color: '#ffd166', layers: 60, branch2: 30, redrawAt: 20,
+      desc: '原版节奏 · 60层终关',
+      curve: { hp: 1.12, atk: 1.07, speedCap: 25, purpleAt: 21, goldAt: 45,
+               combat: [4, 7, 15], quota: [7, 0.35, 24], wave: [10, 25, 45], elite: [30, 48],
+               spawnCap: 7, spawnInt: [2.4, 0.9], chestAt: 15, eliteAt: 15, behav: [6, 12, 27], bands: 6, per: 10 },
+    },
+    diyuy: {
+      name: '地狱', color: '#ff6b81', layers: 100, branch2: 30, redrawAt: 20,
+      desc: '旧版全难度 · 100层终关',
+      curve: { hp: 1.15, atk: 1.08, speedCap: 30, purpleAt: 21, goldAt: 51,
+               combat: [4, 9, 15], quota: [8, 0.35, 28], wave: [10, 25, 45], elite: [25, 60],
+               spawnCap: 7, spawnInt: [2.4, 0.9], chestAt: 15, eliteAt: 15, behav: [10, 20, 45], bands: 9, per: 11 },
+    },
+  },
+  // 当前 run 的难度档（无 run 时兜底地狱档——仅菜单期数值展示会用到）
+  diffOf: function (r) { return CONFIG.DIFFS[r && r.diff] || CONFIG.DIFFS.diyuy; },
+
   // ---------------- 肉鸽 Run ----------------
   ROGUE: {
-    LAYERS: 100,             // 挂机100层：5的倍数层出妖王（专属立绘），100为终极妖王
+    LAYERS: 100,             // （已被难度分档 DIFFS 取代，仅旧引用兜底）地狱档100层：5的倍数层出妖王，100为终极
     BOSS_EVERY: 5,
-    // 妖王名册（解包立绘占位，可经「换素材」口令逐个替换；layer=5*(序号)，99为终极）
+    // 妖王名册（解包立绘占位，可经「换素材」口令逐个替换；layer=5*(序号)，100为终极）
+    // 各难度终关按层数取名册对应位：凡间30=藏钱松精 / 修罗60=锤妖小圣 / 地狱100=堕天魔王
     BOSS_LIST: [
       { layer: 5,  slot: 'boss_05', name: '冰魄小妖', lihui: '1003' },
       { layer: 10, slot: 'boss_10', name: '青木妖藤', lihui: '1015' },
@@ -42,13 +71,17 @@ const CONFIG = {
       { layer: 100, slot: 'boss_99', name: '堕天魔王', lihui: '4022_skin1', final: true },
     ],
     // 层构成与难度系数（v5 的三层手调表由 CONFIG.layerCfg(n) 公式取代）
-    // 妖物变体（复用史莱姆 AI 改参数）
+    // 妖物变体（复用史莱姆 AI 改参数；behavior 挂新行为）
     MOBS: {
-      green:  { hp: 30, atk: 5, speed: 45, scale: 1.3, drop: 1, atkInt: 1.5, range: 24 },
-      red:    { hp: 21, atk: 4, speed: 72, scale: 1.15, drop: 1, atkInt: 1.3, range: 24 },
-      purple: { hp: 24, atk: 6, speed: 36, scale: 1.3, drop: 1, atkInt: 2.2, range: 24,
+      green:  { hp: 24, atk: 5, speed: 45, scale: 1.3, drop: 1, atkInt: 1.5, range: 24 },
+      red:    { hp: 17, atk: 4, speed: 72, scale: 1.15, drop: 1, atkInt: 1.3, range: 24 },
+      purple: { hp: 19, atk: 6, speed: 36, scale: 1.3, drop: 1, atkInt: 2.2, range: 24,
                 ranged: { keepDist: 90, bulletSpeed: 120, interval: 2.0 } },
-      gold:   { hp: 75, atk: 8, speed: 27, scale: 1.5, drop: 3, atkInt: 1.8, range: 26 },
+      gold:   { hp: 60, atk: 8, speed: 27, scale: 1.5, drop: 3, atkInt: 1.8, range: 26 },
+      bomb:     { hp: 14, atk: 7, speed: 82, scale: 1.1, drop: 1, atkInt: 1.0, range: 24, behavior: 'bomb' },      // 自爆妖：贴身点火0.7s爆炸
+      split:    { hp: 30, atk: 5, speed: 55, scale: 1.5, drop: 1, atkInt: 1.4, range: 24, behavior: 'split' },     // 分裂妖：死亡裂成两只
+      shielder: { hp: 34, atk: 5, speed: 50, scale: 1.35, drop: 2, atkInt: 1.6, range: 24, behavior: 'shielder' }, // 盾卫：周期给同伴上妖盾
+      summoner: { hp: 22, atk: 6, speed: 42, scale: 1.25, drop: 2, atkInt: 2.0, range: 24, behavior: 'summoner' }, // 唤妖师：读条唤小妖
     },
     // 妖物皮肤池（解包 Q版妖物，行为复用四种 slimeType，出怪时按 variant 随机换皮）
     MOB_SKINS: {
@@ -56,33 +89,87 @@ const CONFIG = {
       red:    ['mobsk_wolf', 'mobsk_redbat', 'mobsk_rat'],
       purple: ['mobsk_drop', 'mobsk_oneeye', 'mobsk_wraith'],
       gold:   ['mobsk_skull', 'mobsk_scarab', 'mobsk_warlock'],
+      bomb:     ['mobsk_redbat', 'mobsk_rat'],
+      split:    ['mobsk_drop', 'mobsk_mist'],
+      shielder: ['mobsk_skull', 'mobsk_scarab'],
+      summoner: ['mobsk_warlock', 'mobsk_wraith'],
     },
-    // 地牢背景层段：约每11层换一套场景（1-11层第1段 … 89-100层第9段）
-    BG_BANDS: 9,
-    bgBand: function (layer) {
-      return Math.min(this.BG_BANDS, Math.max(1, Math.ceil(layer / 11)));
+    // 地牢背景层段：按难度档分段换景（凡间3段/10层 · 修罗6段/10层 · 地狱9段/11层）
+    bgBand: function (layer, diffKey) {
+      const D = CONFIG.DIFFS[diffKey] || CONFIG.DIFFS.diyuy;
+      return Math.min(D.curve.bands, Math.max(1, Math.ceil(layer / D.curve.per)));
     },
     ELITE_AFFIX: { statMult: 1.8, scaleMult: 1.3, dropMult: 3, chance: 0.3 },
     MINIBOSS: { statMult: 3, scaleMult: 1.5,
                 reward: [{ merit: 40, shenli: 2 }, { merit: 60, shenli: 3 }] },
     BOSS: { hp: 320, atk: 15, speed: 40, scale: 2.4,
             summonHpPct: 0.2, summonCount: 2, summonCap: 4,
-            reward: { merit: 120, shenli: 5 }, clearBonus: 100 },
+            reward: { merit: 120, shenli: 5 }, clearBonus: 100,
+            // 三套路+二阶段：弹幕环 / 蓄力冲锋 / 召唤阵；50%血线狂暴提速提速加频
+            patCd1: 4.5, patCd2: 3.0, ringBullets: 12, ringBullets2: 18,
+            bulletSpeed: 115, chargeSpeed: 380, chargeTime: 0.42,
+            windupRing: 0.8, windupCharge: 0.7, windupSummon: 0.9 },
     MOBS_PER_ROOM: [3, 5],   // (已废弃，被讨伐配额制取代，留作兼容)
     XP_PER_KILL: 8, MERIT_PER_KILL: 3, SHENLI_PER_KILL: 1, SHENLI_CAP: 20,
     ELITE_WIN: { merit: 25, shenli: 3 },
     ELITE_LOSE_PENALTY: 20,
+    ELITE_TEACH: { bonusMerit: 45, bonusShenli: 3 },   // 教学局参阵首胜：独特奖励（+功德灵力+赠装备）
     AMBUSH: { count: 3, merit: 20 },
     CHEST: { meritMin: 40, meritMax: 80, shenli: 2, healChance: 0.2 },
+    GUAI_WEIGHT: 0.2,            // 事件抽中怪谈的基础权重（命格「怪谈体质」×2）
+    DRAFT_TIER_W: [50, 25, 12, 8, 3.5, 1.5],  // 命格六档权重（凡/灵/玄/异/仙/禁忌）
+    TALENT_TIER_W: [40, 24, 16, 10, 6, 4],    // 天赋六档权重（白/绿/蓝/紫/金/红）
+    XIANG_RATE: 5,               // 今日香火：挂机每分钟累积（午夜清零）
+    XIANG_REROLL_COST: 100,      // 香火兑换一次命格重抽的价钱
+    IDLE_DMG_MULT: 0.7,          // 挂机托管伤害折损（手动操作全额，鼓励动手）
   },
 
   // ---------------- 国风三职业（战斗房技能） ----------------
   CLASSES: {
-    swordsman: { name: '剑客', atkBase: 12, skill: { name: '破风斩', mult: 2.5, cd: 5 } },
-    taoist:    { name: '道士', atkBase: 9,  skill: { name: '撒火符', mult: 1.2, cd: 6, radius: 80 } },
-    monk:      { name: '和尚', atkBase: 8,  skill: { name: '佛法回春', healPct: 0.25, cd: 8, hpGate: 0.7 } },
+    swordsman: { name: '剑客', atkBase: 12, atkRange: 36,  skill: { name: '破风斩', mult: 2.5, cd: 5 } },
+    taoist:    { name: '道士', atkBase: 9,  atkRange: 110, skill: { name: '撒火符', mult: 1.2, cd: 6, radius: 80 } },
+    monk:      { name: '和尚', atkBase: 8,  atkRange: 40,  skill: { name: '金刚念咒', mult: 1.2, radius: 70, healPct: 0.10, cd: 8 } },
   },
   PLAYER: { SPEED: 75, RANGE: 36, ATK_INT: 0.9 },
+
+  // ---------------- 转职树（一转10层全档一致；二转：凡间20层留体验期 / 修罗地狱30层；地狱档60/90留三转钩子） ----------------
+  BRANCH: {
+    L1: 10, L2: 30,
+    B1: {
+      fu:  { name: '符修', color: '#ffd166',
+             desc: { swordsman: '剑气纳元素，二转择剑罡流派', taoist: '符纳火雷冰，二转择符道流派', monk: '佛法纳元素，二转择金光流派' } },
+      gui: { name: '鬼仙', color: '#9be8d8',
+             desc: { swordsman: '役剑灵随行作战', taoist: '赶尸役鬼，尸仆护身', monk: '召护法金刚随行' } },
+    },
+    // 二转流派（按系；fu 流派修饰符：mult=技能倍率加成 / crit=暴击率 / freeze=定身秒 / spread=灼杀蔓延）
+    SCHOOLS: {
+      fu: [
+        { id: 'longhu',  name: '火符·龙虎', color: '#ff7043', desc: '符击点燃，灼杀蔓延火势', mult: 0, crit: 0, freeze: 0, spread: true },
+        { id: 'tianshi', name: '雷符·天师', color: '#c8a2ff', desc: '落雷直伤+30%，暴击20%双倍', mult: 0.3, crit: 0.2, freeze: 0, spread: false },
+        { id: 'beiming', name: '冰符·北冥', color: '#6ab4f0', desc: '冰爆定身1.5秒，妖王减半', mult: -0.2, crit: 0, freeze: 1.5, spread: false },
+      ],
+      gui: [
+        { id: 'jiangshi', name: '僵尸', color: '#8fd18f', desc: '常驻尸仆扑妖，随层成长', },
+        { id: 'zhiren',   name: '纸人', color: '#e8d9a0', desc: '纸人三只蜂群，脆而即补', },
+        { id: 'yanggui',  name: '养鬼', color: '#9be8d8', desc: '击杀积魂，放鬼越养越强', },
+      ],
+    },
+    // 符修二转技能名（职业×流派）
+    FU_NAME: {
+      swordsman: { longhu: '燃剑斩', tianshi: '雷殛斩', beiming: '封剑斩' },
+      taoist:    { longhu: '龙虎火符', tianshi: '五雷正法', beiming: '玄冰符' },
+      monk:      { longhu: '焰纹念咒', tianshi: '雷音念咒', beiming: '冰心念咒' },
+    },
+    // 鬼仙技能名 / 鬼仆名（职业×流派）
+    GUI_SKILL: { none: '召灵', jiangshi: '召尸令', zhiren: '撒纸人', yanggui: '放鬼' },
+    GUI_MINION: {
+      swordsman: { none: '剑灵', jiangshi: '剑傀', zhiren: '纸剑客', yanggui: '剑魂' },
+      taoist:    { none: '鬼仆', jiangshi: '僵尸', zhiren: '纸人', yanggui: '冤魂' },
+      monk:      { none: '护法', jiangshi: '金刚', zhiren: '纸童子', yanggui: '伽蓝鬼' },
+    },
+    // 符修普攻元素（二转后普攻带流派效果）
+    FU_HIT: { longhu: { ignite: true }, tianshi: { crit: 0.15 }, beiming: { chill: 0.72 } },
+  },
 
   // ---------------- 消消棋盘 ----------------
   BOARD: { COLS: 7, ROWS: 7, COLORS: 5, CELL: 44 },
@@ -123,34 +210,40 @@ const CONFIG = {
 };
 
 // 派生数值：maxHP / 当前ATK / 升级需求
-function heroMaxHp(lv) { return 60 + 10 * (lv - 1); }
+function heroMaxHp(lv) { return 52 + 10 * (lv - 1); }
 function heroAtk(cls, lv) { return CONFIG.CLASSES[cls].atkBase + 2 * (lv - 1); }
 function xpNeed(lv) { return 10 + 8 * (lv - 1); }
 
-// 挂机100层：层曲线公式（妖物指数成长，玩家靠等级+心法+参悟 meta 追）
-// 墙设计在 20-40 层：逼玩家用「死亡→功德参悟→永久变强」循环爬塔
-CONFIG.layerCfg = function (n) {
-  const boss = n % CONFIG.ROGUE.BOSS_EVERY === 0 || n >= CONFIG.ROGUE.LAYERS;
+// 层曲线公式：按 run 的难度档取参（凡间平缓/墙在25-30 · 修罗原版节奏 · 地狱旧版指数墙）
+CONFIG.layerCfg = function (n, diffKey) {
+  const D = CONFIG.DIFFS[diffKey || (typeof Rogue !== 'undefined' && Rogue.run && Rogue.run.diff)] || CONFIG.DIFFS.diyuy;
+  const C = D.curve;
+  const boss = n % CONFIG.ROGUE.BOSS_EVERY === 0 || n >= D.layers;
   return {
-    hpMult: Math.pow(1.15, n - 1),                       // 妖物血量 ×1.15/层
-    atkMult: Math.pow(1.08, n - 1),                      // 妖物攻击 ×1.08/层
-    speedAdd: Math.min(30, (n - 1) * 0.6),               // 妖物提速有上限
-    mobPool: n >= 51 ? ['green', 'red', 'purple', 'gold']
-           : n >= 21 ? ['green', 'red', 'purple']
-                     : ['green', 'red'],
+    hpMult: Math.pow(C.hp, n - 1),                       // 妖物血量指数（凡间×15/修罗×800/地狱×12万@顶）
+    atkMult: Math.pow(C.atk, n - 1),                     // 妖物攻击指数
+    speedAdd: Math.min(C.speedCap, (n - 1) * 0.6),       // 妖物提速有上限
+    mobPool: (n >= C.goldAt ? ['green', 'red', 'purple', 'gold']
+            : n >= C.purpleAt ? ['green', 'red', 'purple']
+                              : ['green', 'red']
+             ).concat(n >= (C.behav ? C.behav[0] : 12) ? ['bomb', 'split'] : [],
+                      n >= (C.behav ? C.behav[1] : 20) ? ['shielder'] : [],
+                      n >= (C.behav ? C.behav[2] : 28) ? ['summoner'] : []),
     eliteChance: n >= 2 ? Math.min(0.35, 0.08 + n * 0.006) : 0,
-    combatRooms: Math.min(9, 4 + Math.floor((n - 1) / 15)),
+    combatRooms: Math.min(C.combat[1], C.combat[0] + Math.floor((n - 1) / C.combat[2])),
     eventRooms: 1,
-    chestRooms: n >= 15 ? 1 : 0,
-    eliteRooms: n >= 15 ? 1 : 0,                         // 缚妖阵（消消乐占位）15层起回池
+    chestRooms: n >= C.chestAt ? 1 : 0,
+    eliteRooms: (n >= C.eliteAt || n === C.eliteTeach) ? 1 : 0,   // 缚妖阵：按档回池；凡间第2层固定一场做教学
     bossRooms: boss ? 1 : 0,
     isBossLayer: boss,
     rewardMult: 1 + 0.1 * (n - 1),                       // 杀怪/妖王奖励随层放大
-    // ---- 讨伐配额制：战斗房要杀满配额才开门，怪按波次持续补 ----
-    killQuota: Math.min(28, 8 + Math.floor(n * 0.35) + (n % 5)),  // 每房讨伐数（随层涨，封顶28）
-    waveSize: 3 + (n >= 10 ? 1 : 0) + (n >= 25 ? 1 : 0) + (n >= 45 ? 1 : 0), // 每波只数 3→6
-    spawnCap: 7,                                          // 同屏并发上限（性能+压迫感平衡）
-    spawnInt: Math.max(0.9, 2.4 - n * 0.02),              // 补波间隔秒（越深层越快）
+    // ---- 讨伐配额制：战斗房要杀满配额才开门，怪按波次持续补（序章温和：首房即基准数） ----
+    killQuota: Math.min(C.quota[2], C.quota[0] + Math.floor(n * C.quota[1])),
+    waveSize: 3 + C.wave.filter(t => n >= t).length,     // 每波只数按档阈值递增
+    spawnCap: C.spawnCap,                                // 同屏并发上限（性能+压迫感平衡）
+    spawnInt: Math.max(C.spawnInt[1], C.spawnInt[0] - n * 0.02),   // 补波间隔秒（越深层越快）
+    waveStart: C.waveStart || C.waveSize,                // 首波只数（序章1-2只，缺省同 waveSize）
+    eliteTeach: C.eliteTeach,                            // 教学缚妖阵层（凡间第2层，缺省无）
   };
 };
 
@@ -161,6 +254,6 @@ CONFIG.eliteCfg = function (n) {
     dmgPerTurn: 5 + Math.floor(n / 2),       // 每回合反噬
     locks: Math.min(8, Math.floor(n / 8)),   // 锁定符文数
     ultUses: 3,
-    note: '消消乐规则设计中',
+    note: '拖动换块 · 连锁斩妖',
   };
 };

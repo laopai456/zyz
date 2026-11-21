@@ -8,6 +8,14 @@ const U = {
   randInt: (a, b) => a + Math.floor(Math.random() * (b - a + 1)),
   pick: (arr) => arr[Math.floor(Math.random() * arr.length)],
 
+  // 乱码化：按比例把字换成怪僻字形（仅怪谈事件标题/正文渲染用，标点保留可读）
+  corrupt(str, ratio = 0.15) {
+    const pool = '彳厶孑尢屮巛廴忄攵疒礻衤糸罒辶饣黹〄〆々ヿヰヱ▚▞▙';
+    return [...str].map(ch =>
+      (ch.trim() && !'，。！？：；、·—…'.includes(ch) && Math.random() < ratio)
+        ? pool[Math.floor(Math.random() * pool.length)] : ch).join('');
+  },
+
   // 逻辑帧间隔等待（配合 async 回合序列）
   sleep(ms) { return new Promise(res => setTimeout(res, ms)); },
 };
