@@ -1,7 +1,6 @@
 // ============================================================
-// 存档 v3：持久化 Meta（功德 / 参悟进度 / 最高层 / 命格解锁 / 妖谭图鉴）
-// v2 → v3 原地迁移：补 unlockedOrigins / codex 字段，功德与层数不动
-// Run 内状态不持久化（退出即作废）
+// 无存档模式（v8.1）：一局一清，不读不写 localStorage
+// 元数据（功德/香火/解锁）只在本次会话内存里活着，刷新即清
 // ============================================================
 const Save = {
   data: null,
@@ -15,48 +14,14 @@ const Save = {
       unlockedTalents: this.BASE_TALENTS.slice(),
       unlockedOrigins: [], codex: [],
       daily: { date: '', amount: 0 },            // 今日香火：挂机累积，午夜清零
+      _lossStreak: 0,                            // 跨局连败计数（连败垂怜用；收山/通关清零）
       midrun: null,                              // 局内存档（继续上局；局终了/新开局作废）
     };
   },
 
   load() {
-    try {
-      const raw = localStorage.getItem(CONFIG.SAVE_KEY);
-      if (raw) {
-        const d = JSON.parse(raw);
-        if (d && (d.ver === 2 || d.ver === 3)) {
-          if (d.ver === 2) { d.ver = 3; d.unlockedOrigins = []; d.codex = []; }  // v2 → v3
-          d.merit = Math.max(0, d.merit | 0);
-          d.bestLayer = Math.max(0, d.bestLayer | 0);
-          if (d.sfx === undefined) d.sfx = true;
-          if (!Array.isArray(d.unlockedTalents) || !d.unlockedTalents.length) d.unlockedTalents = this.BASE_TALENTS.slice();
-          else for (const id of this.BASE_TALENTS) if (!d.unlockedTalents.includes(id)) d.unlockedTalents.push(id);   // 旧档回填本命线免参悟档
-          if (!Array.isArray(d.unlockedOrigins)) d.unlockedOrigins = [];
-          if (!Array.isArray(d.codex)) d.codex = [];
-          if (!d.daily || typeof d.daily.amount !== 'number') d.daily = { date: '', amount: 0 };
-          if (d.midrun && (!d.midrun.run || !d.midrun.run.cls)) d.midrun = null;   // 续玩档完整性校验
-          this.data = d;
-          this.rolloverDaily();
-          this.flush();
-          return true;
-        }
-      }
-      // 旧档（v1 或无法识别）：金币 ×10 折算功德
-      let merit = 0, bestLayer = 0;
-      try {
-        const old = JSON.parse(localStorage.getItem('pixel-arpg-save-v1') || 'null');
-        if (old && typeof old.gold === 'number') {
-          merit += old.gold * 10;
-          bestLayer = old.unlocked >= 2 ? 1 : 0;
-        }
-      } catch (e) { /* 忽略旧档 */ }
-      this.data = { ver: 3, merit, bestLayer, sfx: true, unlockedTalents: this.BASE_TALENTS.slice(), unlockedOrigins: [], codex: [], daily: { date: '', amount: 0 }, midrun: null };
-      this.flush();
-      return true;
-    } catch (e) {
-      this.data = this.fresh();
-      return true;
-    }
+    this.data = this.fresh();                        // 无存档：每次进来都是干净的一局
+    return true;
   },
 
   // ---- 今日香火：跨日清零（在 drawMenu/累积/消费处惰性检查，跨日才落盘） ----
@@ -84,9 +49,7 @@ const Save = {
     return true;
   },
 
-  flush() {
-    try { localStorage.setItem(CONFIG.SAVE_KEY, JSON.stringify(this.data)); } catch (e) { /* 隐私模式忽略 */ }
-  },
+  flush() { /* 无存档：不落盘 */ },
 
   reset() {
     try { localStorage.removeItem(CONFIG.SAVE_KEY); localStorage.removeItem('pixel-arpg-save-v1'); } catch (e) { }

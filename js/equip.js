@@ -126,7 +126,7 @@ const Equip = {
       this.putOn(r, item);
       return `${text}拾获【${item.name}】并装备（${this.affixText(item)}）。`;
     }
-    const m = 25 * (item.tier + 1);
+    const m = 8 * (item.tier + 1);
     r.merit += m;
     return `${text}拾获【${item.name}】，同槽已有更强者，折作功德 +${m}。`;
   },

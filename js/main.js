@@ -49,15 +49,29 @@ const Main = {
       const { x, y } = pt(e);
       if (this.scene === 'battle') this.battle.onDown(x, y);
       else if (this.scene === 'room' && this.room) {
-        if (this._pid != null) return;                      // 已有手指在屏：忽略多点触控
+        // 手势自愈：旧手势丢了 pointerup（系统接管/合成事件丢帧/换 id 重按）会卡死全部输入——
+        // 按压 2 秒内的异 id 才当作真多点触控忽略；超时或同 id 的重新按下=旧手势已死，直接重开
+        if (this._pid != null && e.pointerId !== this._pid &&
+            this._pd && performance.now() - this._pd.t < 2000) return;
         this._pid = e.pointerId;
         this._pd = { x, y, t: performance.now() };
         this._pl = null;
         this._swiped = false;
         this._held = false;
-        if (this.room.idle && !UI.hit(x, y)) this.room.idle = false;   // 点屏即接管（按钮除外，长按施法不哑火）
+        // 底栏键按下即响应：濒死抢救开行囊不等人（弹窗开着时底栏不响应，防穿透顶掉弹窗）
+        const bid = UI.hit(x, y);
+        if (!this.room.modal && (bid === 'bagBtn' || bid === 'idleBtn')) {
+          this.room.onClick(x, y);
+          this._held = true;                    // 松手不再当点按：防开→合二连
+          return;
+        }
+        // 点屏接管移到 onTap/onSwipe/onHold 判定：点门/开包不再误关挂机，长按施技照常接管
       }
     });
+    // 手势状态兜底清理：pointercancel/离开画布时手势必须作废（真机系统手势/切后台会吞 pointerup）
+    const clearGesture = () => { this._pid = null; this._pd = null; this._pl = null; this._swiped = false; this._held = false; };
+    this.canvas.addEventListener('pointercancel', clearGesture);
+    this.canvas.addEventListener('pointerleave', e => { if (this._pid === e.pointerId) clearGesture(); });
     this.canvas.addEventListener('pointermove', e => {
       const { x, y } = pt(e);
       if (this.scene === 'battle') this.battle.onMove(x, y);
@@ -70,13 +84,16 @@ const Main = {
       const { x, y } = pt(e);
       if (this.scene === 'battle') this.battle.onUp(x, y);
       else if (this.scene === 'room' && this.room && this._pd && e.pointerId === this._pid) {
-        if (this._swiped && this._pl) this.room.onSwipe(this._pl.x - this._pd.x, this._pl.y - this._pd.y);
-        else if (!this._held) this.room.onTap(x, y);        // 长按已施法：松手不算点按
+        if (!this._held) {                                  // 长按已施法：松手既不算滑动也不算点按
+          if (this._swiped && this._pl) this.room.onSwipe(this._pl.x - this._pd.x, this._pl.y - this._pd.y);
+          else this.room.onTap(x, y);
+        }
         this._pid = null; this._pd = null; this._pl = null; this._swiped = false; this._held = false;
       }
       else if (this.scene === 'menu') MenuUI.clickMenu(x, y);
       else if (this.scene === 'class') MenuUI.clickClass(x, y);
       else if (this.scene === 'diff') MenuUI.clickDiff(x, y);
+      else if (this.scene === 'ad') MenuUI.clickAd(x, y);
       else if (this.scene === 'trial') MenuUI.clickTrial(x, y);
       else if (this.scene === 'draft') MenuUI.clickDraft(x, y);
       else if (this.scene === 'codex') MenuUI.clickCodex(x, y);
@@ -90,6 +107,7 @@ const Main = {
     window.addEventListener('beforeunload', () => {
       if (this.scene !== 'room' || !this.room || !this.room.cfg || !Rogue.run) return;
       if (['layer', 'branch', 'dead'].includes(this.room.state)) return;
+      if (this.room.state === 'clear') return;   // 开门态：门型快照已在盘上，用房间原cfg覆盖会让玩家重打已清的房+重掷门牌
       this.saveMidrun(this.room.cfg);
     });
     // 调试钩子：?debug=layer=N[&diff=xiuluo] 直跳第 N 层并开启挂机（99 层挂机验收用）
@@ -117,8 +135,21 @@ const Main = {
   },
 
   // ---- Run 流转 ----
-  launchRun(cls, diff) {
-    Rogue.startRun(cls, diff);
+  launchRun(cls, diff, mode, ad) {
+    Rogue.startRun(cls, diff, mode);
+    const r = Rogue.run;
+    if (ad) {                                      // 普通·看广告：新手礼包 + 妖物0.8倍（假广告位，后续可换真SDK）
+      r.mobMult = (r.mobMult || 1) * 0.8;
+      r.adGift = true;
+      Rogue.gainMerit(r, CONFIG.ROGUE.AD_GIFT.merit);
+      r.items.push('huichun', 'hufu');
+    }
+    if (mode === 'whale') {                        // 氪佬：开局神器（紫阶起步，自动装备）
+      let eq, tries = 0;
+      do { eq = Equip.roll(12); } while (eq.tier < 3 && ++tries < 30);
+      Equip.putOn(r, eq);
+    }
+    if (mode === 'loan') Rogue.gainMerit(r, CONFIG.ROGUE.LOAN.merit);   // 网贷：开局到手，拿血还息
     if (this._skipDraft) {                    // 调试挂机验收路径跳过命格抽卡
       this._skipDraft = false;
       this.startRoom('combat');
@@ -140,29 +171,46 @@ const Main = {
     if (this.room) this.room.idle = !!t.idle;
   },
 
-  startRoom(type) {
-    const cfg = Rogue.enterRoom(type);
+  startRoom(type, door) {
+    const cfg = Rogue.enterRoom(type, door);
     this.saveMidrun(cfg);                          // 房间开打前落盘（快照先于奖励，续玩重放恰好一次）
     const prev = this.room;
     this.room = new RoomScene(cfg);
-    if (prev) this.room.idle = prev.idle;          // 挂机托管跨房延续（99层挂机不断档）
+    if (prev) this.room.idle = prev.idle;          // 挂机托管跨房延续
     this.scene = 'room';
+    if (cfg.layer === 1 && !this._modeCried) {     // 模式开局宣言（首房喊一遍，规则先亮牌）
+      this._modeCried = true;
+      const cry = {
+        whale: '氪是一种智慧 · 无限复活已到账',
+        loan: '贷款武圣 · 升舱的钱我来出，功德先花血来还',
+        lever: '给我一个杠杆，我能撬动妖王',
+      }[Rogue.run.mode];
+      if (cry) this.room.banner = { text: cry, t: 2.5 };
+      else if (Rogue.run.adGift) this.room.banner = { text: '新手礼包已到账 · 妖物0.8倍', t: 2.5 };
+    }
   },
 
-  onDoorEnter(type) {
-    if (type === 'elite') this.startRoom('elite'); // 缚妖阵先进抉择弹窗（参阵/绕阵），参阵才入对弈
-    else this.startRoom(type);
+  onDoorEnter(d) {
+    const type = typeof d === 'string' ? d : d.type;             // 门牌 descriptor（旧调用传字符串也兼容）
+    this.startRoom(type, typeof d === 'object' ? d : null);
   },
 
   // ---- 局内存档：房间为粒度的 run 快照（刷新不丢局，重进重打当前房） ----
   saveMidrun(roomCfg) {
     const r = Rogue.run;
     if (!r || r.trial) return;                     // 试炼局不落盘
+    // 剥掉事件对象再深拷：choices[].fx 是函数，JSON 序列化会静默丢掉，续玩后选项全废——只存 evId，续玩按 id 回灌
+    const roomClone = roomCfg
+      ? JSON.parse(JSON.stringify(roomCfg, (k, v) => (k === 'ev' ? undefined : v)))
+      : null;
+    if (roomClone && roomClone.evId == null && roomCfg && roomCfg.ev) roomClone.evId = roomCfg.ev.id;
     Save.data.midrun = {
+      v: 8,                                        // 快照版本：v8 赌桌层字段（妖气/押血额度）不入旧档，续玩作废不跨版崩溃
       cls: r.cls, diff: r.diff, layer: r.layer,
       run: JSON.parse(JSON.stringify(r)),          // 深拷贝定格：房内奖励不随 flush 渗进快照
-      room: roomCfg ? JSON.parse(JSON.stringify(roomCfg)) : null,   // 房间配置也定格：精英标记等运行时改动不许渗进快照
+      room: roomClone,                             // 房间配置也定格：精英标记等运行时改动不许渗进快照
                                                     // null = 房已清（开门中）；layerend 标记 = 层末弹窗待确认
+      idle: this.room ? !!this.room.idle : false,  // 断线前的挂机状态一并记下：续玩原样恢复（老周备忘7）
       ts: Date.now(),
     };
     Save.flush();
@@ -170,58 +218,36 @@ const Main = {
 
   resumeRun() {
     const m = Save.data.midrun;
-    if (!m || !m.run) { Save.data.midrun = null; Save.flush(); return; }
+    if (!m || !m.run || m.v !== 8) { Save.data.midrun = null; Save.flush(); return; }   // 旧版快照（30层时代）作废重开
     if (!CONFIG.DIFFS[m.run.diff]) m.run.diff = 'fanjian';   // 旧档/异常档兜底
+    const r0 = m.run;
+    if (r0.yaoqi == null) r0.yaoqi = 0;                      // v8 字段兜底（防手改档缺字段）
+    if (r0._pledgeLeft == null) r0._pledgeLeft = CONFIG.ROGUE.PLEDGE_MAX;
+    if (r0._layerBet == null) r0._layerBet = 0;
     Rogue.run = m.run;
     this.room = m.room
-      ? new RoomScene(m.room.type === 'layerend'
-          ? { type: 'combat', layer: m.run.layer, doors: [] }   // 层末弹窗期退出：重开弹窗，奖励快照里没发过
-          : m.room)
+      ? m.room.type === 'layerend'
+        ? new RoomScene({ type: 'combat', layer: m.run.layer, doors: [] })   // 层末弹窗期退出：重开弹窗，奖励快照里没发过
+        : m.room.type === 'doors'
+          ? new RoomScene({ type: 'combat', layer: m.run.layer, doors: m.room.doors })   // 开门态退出：门按快照原样重建（刷新不重掷——门牌永远不失信）
+          : new RoomScene(m.room)
       : new RoomScene({ type: 'combat', layer: m.run.layer, doors: Rogue.rollDoors() });
-    this.room.idle = false;                        // 续玩从手动开始，挂机由玩家再开
+    this.room.idle = !!(m.idle);                   // 断线前的挂机状态原样恢复（断线回连不重置节奏）
     this.scene = 'room';
   },
 
-  startElite() {
-    const { cfg, hero } = Rogue.eliteSetup();
-    const r = Rogue.run, teach = r.layer === (CONFIG.diffOf(r).curve.eliteTeach || -1);
-    const first = teach && !r._teachDone;
-    const winMerit = CONFIG.ROGUE.ELITE_WIN.merit + r.layer * 6 + (first ? CONFIG.ROGUE.ELITE_TEACH.bonusMerit : 0);
-    const winShenli = CONFIG.ROGUE.ELITE_WIN.shenli + (first ? CONFIG.ROGUE.ELITE_TEACH.bonusShenli : 0);
-    cfg.rewardText = `+${winMerit}功德 +${winShenli}灵力${first ? ' · 首胜赠装备' : ''}`;
-    this.battleCfg = cfg;
-    this.battle = new BattleScene(cfg, hero, {
-      onEnd: result => Rogue.eliteEnd(result, this.battle.hero),
-      onExit: result => this._eliteExit(result),
-    });
-    this.scene = 'battle';
-  },
-
-  _eliteExit(result) {
-    if (result === 'retry') {                 // 再战：HP 已回满，灵力已耗不退
-      const r = Rogue.run;
-      const hero = { cls: r.cls, hp: Talents.maxHp(r), maxHp: Talents.maxHp(r), divine: r.shenli };
-      this.battle = new BattleScene(this.battleCfg, hero, {
-        onEnd: result2 => Rogue.eliteEnd(result2, this.battle.hero),
-        onExit: result2 => this._eliteExit(result2),
-      });
-      this.scene = 'battle';
-      return;
-    }
-    // 离开（胜/负均可）：精英房已消耗，直接开门
-    const prev = this.room;
-    this.room = new RoomScene({ type: 'combat', layer: Rogue.run.layer, doors: Rogue.rollDoors() });
-    if (Rogue.run._teachEquip) {                     // 教学首胜赠装：门已开好，弹窗只收装备
-      this.room.modal = { kind: 'equip', item: Rogue.run._teachEquip, _keepDoors: true };
-      Rogue.run._teachEquip = null;
-    }
-    if (prev) this.room.idle = prev.idle;
-    this.scene = 'room';
+  // 收山：层末主动结算离场——「见好就收」的体面出口，也是「付不起=到头」的终点站
+  cashOut() {
+    const res = Rogue.finishRun('cashout');
+    this.settle = { ...res, cashout: true };
+    this.scene = 'settle';
   },
 
   startNextLayer(layer) {
     Rogue._enterLayer(layer);
     this.startRoom('combat');
+    if (this.room && Rogue.run._layerBet === layer)
+      this.room.banner = { text: '会赢的（押注局）', t: 2.5 };
   },
 
   // 奇遇跳层：直达目标层（落地2秒无敌缓冲，高处妖物依然致命）
@@ -237,6 +263,16 @@ const Main = {
 
   onRunDeath() {
     const r = Rogue.run;
+    if (r.mode === 'whale' && !r.trial) {          // 氪佬特权：无限复活（层数心法照常攒，就是死不了）
+      r._whaleRevives = (r._whaleRevives || 0) + 1;
+      this.retryRoom();
+      if (this.room) {
+        this.room.invuln = 2;
+        const lines = ['氪是一种智慧', '氪佬的世界没有失败', '赢了会所嫩模，输了会所嫩模', '又复活了？这就是钞能力'];
+        this.room.banner = { text: `复活第${r._whaleRevives}次 · ${lines[Math.min(r._whaleRevives - 1, lines.length - 1)]}`, t: 2.5 };
+      }
+      return;
+    }
     r._deaths = (r._deaths || 0) + 1;
     if (r._deaths === 1 && !r.trial) {               // 本局首死仁慈：不结算——保留续玩档，可原地重打本房
       this.settle = {
@@ -246,7 +282,7 @@ const Main = {
       this.scene = 'settle';
       return;
     }
-    const res = Rogue.finishRun();
+    const res = Rogue.finishRun('death');
     this.settle = { ...res, death: true };
     this.scene = 'settle';
   },
@@ -258,15 +294,15 @@ const Main = {
     Rogue.run.hp = Talents.maxHp(Rogue.run);        // 重打按文案回满（一般只触发首房，快照本就是满血；这里兜住扩用）
   },
 
-  // 首败放弃：正常结算（功德入账、续玩档作废）回山门
+  // 首败放弃：按死亡结算（功德入账、续玩档作废）回山门
   abandonRun() {
-    const res = Rogue.finishRun();
+    const res = Rogue.finishRun('death');
     this.settle = { ...res, death: true };
     this.scene = 'menu';
   },
 
   onRunWin() {
-    const res = Rogue.finishRun();
+    const res = Rogue.finishRun('win');
     this.settle = { ...res, win: true };
     this.scene = 'settle';
   },
@@ -283,6 +319,7 @@ const Main = {
       if (this.scene === 'menu') MenuUI.drawMenu(ctx);
       else if (this.scene === 'class') MenuUI.drawClass(ctx);
       else if (this.scene === 'diff') MenuUI.drawDiff(ctx);
+      else if (this.scene === 'ad') MenuUI.drawAd(ctx);
       else if (this.scene === 'trial') MenuUI.drawTrial(ctx);
       else if (this.scene === 'draft') MenuUI.drawDraft(ctx);
       else if (this.scene === 'codex') MenuUI.drawCodex(ctx);

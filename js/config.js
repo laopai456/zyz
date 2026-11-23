@@ -14,15 +14,15 @@ const CONFIG = {
     DECOR: 4,              // 每房间装饰（树/石）数量，带碰撞
   },
 
-  // ---------------- 难度分档（凡间30 → 修罗60 → 地狱100，往上累加；曲线逐档收紧） ----------------
+  // ---------------- 难度分档（v8 赌桌版：单模式 10 层快进快出；修罗/地狱保留键位防旧档崩溃，不再开放） ----------------
   DIFFS: {
     fanjian: {
-      name: '凡间', color: '#7de89a', layers: 30, branch2: 20, redrawAt: 10,
-      desc: '妖物温和 · 30层终关',
-      curve: { hp: 1.10, atk: 1.06, speedCap: 20, purpleAt: 21, goldAt: 99,
-               combat: [2, 5, 12], quota: [5, 0.3, 20], wave: [12, 24], elite: [24],
-               spawnCap: 6, spawnInt: [2.6, 1.1], chestAt: 10, eliteAt: 10, eliteTeach: 2,
-               waveStart: 2, behav: [3, 6, 14], bands: 3, per: 10 },
+      name: '入局', color: '#7de89a', layers: 10, branch2: 8, redrawAt: 6,
+      desc: '十层定输赢 · 快进快出',
+      curve: { hp: 1.12, atk: 1.07, speedCap: 16, purpleAt: 5, goldAt: 9,
+               combat: [2, 2, 6], quota: [3, 0.35, 6], wave: [4, 6, 9], elite: [99],
+               spawnCap: 5, spawnInt: [2.4, 1.0], chestAt: 2, starterChest: 1, eliteAt: 99, eliteTeach: 0,
+               waveStart: 3, behav: [2, 4, 6], bands: 1, per: 10 },
     },
     xiuluo: {
       name: '修罗', color: '#ffd166', layers: 60, branch2: 30, redrawAt: 20,
@@ -104,24 +104,50 @@ const CONFIG = {
                 reward: [{ merit: 40, shenli: 2 }, { merit: 60, shenli: 3 }] },
     BOSS: { hp: 320, atk: 15, speed: 40, scale: 2.4,
             summonHpPct: 0.2, summonCount: 2, summonCap: 4,
-            reward: { merit: 120, shenli: 5 }, clearBonus: 100,
+            reward: { merit: 16, shenli: 5 }, clearBonus: 150,
             // 三套路+二阶段：弹幕环 / 蓄力冲锋 / 召唤阵；50%血线狂暴提速提速加频
             patCd1: 4.5, patCd2: 3.0, ringBullets: 12, ringBullets2: 18,
             bulletSpeed: 115, chargeSpeed: 380, chargeTime: 0.42,
             windupRing: 0.8, windupCharge: 0.7, windupSummon: 0.9 },
     MOBS_PER_ROOM: [3, 5],   // (已废弃，被讨伐配额制取代，留作兼容)
-    XP_PER_KILL: 8, MERIT_PER_KILL: 3, SHENLI_PER_KILL: 1, SHENLI_CAP: 20,
-    ELITE_WIN: { merit: 25, shenli: 3 },
+    XP_PER_KILL: 8, MERIT_PER_KILL: 1, SHENLI_PER_KILL: 1, SHENLI_CAP: 20,
+    ELITE_WIN: { merit: 25, shenli: 3 },               // （缚妖阵已退役，字段留作兼容）
     ELITE_LOSE_PENALTY: 20,
-    ELITE_TEACH: { bonusMerit: 45, bonusShenli: 3 },   // 教学局参阵首胜：独特奖励（+功德灵力+赠装备）
-    AMBUSH: { count: 3, merit: 20 },
-    CHEST: { meritMin: 40, meritMax: 80, shenli: 2, healChance: 0.2 },
-    GUAI_WEIGHT: 0.2,            // 事件抽中怪谈的基础权重（命格「怪谈体质」×2）
+    ELITE_TEACH: { bonusMerit: 45, bonusShenli: 3 },
+    AMBUSH: { count: 3, merit: 6 },
+    CHEST: { meritMin: 6, meritMax: 14, shenli: 2 },
     DRAFT_TIER_W: [50, 25, 12, 8, 3.5, 1.5],  // 命格六档权重（凡/灵/玄/异/仙/禁忌）
     TALENT_TIER_W: [40, 24, 16, 10, 6, 4],    // 天赋六档权重（白/绿/蓝/紫/金/红）
     XIANG_RATE: 5,               // 今日香火：挂机每分钟累积（午夜清零）
     XIANG_REROLL_COST: 100,      // 香火兑换一次命格重抽的价钱
     IDLE_DMG_MULT: 0.7,          // 挂机托管伤害折损（手动操作全额，鼓励动手）
+
+    // ---------------- v8 赌桌层 ----------------
+    TOLL_LAYERS: [3, 5, 7, 9],   // 闸口层：清完这几层想继续，先交买路钱
+    TOLL: [30, 60, 120, 220],    // 第 k 道闸的价钱（逐档咬人，全通净剩≈正）
+    LAIR_CHANCE: 0.22,           // 宝箱门掷成妖穴（押血赌箱×2）的概率
+    STAKE_HP_PCT: 0.1, STAKE_HP_MIN: 5,   // 妖穴押注：一成当前血，至少 5 点
+    LAYER_BET: { base: 8, per: 2 },       // 押层注价 8+2×层 → 下层收获×2
+    PLEDGE_PCT: 0.15, PLEDGE_MAX: 2,      // 押血抵半：付一成半上限血，闸费对折，每局2次
+    YAO_PER: 0.1, YAO_CAP: 20,            // 妖气：每深入一层 +1，奖励倍率 +0.1（帽×3）
+    GUARD: { base: 0.3, per: 0.01, cap: 0.6 },   // 守宝妖概率：随妖气上浮（贪的代价，牌面明示）
+    CASH_OUT_BASE: [0, 30, 50, 70, 100, 130, 160, 200, 240, 280, 400],   // 收山奖·按走到第几层（L10=通关基准，与头奖150合计≈570）
+    KEEP_RATE: 0.4, KEEP_CAP: 120,        // 局内净剩只带走四成、封顶120（治经济爆炸）
+    DEATH_RATE: 0.5,                      // 死亡：整式再对半（收山永远优于暴毙）
+    CLUES: {                              // 门牌线索——赌狗直话，不搞文艺腔
+      luck: '稳赚不赔', risk: '富贵险中求', jump: '跳层 · 涨跌自负',
+      lair: '风浪越大鱼越贵',
+    },
+
+    // ---------------- 模式（选职业后选，妖物强度与收益各不同） ----------------
+    MODES: {
+      normal: { name: '普通', mobMult: 1,  spawnMult: 1,   tag: '中等', desc: '小玩怡情 · 妖物标准强度' },
+      whale:  { name: '氪佬', mobMult: 0.5, spawnMult: 1.5, tag: '简单', desc: '无限复活 · 开局神器 · 妖物0.5倍' },
+      loan:   { name: '网贷', mobMult: 2,  spawnMult: 1,   tag: '困难', desc: '开局buff加成 · 每秒扣血还息 · 妖物2倍' },
+      lever:  { name: '杠杆', mobMult: 10, spawnMult: 0.6, tag: '地狱', rewardMult: 3, desc: '妖物10倍 · 收益结算同×3 · 一步踏空全没' },
+    },
+    AD_GIFT: { merit: 120 },              // 看广告新手礼包：功德+回春丹+护身符+妖物0.8倍
+    LOAN: { merit: 400, atkPct: 15, speedPct: 10, drainPct: 1 },   // 网贷：开局功德+攻速buff，每秒扣1%上限血还息
   },
 
   // ---------------- 国风三职业（战斗房技能） ----------------
@@ -132,9 +158,9 @@ const CONFIG = {
   },
   PLAYER: { SPEED: 75, RANGE: 36, ATK_INT: 0.9 },
 
-  // ---------------- 转职树（一转10层全档一致；二转：凡间20层留体验期 / 修罗地狱30层；地狱档60/90留三转钩子） ----------------
+  // ---------------- 转职树（v8 压缩：一转4层 / 二转8层，构筑在终关前成型） ----------------
   BRANCH: {
-    L1: 10, L2: 30,
+    L1: 4, L2: 8,
     B1: {
       fu:  { name: '符修', color: '#ffd166',
              desc: { swordsman: '剑气纳元素，二转择剑罡流派', taoist: '符纳火雷冰，二转择符道流派', monk: '佛法纳元素，二转择金光流派' } },
@@ -206,7 +232,7 @@ const CONFIG = {
     },
   },
 
-  GEM_COLORS: ['#e74c3c', '#3498db', '#2ecc71', '#f1c40f', '#9b59b6'],
+  GEM_COLORS: ['#e74c3c', '#2f80c9', '#2ecc71', '#f1c40f', '#c957e6'],   // 蓝压深/紫提亮拉开色差（每色另有独立纹样兜底）
 };
 
 // 派生数值：maxHP / 当前ATK / 升级需求
@@ -232,13 +258,16 @@ CONFIG.layerCfg = function (n, diffKey) {
     eliteChance: n >= 2 ? Math.min(0.35, 0.08 + n * 0.006) : 0,
     combatRooms: Math.min(C.combat[1], C.combat[0] + Math.floor((n - 1) / C.combat[2])),
     eventRooms: 1,
-    chestRooms: n >= C.chestAt ? 1 : 0,
+    chestRooms: (n >= C.chestAt || (C.starterChest && n === 1)) ? 1 : 0,   // 凡间首层加一口「新手藏宝」：装备系统第2分钟就亮相（10层起回常态）
     eliteRooms: (n >= C.eliteAt || n === C.eliteTeach) ? 1 : 0,   // 缚妖阵：按档回池；凡间第2层固定一场做教学
     bossRooms: boss ? 1 : 0,
     isBossLayer: boss,
     rewardMult: 1 + 0.1 * (n - 1),                       // 杀怪/妖王奖励随层放大
-    // ---- 讨伐配额制：战斗房要杀满配额才开门，怪按波次持续补（序章温和：首房即基准数） ----
-    killQuota: Math.min(C.quota[2], C.quota[0] + Math.floor(n * C.quota[1])),
+    // ---- 讨伐配额制：一波定胜负（3~6只杀满开门）；spawnMult 按模式分化数量（氪佬怪多五成/杠杆怪少而凶） ----
+    killQuota: (() => {
+      const md = typeof Rogue !== 'undefined' && Rogue.run && CONFIG.ROGUE.MODES[Rogue.run.mode];
+      return Math.max(1, Math.round((md && md.spawnMult || 1) * Math.min(C.quota[2], C.quota[0] + Math.floor(n * C.quota[1]))));
+    })(),
     waveSize: 3 + C.wave.filter(t => n >= t).length,     // 每波只数按档阈值递增
     spawnCap: C.spawnCap,                                // 同屏并发上限（性能+压迫感平衡）
     spawnInt: Math.max(C.spawnInt[1], C.spawnInt[0] - n * 0.02),   // 补波间隔秒（越深层越快）

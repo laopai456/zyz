@@ -1,7 +1,7 @@
 // ============================================================
 // 开局命格：每次开 run 抽三选一（六档品阶加权），整局生效
 // 凡命(白)/灵命(绿)/玄命(蓝)/异命(紫)/仙命(金)/禁忌命(红)
-// 玄命以上需功德在参悟屏解锁；禁忌命接怪谈世界观（替死）
+// 玄命以上需功德在参悟屏解锁
 // 效果出口供 Talents / Events / Rogue 组合
 // ============================================================
 const Origins = {
@@ -12,14 +12,13 @@ const Origins = {
     // ---- 凡命（白） ----
     { id: 'fuze',    name: '福缘深厚', tier: 0, desc: '开局功德 +80' },
     { id: 'jianbu',  name: '轻身健步', tier: 0, desc: '移动速度 +8%' },
-    { id: 'yaodao',  name: '行囊阔绰', tier: 0, desc: '行囊扩至四格' },
+    { id: 'yaodao',  name: '行囊阔绰', tier: 0, desc: '行囊扩至四格（能多存一件）' },
     // ---- 灵命（绿） ----
     { id: 'xuewang', name: '气血旺盛', tier: 1, desc: '气血上限 +30' },
     { id: 'jingli',  name: '精神饱满', tier: 1, desc: '每层开始 +2 灵力' },
     // ---- 玄命（蓝） ----
     { id: 'tiegu',   name: '铁骨凡胎', tier: 2, desc: '受到伤害 -8%' },
     { id: 'jianzhong', name: '剑冢悟剑', tier: 2, desc: '技能冷却 -10%' },
-    { id: 'guaitan', name: '怪谈体质', tier: 2, desc: '怪谈奇遇频现' },
     // ---- 异命（紫） ----
     { id: 'tiansha', name: '天煞孤星', tier: 3, desc: '攻击 +12%，受伤 +8%', unlock: 300 },
     { id: 'buzhui',  name: '不堕轮回', tier: 3, desc: '每层开始回复 15% 气血', unlock: 300 },
@@ -43,7 +42,6 @@ const Origins = {
   layerShenli(r){ return this.has(r, 'jingli') ? 2 : 0; },
   cdMult(r)     { return this.has(r, 'jianzhong') ? 0.9 : 1; },
   gainMult(r)   { return this.has(r, 'gongde') ? 1.2 : 1; },
-  guaiMult(r)   { return this.has(r, 'guaitan') ? 2 : 1; },   // 怪谈权重倍率
   bagCap(r)     { return this.has(r, 'yaodao') ? 4 : 3; },
 
   // 层开始钩子（不堕轮回回血），由 Rogue._enterLayer 调
@@ -65,6 +63,11 @@ const Origins = {
       for (let i = 0; i < bag.length; i++) { t -= ws[i]; if (t <= 0) { idx = i; break; } }
       picks.push(bag.splice(idx, 1)[0]);
     }
+    // 连败垂怜：跨局连败≥2，三选一保底一张灵命以上（天命照拂，断死亡螺旋）
+    if ((Save.data._lossStreak || 0) >= 2 && picks.length && !picks.some(o => o.tier >= 1)) {
+      const better = bag.filter(o => o.tier >= 1);
+      if (better.length) picks[picks.length - 1] = U.pick(better);
+    }
     return picks;
   },
 
@@ -73,5 +76,10 @@ const Origins = {
     r.origin = id;
     if (id === 'fuze') r.merit += 80;
     r.hp = Talents.maxHp(r);                       // 天命落定即满血开局（命格加成计入上限）
+    if (!(r.items || []).includes('huichun')) {    // 师门赠丹：序章给一次濒死自救（何时用=玩家的决策）
+      r.items = r.items || [];
+      r.items.push('huichun');
+      r._pillGiven = true;
+    }
   },
 };

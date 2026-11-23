@@ -19,7 +19,7 @@ const Talents = {
       v: s => `ATK+${(10 * s).toFixed(1)}%` },
     { id: 2,  name: '迅捷',     desc: '攻速提升·随层爆发',               tier: 0, max: 3, unlock: 0,
       v: s => `攻速+${(6 * s).toFixed(1)}%` },
-    { id: 3,  name: '强体',     desc: '气血提升·拾取回满',               tier: 0, max: 3, unlock: 0,
+    { id: 3,  name: '强体',     desc: '气血上限提升·拾取补差',           tier: 0, max: 3, unlock: 0,
       v: s => `气血+${Math.round(15 * s)}` },
     { id: 10, name: '溅射',     desc: '普攻溅射周围妖物',                tier: 0, max: 2, unlock: 0,
       v: s => `溅射${Math.round(15 * s)}%` },
@@ -174,6 +174,7 @@ const Talents = {
   },
   speedMult(run)    {
     let m = (1 + 0.10 * this.stack(run, 4)) * (Events.has(run, 'yufeng') ? 1.15 : 1) * (1 + (Equip.stats(run).speedPct || 0) / 100) * Origins.speedMult(run);
+    if (run.mode === 'loan') m *= 1 + CONFIG.ROGUE.LOAN.speedPct / 100;   // 网贷：贷款买的脚力
     if (this.count(run, 21) > 0 && run._slaughterT && performance.now() - run._slaughterT < 1500) m *= 1.15;   // 杀阵
     if (this.count(run, 25) > 0 && run._zhuFengT && performance.now() - run._zhuFengT < 1500) m *= 1 + 0.25 * this.stack(run, 25);   // 逐风：击杀后1.5秒
     m *= 1 - (Equip.stats(run).yaoSpeed || 0) / 100;             // 妖铸反噬：移速-%
@@ -205,8 +206,12 @@ const Talents = {
 
   // 拾取即时生效的部分（其余在战斗中按需读取）
   onPick(run, id) {
+    const mhBefore = this.maxHp(run);
     this.add(run, id);
-    if (id === 3) run.hp = this.maxHp(run);           // 强体：上限成长即回满
+    if (id === 3) {                                   // 强体：只补上限差值（血是押注本金，白送回满口已封）
+      const gain = this.maxHp(run) - mhBefore;
+      if (gain > 0) run.hp = Math.min(this.maxHp(run), run.hp + gain);
+    }
   },
   maxHp(run) {
     const eq = Equip.stats(run);
@@ -216,6 +221,7 @@ const Talents = {
     let a = heroAtk(run.cls, run.lv) * this.atkMult(run);
     if (this.bloodRage(run) && run.hp < this.maxHp(run) * 0.5) a *= 1.15;
     a *= 1 + 0.25 * this.stack(run, 23);              // 破军（红）：基础值高，随深度衰减
+    if (run.mode === 'loan') a *= 1 + CONFIG.ROGUE.LOAN.atkPct / 100;   // 网贷：贷款买的力气
     return Math.round(a);
   },
 };

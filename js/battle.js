@@ -34,6 +34,11 @@ class BattleScene {
     this.priest = null;                // { cell, t0, sx, sy, curR }
     this.mage = null;                  // { t0 }
     this._hitApplied = false;
+    if (!Save.data._eliteTaught) {                    // 首次进阵给规则两条：别让消消乐当黑盒
+      Save.data._eliteTaught = true; Save.flush();
+      this.float('拖动换块 · 同色三连即斩妖', '#ffd166', CONFIG.LOGICAL_W / 2, 128);
+      this.float('连锁越多 · 斩妖刀数越多', '#ffd166', CONFIG.LOGICAL_W / 2, 152);
+    }
   }
 
   // ---------- 视图 ----------
@@ -133,7 +138,8 @@ class BattleScene {
 
   async performUlt(action) {
     const P = CONFIG.BATTLE.PRIEST, M = CONFIG.BATTLE.MAGE;
-    this.cutIn = { t: 0, cls: this.hero.cls, dur: Assets.ultImgs[this.hero.cls] ? 1.9 : 1.15 }; // 大招切屏
+    this.cutIn = { t: 0, cls: this.hero.cls,
+      dur: (Assets.ultImgs[this.hero.cls] || (Pixel.portraits && Pixel.portraits[this.hero.cls])) ? 1.9 : 1.15 }; // 大招切屏：有横图或立绘占位都给足时长
     if (action.type === 'slash') {                          // 战士：固定3刀 + 划过的方块计入连锁
       const set = new Set(action.cells.map(({ c, r }) => r * this.board.COLS + c));
       this.board.clearCells(set);
@@ -169,13 +175,48 @@ class BattleScene {
     return 0;
   }
 
-  // ---------- 大招切屏（有横图→全宽电影级闪现；无图→立绘卡版） ----------
+  // ---------- 大招切屏（有横图→全宽电影级闪现；无图→放大的原立绘占位同待遇；都缺→立绘卡版） ----------
   _drawCutIn(ctx) {
     const c = this.cutIn;
     if (!c) return;
-    const art = Assets.ultImgs[c.cls];
+    const art = Assets.ultImgs[c.cls] || this._cutInPlaceholder(c.cls);
     if (art) this._drawCutInSplash(ctx, c, art);
     else this._drawCutInCard(ctx, c);
+  }
+
+  // 占位立绘：原人物立绘放大铺满横幅（缓存一次；正式横图 Assets.ultImgs 接入后自动让位，素材槽同机制）
+  _cutInPlaceholder(cls) {
+    this._ph = this._ph || {};
+    if (this._ph[cls]) return this._ph[cls];
+    const spr = Pixel.portraits[cls] || (Pixel.sprites && Pixel.sprites[cls]);
+    if (!spr) return null;
+    const cv = document.createElement('canvas');
+    cv.width = 360; cv.height = 192;
+    const g = cv.getContext('2d');
+    const accent = { swordsman: '#3fa7c4', taoist: '#e8b23a', monk: '#e8952f' }[cls];
+    const gr = g.createLinearGradient(0, 0, 360, 192);
+    gr.addColorStop(0, '#151a2e'); gr.addColorStop(0.55, '#1e2444'); gr.addColorStop(1, '#0b0d16');
+    g.fillStyle = gr; g.fillRect(0, 0, 360, 192);
+    // 职业色光带（呼应入场拖尾）
+    g.globalAlpha = 0.22;
+    const band = g.createLinearGradient(0, 0, 360, 0);
+    band.addColorStop(0, accent); band.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = band; g.fillRect(0, 0, 360, 192);
+    g.globalAlpha = 1;
+    // 人物身后聚光：把深色立绘从暗底里托出来
+    const spot = g.createRadialGradient(128, 90, 20, 128, 90, 150);
+    spot.addColorStop(0, accent + '66'); spot.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = spot; g.fillRect(0, 0, 360, 192);
+    // 立绘按高铺满略裁底（放大占位），靠左中；右侧渐隐给竖排书法让位
+    const iw = spr.width || spr.naturalWidth || 96, ih = spr.height || spr.naturalHeight || 96;
+    const scale = (192 / ih) * 1.12;
+    const dw = iw * scale, dh = ih * scale;
+    g.drawImage(spr, 128 - dw / 2, 96 - dh / 2 + 10, dw, dh);
+    const fade = g.createLinearGradient(210, 0, 360, 0);
+    fade.addColorStop(0, 'rgba(11,13,22,0)'); fade.addColorStop(1, 'rgba(11,13,22,0.85)');
+    g.fillStyle = fade; g.fillRect(210, 0, 150, 192);
+    this._ph[cls] = cv;
+    return cv;
   }
 
   // 全宽电影级闪现：横图推镜进场 + 「王不留行」竖排毛笔书法压屏
@@ -466,7 +507,21 @@ class BattleScene {
   }
 
   onMove(x, y) {
-    if (this.state === 'idle' && this.drag) { this.drag.x = x; this.drag.y = y; return; }
+    if (this.state === 'idle' && this.drag) {
+      // 拖动扫过相邻块即换（快速拖块不再要求慢速分段）：轨迹逐点采样，事件稀疏也跳不过中间格
+      const dx = x - this.drag.x, dy = y - this.drag.y;
+      const n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 12));
+      for (let i = 1; i <= n; i++) {
+        const cell = this.pxToCell(this.drag.x + dx * i / n, this.drag.y + dy * i / n);
+        if (cell && this.board.isGem(cell.c, cell.r) && this.board.canSwap(this.drag.start, cell)) {
+          this.commitAction({ type: 'swap', a: this.drag.start, b: cell });
+          this.drag = null;
+          return;
+        }
+      }
+      this.drag.x = x; this.drag.y = y;
+      return;
+    }
     if (this.state === 'ultSlash' && this.slashDrag) { this.slashDrag.p2 = { x, y }; return; }
     if (this.state === 'ultPriestHold' && this.priest) {
       if (U.dist(x, y, this.priest.sx, this.priest.sy) > CONFIG.BATTLE.PRIEST.MOVE_MISS) {
@@ -491,6 +546,8 @@ class BattleScene {
         this.state = this.hero.cls === 'swordsman' ? 'ultSlash' : this.hero.cls === 'monk' ? 'ultPriest' : 'ultMageBar';
         if (this.state === 'ultMageBar') this.mage = { t0: performance.now() };
         if (this.state === 'ultSlash') this.float('在棋盘上划出一条剑痕', '#9aa0b5');
+        else if (this.state === 'ultPriest') this.float('点击中心块 · 拖到金圈正中松手', '#9aa0b5');
+        else this.float('指针往复扫动 · 金线正中松手', '#9aa0b5');   // 咏唱读条：节拍游戏不当黑盒
         return;
       }
       if (bid === 'cancel') {
@@ -702,6 +759,14 @@ class BattleScene {
     ctx.fillRect(x + 2, y + 2, s - 4, s - 4);
     ctx.fillStyle = 'rgba(255,255,255,0.3)';
     ctx.fillRect(x + 4, y + 4, s - 8, (s - 8) * 0.35);
+    // 每色独立纹样：色弱/色近时靠形状也能分（◆红 ●蓝 ▲绿 ■黄 ✕紫）
+    const cx = pos.x, cy = pos.y, k = s * 0.16;
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+    if (g.color === 0) { ctx.beginPath(); ctx.moveTo(cx, cy - k * 1.4); ctx.lineTo(cx + k * 1.2, cy); ctx.lineTo(cx, cy + k * 1.4); ctx.lineTo(cx - k * 1.2, cy); ctx.closePath(); ctx.fill(); }
+    else if (g.color === 1) { ctx.beginPath(); ctx.arc(cx, cy, k, 0, Math.PI * 2); ctx.fill(); }
+    else if (g.color === 2) { ctx.beginPath(); ctx.moveTo(cx, cy - k); ctx.lineTo(cx + k, cy + k); ctx.lineTo(cx - k, cy + k); ctx.closePath(); ctx.fill(); }
+    else if (g.color === 3) { ctx.fillRect(cx - k, cy - k, k * 2, k * 2); }
+    else { ctx.save(); ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.lineWidth = Math.max(2, k * 0.6); ctx.beginPath(); ctx.moveTo(cx - k, cy - k); ctx.lineTo(cx + k, cy + k); ctx.moveTo(cx + k, cy - k); ctx.lineTo(cx - k, cy + k); ctx.stroke(); ctx.restore(); }
     ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 2;
     ctx.strokeRect(x + 2, y + 2, s - 4, s - 4);
     ctx.globalAlpha = 1;
