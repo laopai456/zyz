@@ -19,8 +19,8 @@ const Talents = {
       v: s => `ATK+${(10 * s).toFixed(1)}%` },
     { id: 2,  name: '迅捷',     desc: '攻速提升·随层爆发',               tier: 0, max: 3, unlock: 0,
       v: s => `攻速+${(6 * s).toFixed(1)}%` },
-    { id: 3,  name: '强体',     desc: '气血上限提升·拾取补差',           tier: 0, max: 3, unlock: 0,
-      v: s => `气血+${Math.round(15 * s)}` },
+    { id: 3,  name: '强体',     desc: '心上限 +1（可叠）',           tier: 0, max: 3, unlock: 0,
+      v: s => `心+${s}` },
     { id: 10, name: '溅射',     desc: '普攻溅射周围妖物',                tier: 0, max: 2, unlock: 0,
       v: s => `溅射${Math.round(15 * s)}%` },
     { id: 19, name: '连刃',     desc: '普攻10%/层概率追击一段',          tier: 0, max: 2, unlock: 0 },
@@ -215,7 +215,7 @@ const Talents = {
   },
   maxHp(run) {
     const eq = Equip.stats(run);
-    return Math.round((heroMaxHp(run.lv) + run.maxHpBonus + 15 * this.stack(run, 3) + (Events.has(run, 'jingang') ? 40 : 0) + (eq.hpFlat || 0) + Origins.hpFlat(run)) * (1 - (eq.yaoMaxHpCut || 0) / 100));   // 妖铸反噬：上限-%
+    return Math.round((heroMaxHp(run.lv) + run.maxHpBonus + this.stack(run, 3) + (Events.has(run, 'jingang') ? 2 : 0) + (eq.hpFlat || 0) + Origins.hpFlat(run)) * (1 - (eq.yaoMaxHpCut || 0) / 100));   // v9：单位=心；强体+1心/层，金刚+2心
   },
   atk(run) {
     let a = heroAtk(run.cls, run.lv) * this.atkMult(run);

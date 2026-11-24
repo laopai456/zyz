@@ -32,7 +32,11 @@ class RoomScene {
     this.lungeT = 0; this.lungeVX = 0; this.lungeVY = 0;  // 攻击前冲（方向×剩余时长）
     this.swingT = 0; this.swingA0 = 0; this.swingA1 = 0;  // 挥砍弧（角度窗口随目标设定）
     this.walkTo = null;                               // 点地移动目标 {x,y}
-    this.target = null;                               // 点怪攻击目标（走近自动打）
+    this.target = null;                               // （v9 弃用：攻击全自动）
+    this.cards = null;                                // v9 关间卡：清场后的门牌卡（不再走门）
+    this._cardPicked = false; this._cardT = 0;        // 关间卡：挂机 1.4s 后代选（押血卡除外）
+    this._dashT = 0; this._dashCd = 0; this._dashDir = null;   // 翻滚冲刺（快滑触发，冲刺帧无敌）
+    this.frozen = 0;                                  // 被冻：移动锁（冰冻妖命中）
 
     this._rampKey = null; this._rampN = 0;            // 剑势：连打同一目标的叠伤计数
     this._seekTgt = null; this._seekT = 0;            // 挂机追击承诺：锁定目标1.5秒防振荡
@@ -105,7 +109,7 @@ class RoomScene {
         const rr = Rogue.run;
         if (this.cfg.layer === 1 && !rr._ctrlHint) {
           rr._ctrlHint = true;
-          this.float('点怪追打 · 长按放技能 · 滑动挥砍', '#9aa0b5', this.px, this.py - 62, 12);
+          this.float('拖动走位 · 快滑翻滚 · 攻击全自动', '#9aa0b5', this.px, this.py - 62, 12);
         }
         if ((rr.items || []).includes('huichun') && !rr._pillHint) {
           rr._pillHint = true;
@@ -323,13 +327,9 @@ class RoomScene {
 
     // 网贷还息：战斗中每秒扣 1% 上限血（利滚利拿血还，不走护盾/替死，还到死为止）
     if (Rogue.run.mode === 'loan' && this.state === 'fight') {
-      this._loanT = (this._loanT == null ? 1 : this._loanT) - dt;
-      if (this._loanT <= 0) {
-        this._loanT = 1;
-        const r2 = Rogue.run;
-        r2.hp -= Math.max(1, Math.round(Talents.maxHp(r2) * CONFIG.ROGUE.LOAN.drainPct / 100));
-        if (r2.hp <= 0) { Sfx.play('lose'); this.state = 'dead'; Main.onRunDeath(); return; }
-      }
+      const r2 = Rogue.run;
+      r2.hp -= Talents.maxHp(r2) * CONFIG.ROGUE.LOAN.drainPct / 100 * dt;   // v9：利息按心计——连续扣（约20秒一颗）
+      if (r2.hp <= 0) { Sfx.play('lose'); this.state = 'dead'; Main.onRunDeath(); return; }
     }
 
     const keys = (typeof Main !== 'undefined' && Main.keys) || {};
@@ -340,7 +340,7 @@ class RoomScene {
     this.moving = !!(ix || iy);
     // 键盘接管时清掉触屏指令
     if (ix || iy) { this.walkTo = null; this.target = null; }
-    // 点地移动：朝落点走，到达即停（无碰撞拦截，不会卡住；挂机托管时不抢方向盘）
+    // 点地移动 / 拖动摇杆：朝落点走，到达即停（无碰撞拦截；挂机托管时不抢方向盘）
     if (this.walkTo && !this.idle) {
       const dx = this.walkTo.x - this.px, dy = this.walkTo.y - this.py, dd = Math.hypot(dx, dy);
       if (dd < 7) { this.walkTo = null; this.moving = false; }
@@ -351,71 +351,62 @@ class RoomScene {
         this.moving = true;
       }
     }
-    // 点怪追打：走近射程持续普攻——目标不因受挫自动取消（核心操作必须顺），死了或点别处才换令
-    if (this.target && !this.idle) {
-      const m = this.target;
-      if (m.hp <= 0) this.target = null;
-      else {
-        m.aggroed = true;                             // 点名目标每帧锁战意：追游荡怪不再原地僵持（双方相向而行）
-        const rng = CONFIG.CLASSES[r.cls].atkRange || P.RANGE;
-        const d = U.dist(this.px, this.py, m.x, m.y);
-        if (d > rng) {
-          const step = P.SPEED * Talents.speedMult(r) * dt;
-          this._tryMove((m.x - this.px) / d * step, (m.y - this.py) / d * step);
-          if (m.x !== this.px) this.face = m.x > this.px ? 1 : -1;
-          this.moving = true;
-        } else {
-          this.moving = false;
-          if (this.atkTimer <= 0) this._attackMob(m);
-        }
-      }
-    }
-    // 长按 0.45s → 放职业技能（慢漂移不算滑动：按住时手抖 40px 内照常施法；挂机中长按=接管施技）
-    const pdNow = Main._pd;
-    const drift = pdNow && Main._pl ? Math.hypot(Main._pl.x - pdNow.x, Main._pl.y - pdNow.y) : 0;
-    if (pdNow && !Main._held && performance.now() - pdNow.t > 450 &&
-        (!Main._swiped || drift < 40)) {
-      this.onHold(pdNow.x, pdNow.y);
-    }
     if (this.lungeT > 0) this.lungeT = Math.max(0, this.lungeT - dt);
     if (this.swingT > 0) this.swingT = Math.max(0, this.swingT - dt);
     this.atkTimer -= dt; this.skillCd = Math.max(0, this.skillCd - dt);
-
+    this._dashCd = Math.max(0, this._dashCd - dt);
+    if (this.frozen > 0) { this.frozen -= dt; this.walkTo = null; }   // 冰冻：移动锁（解除前走不动）
+    // 翻滚冲刺：位移优先级最高，冲刺帧无敌（躲弹幕/拉开自爆距离的唯一身法）
+    if (this._dashT > 0) {
+      this._dashT -= dt;
+      this._tryMove(this._dashDir.x * P.SPEED * 3.4 * dt, this._dashDir.y * P.SPEED * 3.4 * dt);
+      this.moving = true;
+    }
     const spd = P.SPEED * Talents.speedMult(r);
-    if ((ix || iy) && this.inMap(this.px, this.py)) {
+    if ((ix || iy) && !this.frozen && this.inMap(this.px, this.py)) {
       const l = Math.hypot(ix, iy) || 1;
       this._tryMove((ix / l) * spd * dt, (iy / l) * spd * dt);
     }
-    if (keys['j']) this.idle = false;                                 // 手动普攻即接管
-    if (keys['j'] && this.atkTimer <= 0) this._attackNearest();
+    // ---- v9 攻击全自动：战斗里玩家唯一的输入是走位。贴近=贪刀（手动全额），挂机=保命代打×0.7 ----
+    if (this.state === 'fight' && !this.idle) {
+      const near = this._nearestMob();
+      const C = CONFIG.CLASSES[r.cls];
+      const rng = C.atkRange || P.RANGE;
+      const inputMove = !!(ix || iy || (this.walkTo && !this.frozen));
+      if (near.m) {
+        near.m.aggroed = true;                        // 交战即锁战意：双方相向不再僵持
+        const skillRng = Math.max(rng, (C.skill && C.skill.radius) || 0);
+        if (near.d <= skillRng && this.skillCd <= 0) this._castSkill(1);   // CD 好了就放
+        if (near.d <= rng) {
+          if (!inputMove && this._dashT <= 0) this.moving = false;
+          if (this.atkTimer <= 0) this._attackMob(near.m, 1);
+        } else if (!inputMove && this._dashT <= 0) {
+          const step = spd * dt;
+          this._tryMove((near.m.x - this.px) / near.d * step, (near.m.y - this.py) / near.d * step);
+          this.face = near.m.x > this.px ? 1 : -1;
+          this.moving = true;
+        }
+      } else if (!inputMove && this._dashT <= 0) this.moving = false;
+    }
     if (this.idle) {
       this._autoTick(dt);
-      Save.gainDaily(dt * CONFIG.ROGUE.XIANG_RATE / 60);   // 今日香火：挂机累积，午夜清零
+      Save.gainDaily(dt * CONFIG.ROGUE.XIANG_RATE / 60);   // 今日香火：挂机累积
     }
 
-    // 开门状态：走向门即切换；挂机托管时自动择优门（妖王>宝箱>奇遇>战斗）
-    if (this.state === 'clear') {
-      for (const d of this.doors) {
-        if (U.dist(this.px, this.py, d.x, d.y) < 28) {
-          const lairNear = this.doors.find(x => x.type === 'lair');
-          if (lairNear && d.type !== 'lair') Rogue.run._taunt = '你只是怕了';   // 放着押血门不走：韭姐式补刀
-          Sfx.play('door'); Main.onDoorEnter(d); return;
-        }
-      }
-      if (this.idle && this.doors.length) {
-        const cand = this.doors.filter(d => d.type !== 'lair');   // 妖穴=押血签字的决策，挂机不代点（红线）
-        const wgt = { boss: 5, chest: 4, event: 3, combat: 2 };
-        const t = (this.doorPref && cand.find(d => d.type === this.doorPref)) ||
-                  cand.slice().sort((a, b) => (wgt[b.type] || 1) - (wgt[a.type] || 1))[0];
-        if (!t) { this.moving = false; }
-        else {
-          const dx = t.x - this.px, dy = t.y - this.py, dd = Math.hypot(dx, dy) || 1;
-          if (dd > 6) {
-            const spd = CONFIG.PLAYER.SPEED * Talents.speedMult(Rogue.run);
-            this._tryMove(dx / dd * spd * dt, dy / dd * spd * dt);
-            if (Math.abs(dx) > 4) this.face = dx > 0 ? 1 : -1;
-            this.moving = true;
-          }
+    // 关间卡（v9）：清场后门牌即卡牌，点击即进。挂机 1.4s 后代选非押血卡；妖穴=押血签字的决策，托管永不代点（红线）
+    if (this.state === 'clear' && this.cards) {
+      if (this.idle && !this._cardPicked && this._cardT <= 0) this._cardT = 1.4;
+      if (this._cardT > 0 && !this._cardPicked) {
+        this._cardT -= dt;
+        if (this._cardT <= 0) {
+          const cand = this.cards.filter(d => d.type !== 'lair');
+          if (cand.length) {
+            const wgt = { boss: 5, chest: 4, event: 3, combat: 2 };
+            const t = (this.doorPref && cand.find(d => d.type === this.doorPref)) ||
+                      cand.slice().sort((a, b) => (wgt[b.type] || 1) - (wgt[a.type] || 1))[0];
+            if (this.cards.some(d => d.type === 'lair')) Rogue.run._taunt = '你只是怕了';   // 放着押血卡不点：韭姐式补刀
+            this._enterCard(t);
+          } else this._cardT = 0;                     // 只剩妖穴卡：等玩家亲手签字
         }
       }
     }
@@ -467,6 +458,13 @@ class RoomScene {
   }
 
   // 位移（装饰已改为纯视觉不碰撞——点怪追打必须顺，石头不许拦路）：仅边界钳制
+  clampPoint(x, y) {                                  // 拖动摇杆用：把任意点夹回竞技场范围
+    return {
+      x: U.clamp(x, 14, CONFIG.ROOM.COLS * CONFIG.ROOM.TILE - 14),
+      y: U.clamp(y, this.mapY + 16, this.mapY + this.MH - 6),
+    };
+  }
+
   _tryMove(dx, dy) {
     if (dx === 0 && dy === 0) return;
     this.px = U.clamp(this.px + dx, 14, CONFIG.ROOM.COLS * CONFIG.ROOM.TILE - 14);
@@ -1040,93 +1038,47 @@ class RoomScene {
   // ---------- 触屏操控：点地=走过去 / 点怪=走近自动打 / 滑动=朝向挥砍 ----------
   onTap(x, y) {
     const bid = UI.hit(x, y);
-    if (bid) { this.onClick(x, y); return; }          // 按钮/弹窗优先（沿用旧 pointerup 语义）
-    if (this.state !== 'fight' && this.state !== 'clear') return;
-    // 开门态点门：记下选的门（挂机也认这扇门，不清托管）；手动模式顺手走过去
-    if (this.state === 'clear') {
-      const d = this.doors.find(t => U.dist(x, y, t.x, t.y) < 44);
-      if (d) { this.doorPref = d; this.target = null; this.walkTo = { x: d.x, y: d.y + 20 }; return; }   // +20：进门判定半径28内才触发
+    if (bid) { this.onClick(x, y); return; }          // 按钮/弹窗/关间卡优先
+    if (this.state === 'clear' && this.cards) {       // 点关间卡
+      const i = this._cardAt(x, y);
+      if (i >= 0) this._enterCard(this.cards[i]);
+      return;
     }
-    // 点妖物：判定放宽到 32px，脱靶就近吸附 44px 内最近妖物（移动靶容错——点空一次就站桩太伤）
-    let m = this.mobs.find(t => t.hp > 0 && U.dist(x, y, t.x, t.y - 10) < 32);
-    if (!m) {
-      let bd = 44;
-      for (const t of this.mobs) {
-        if (t.hp <= 0) continue;
-        const d = U.dist(x, y, t.x, t.y - 10);
-        if (d < bd) { bd = d; m = t; }
-      }
-    }
-    if (this.idle && !m) {                            // 挂机中点空地：不算接管（进新房随手点两下不该关托管），喊一声而不是装死
+    if (this.state !== 'fight') return;
+    if (this.idle) {                                  // 挂机中点屏：不算接管（防进新房随手点关托管）
       if (!this._idleTapHint) {
         this._idleTapHint = true;
-        this.float('挂机中 · 点妖物/滑动/长按才接管', '#9aa0b5', this.px, this.py - 40, 11);
+        this.float('挂机中 · 滑动翻滚即接管', '#9aa0b5', this.px, this.py - 40, 11);
       }
       return;
     }
-    if (this.idle) {                                  // 点到妖物：动手即接管——大声说出来，别让玩家猜挂机怎么没了
-      this.idle = false;
-      this.float('接管 · 亲手出刀全额伤害', '#ffe66d', this.px, this.py - 40, 12);
-    }
-    if (m) {                                          // 点妖物：锁定走近自动打；怪立定应战不许游荡拉扯（追一半丢目标的元凶）
-      this.target = m; this.walkTo = null;
-      m.aggroed = true; m.alertT = 0.7;
-      return;
-    }
-    this.target = null;                              // 真点空地：走过去
-    this.walkTo = {
+    this.walkTo = {                                   // 点空地：走过去（攻击全自动，走位就是全部操作）
       x: U.clamp(x, 14, CONFIG.ROOM.COLS * CONFIG.ROOM.TILE - 14),
       y: U.clamp(y, this.mapY + 16, this.mapY + this.MH - 6),
     };
   }
+  _cardAt(x, y) {
+    const rs = this._cardRects || [];
+    for (let i = 0; i < rs.length; i++)
+      if (x >= rs[i].x && x <= rs[i].x + rs[i].w && y >= rs[i].y && y <= rs[i].y + rs[i].h) return i;
+    return -1;
+  }
 
   // 滑动挥砍：滑动方向 ±60° 锥内妖物吃刀（最近的全额，其余 60%）；挥空只出刀光，短锁
   // 本命接线：燕返减冷却 / 剑气远距波 / 主目标可斩杀
+  // 快滑 = 翻滚冲刺（v9：唯一的主动身法——穿过弹幕/拉开自爆距离，冲刺帧无敌）
   onSwipe(dx, dy) {
     if (this.state !== 'fight') return;
-    if (this.idle) this.idle = false;
-    if (this.atkTimer > 0 || (!dx && !dy)) return;
-    const r = Rogue.run;
-    const aim = Math.atan2(dy, dx);
-    const C = Math.cos(aim), S = Math.sin(aim);
-    const rng = 48;
-    const hits = this.mobs.filter(m => {
-      if (m.hp <= 0) return false;
-      const vx = m.x - this.px, vy = (m.y - 12) - (this.py - 14);
-      const d = Math.hypot(vx, vy);
-      return d <= rng && (vx * C + vy * S) / (d || 1) > 0.5;
-    });
-    this.atkTimer = CONFIG.PLAYER.ATK_INT * Talents.atkIntMult(r) * (hits.length ? 1 : 0.45)
-      * (Talents.count(r, 27) > 0 ? 0.8 : 1);         // 燕返：滑砍冷却-20%
-    this._swingFx(aim);
+    if (this.idle) { this.idle = false; this.float('接管 · 亲手走位全额收益', '#ffe66d', this.px, this.py - 40, 12); }
+    if (!dx && !dy) return;
+    if (this._dashCd > 0) { this.float('翻滚回气中…', '#9aa0b5', this.px, this.py - 40, 11); return; }
+    const l = Math.hypot(dx, dy) || 1;
+    this._dashDir = { x: dx / l, y: dy / l };
+    this._dashT = 0.16;
+    this._dashCd = CONFIG.PLAYER.DASH_CD;
+    this.invuln = Math.max(this.invuln, CONFIG.PLAYER.DASH_IFRAME);
     this.face = Math.abs(dx) > 4 ? (dx > 0 ? 1 : -1) : this.face;
-    const dmg = Talents.atk(r);                       // 滑动=手动全额
-    // 剑气：锥内远距怪吃 50% 剑气波（有无近距命中都放）
-    if (Talents.count(r, 28) > 0) {
-      for (const m2 of this.mobs) {
-        if (m2.hp <= 0 || hits.includes(m2)) continue;
-        const vx = m2.x - this.px, vy = (m2.y - 12) - (this.py - 14);
-        const d2 = Math.hypot(vx, vy);
-        if (d2 > rng && d2 <= rng + 45 && (vx * C + vy * S) / (d2 || 1) > 0.5)
-          this._dealDamage(m2, Math.round(dmg * 0.5), '剑气');
-      }
-    }
-    if (!hits.length) { Sfx.play('atk'); return; }
-    Sfx.play('atk');
-    let main = hits[0];
-    if (this._tryExecute(main)) main = null;          // 主目标低于斩杀线：直接处决
-    hits.forEach(m => this._dealDamage(m, Math.round(dmg * (m === main ? 1 : 0.6))));
-    const m0 = hits[0];
-    if (m0 && m0.hp > 0 && Math.random() < 0.1 * Talents.count(r, 19)) {
-      this._dealDamage(m0, Math.round(dmg * 0.6));
-      this.float('连刃！', '#ffe66d', m0.x, m0.y - 42, 11);
-    }
-    if (main) {
-      const d0 = U.dist(this.px, this.py, main.x, main.y) || 1;
-      const lk = 18 / d0;
-      this.lungeVX = (main.x - this.px) * lk; this.lungeVY = (main.y - this.py) * lk;
-      this.lungeT = 0.16;
-    }
+    this._swingFx(Math.atan2(dy, dx));
   }
 
   _autoTick(dt) {
@@ -1428,21 +1380,18 @@ class RoomScene {
 
   _hurtPlayer(atk, src) {
     if (this.invuln > 0) return;
-    this.invuln = 0.35;
+    this.invuln = 0.7;                                // v9：受击无敌帧放宽（走位游戏的读帧容错）
     this.playerFlash = 1;
     this.shake = 5;
     this.hurtFx = 0.8;
     this._hitstop(0.02);
     Sfx.play('hurt');
-    // 奇功承伤层：搏命（健康时更脆）/ 黄泉逆行（濒死减伤·满血增伤）
-    const r0 = Rogue.run, mh0 = Talents.maxHp(r0), hpPct0 = mh0 ? r0.hp / mh0 : 1;
-    if (Events.has(r0, 'gudu') && hpPct0 > 0.7) atk *= 1.5;
-    if (Events.has(r0, 'huangquan')) atk *= hpPct0 > 0.8 ? 1.2 : (hpPct0 < 0.2 ? 0.5 : 1);
-    const died = Rogue.hurtPlayer(atk);
-    if (Rogue._absorbed > 0) SkillFx.play('sig_shield', this, {});   // 金钟罩视觉签名
-    if (Rogue._absorbed > 0) this.float(`盾 -${Rogue._absorbed}`, '#6ab4f0', this.px, this.py - 34);
-    if (Rogue._absorbed < atk) this.float(`-${atk}`, '#ff6b81', this.px, this.py - 26);
-    else this.shake = 2;                              // 盾全挡：只轻震不掉血
+    const died = Rogue.hurtPlayer(1);                 // v9：任何伤害同价——触碰、撞击、爆炸都只扣 1 颗心
+    if (Rogue._absorbed > 0) {                        // 金钟罩：护盾值≥1 挡下这颗心
+      SkillFx.play('sig_shield', this, {});
+      this.float('盾挡下一心', '#6ab4f0', this.px, this.py - 34);
+      this.shake = 2;
+    } else this.float('-1 心', '#ff6b81', this.px, this.py - 26);
     const mhNow = Talents.maxHp(Rogue.run);           // 濒死警示：血线过三成喊一声，死要死得明白
     if (!died && Rogue.run.hp > 0 && Rogue.run.hp / mhNow < 0.3 && !this._lowHpWarned) {
       this._lowHpWarned = true;
@@ -1588,31 +1537,35 @@ class RoomScene {
     this.modal = { kind: 'layer', nextLayer: next, gate: res.gate, bet: res.bet, msg: res.msg };
   }
 
-  _openDoors(types) {
-    const R = CONFIG.ROOM;
-    // 续玩落盘：开门态存门牌快照（刷新重进不重掷——门牌永远不失信）；层末弹窗存标记（快照在奖励发放前克隆，续玩重发恰好一次）
+  _openDoors(types) {                                 // v9：门牌→关间卡（不再走路进门）
+    // 续玩落盘：开门态存门牌快照（刷新重进不重掷——门牌永远不失信）
     if (typeof Main !== 'undefined' && Main.saveMidrun)
       Main.saveMidrun(types.length ? { type: 'doors', layer: Rogue.run.layer, doors: types.slice() }
                                   : { type: 'layerend', layer: Rogue.run.layer });
-    if (!types.length) {                              // 普通层层末：无门可开 → 直接过层（妖王只在妖王层）
+    if (!types.length) {                              // 层末无门 → 直接过层弹窗（妖王只在妖王层）
       const res = Rogue.layerEnd();
       const r = Rogue.run, B = CONFIG.BRANCH, L2 = CONFIG.diffOf(r).branch2;
-      // 转职关口补出（跳层漏掉的在这里也能补上，与妖王关同规则）
       if (!r.branch1 && res.nextLayer >= B.L1) { this.state = 'branch'; this.modal = { kind: 'branch1', nextLayer: res.nextLayer }; return; }
       if (r.branch1 && !r.branch2 && res.nextLayer >= L2) { this.state = 'branch'; this.modal = { kind: 'branch2', nextLayer: res.nextLayer }; return; }
       this.state = 'layer';
       this.modal = { kind: 'layer', nextLayer: res.nextLayer, gate: res.gate, bet: res.bet, msg: res.msg };
       return;
     }
-    const labels = { combat: '讨伐', event: '奇遇', chest: '宝箱', boss: '妖王', lair: '妖穴' };
-    const xs = types.length === 1 ? [R.COLS * R.TILE / 2] : [R.COLS * R.TILE * 0.28, R.COLS * R.TILE * 0.72];
-    this.doors = types.map((d, i) => {
-      const o = typeof d === 'string' ? { type: d } : d;         // 旧快照兼容：裸字符串转门牌
-      return { ...o, label: o.label || labels[o.type] || '?', x: xs[i], y: this.mapY + 18 };
-    });
-    this.float('此房已清 · 门上都挂着牌', '#9aa0b5', 180, this.mapY + 70, 12);
-    if (this.idle && types.length)
-      this.float('挂机自行择路 · 关挂机可亲手选门', '#9aa0b5', 180, this.mapY + 94, 11);   // 挂机代选门但把话说明（选门快乐归玩家的边界）
+    this.doors = [];
+    this.cards = types;
+    this._cardPicked = false;
+    this._cardT = 0;
+    this.state = 'clear';
+    this.float('此房已清 · 选下一关', '#9aa0b5', 180, this.mapY + 70, 12);
+    if (this.idle)
+      this.float('挂机代选 · 押血卡永远等你亲手签', '#9aa0b5', 180, this.mapY + 94, 11);
+  }
+  _enterCard(d) {
+    this._cardPicked = true;
+    this.cards = null;
+    this._cardRects = null;
+    Sfx.play('door');
+    Main.onDoorEnter(d);
   }
 
   // ---------- 挂机托管：杂活弹窗自动抉择（技能/奇遇/层末/闸口不在此列，必须人点） ----------
@@ -1665,6 +1618,11 @@ class RoomScene {
     const bid = UI.hit(x, y);
     if (!bid) return;
     const r = Rogue.run;
+    if (this.state === 'clear' && this.cards && bid && bid.startsWith('card')) {
+      const d = this.cards[+bid.slice(4)];
+      if (d) this._enterCard(d);
+      return;
+    }
     if (this.modal && (this.modal.kind === 'branch1' || this.modal.kind === 'branch2')) {
       this._pickBranch(this.modal, bid);
       return;
@@ -1835,21 +1793,26 @@ class RoomScene {
       : `妖气 ${r.yaoqi} · 奖励×${Rogue.yaoMult(r).toFixed(1)}`, W - 10, 74);   // 贪欲温度计：常驻看得见
     if (r.mode === 'loan') {                          // 网贷还息提示
       ctx.fillStyle = '#ff6b81';
-      ctx.fillText(`疯狂贷夫 · 每秒-${Math.max(1, Math.round(Talents.maxHp(r) * CONFIG.ROGUE.LOAN.drainPct / 100))}血还息`, W - 10, 92);
+      ctx.fillText('疯狂贷夫 · 血就是利息（约20秒一颗）', W - 10, 92);
     } else if (r.mode === 'lever') {
       ctx.fillStyle = '#ff6b81';
       ctx.fillText(`杠杆局 · 收益结算×${Rogue.leverMult(r)}`, W - 10, 92);
     }
 
     const mh = Talents.maxHp(r);
-    ctx.fillStyle = '#10131f'; ctx.fillRect(10, 28, 150, 12);
-    if (r.shield > 0) {                                 // 金钟罩：HP条上沿蓝段
-      ctx.fillStyle = '#6ab4f0';
-      ctx.fillRect(10, 25, 150 * U.clamp(r.shield / mh, 0, 1), 3);
+    {   // v9 五心：♥=整心；末位小数（网贷利息/押血找零）画半透明
+      ctx.font = '15px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'left';
+      const full = Math.max(0, Math.ceil(r.hp - 0.02));
+      for (let i = 0; i < mh; i++) {
+        const frac = U.clamp(r.hp - i, 0, 1);
+        ctx.fillStyle = frac >= 0.99 ? '#ff5f6d' : frac > 0 ? 'rgba(255,95,109,0.45)' : '#3a4166';
+        ctx.fillText('♥', 12 + i * 17, 40);
+      }
+      if (r.hp < 2.2 && r.hp > 0) {
+        ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ff6b81';
+        ctx.fillText('最后的心！', 12 + mh * 17 + 4, 39);
+      }
     }
-    ctx.fillStyle = '#2ecc71'; ctx.fillRect(10, 28, 150 * U.clamp(r.hp / mh, 0, 1), 12);
-    ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#fff';
-    ctx.fillText(`HP ${Math.ceil(r.hp)}/${mh}`, 14, 38);
     const need = xpNeed(r.lv);
     ctx.fillStyle = '#10131f'; ctx.fillRect(10, 46, 150, 8);
     ctx.fillStyle = '#3498db'; ctx.fillRect(10, 46, 150 * U.clamp(r.xp / need, 0, 1), 8);
@@ -2243,12 +2206,46 @@ class RoomScene {
     UI.button(ctx, 10, 586, 86, 40, this.idle ? '挂机：开' : '挂机：关', { id: 'idleBtn', color: this.idle ? '#1f6f43' : '#3a3f5c', size: 12 });
     UI.button(ctx, 104, 586, 86, 40, '行囊', { id: 'bagBtn', size: 12 });
     ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#6f7590';
-    ctx.fillText(this.state === 'clear' ? '走进发光的门继续'
-      : this.cfg.layer <= 2 ? (this.idle ? `挂机中×${CONFIG.ROGUE.IDLE_DMG_MULT}伤害 · 滑动挥砍 · 长按施技`
-                                          : '点怪追打 · 滑动挥砍 · 长按施技（职业技能）')
-      : this.idle ? `挂机中：伤害×${CONFIG.ROGUE.IDLE_DMG_MULT} · 点屏即接管`
-      : '点地走 · 点怪追打 · 滑动挥砍 · 长按施法', W / 2, 636);
+    ctx.fillText(this.state === 'clear' ? '点卡进下一关'
+      : this.cfg.layer <= 2 ? (this.idle ? `挂机保命走位 · 伤害×${CONFIG.ROGUE.IDLE_DMG_MULT}`
+                                          : '拖动走位 · 快滑翻滚 · 攻击全自动')
+      : this.idle ? `挂机保命走位：伤害×${CONFIG.ROGUE.IDLE_DMG_MULT} · 快滑翻滚即接管`
+      : '拖动走位 · 快滑翻滚（有无敌帧） · 攻击全自动', W / 2, 636);
     ctx.textAlign = 'left';
+
+    // ---- 关间卡（v9）：清场后的三选门牌 ----
+    if (this.state === 'clear' && this.cards) {
+      ctx.fillStyle = 'rgba(8,10,18,0.55)'; ctx.fillRect(0, 0, W, CONFIG.LOGICAL_H);
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 16px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffe66d';
+      ctx.fillText('下 一 关 · 押 多 大', W / 2, 212);
+      const n = this.cards.length, cw = 100, gap = 12;
+      const x0 = (W - (n * cw + (n - 1) * gap)) / 2, y0 = 240, chh = 170;
+      this._cardRects = this.cards.map((d, i) => ({ x: x0 + i * (cw + gap), y: y0, w: cw, h: chh }));
+      const colMap = { combat: '#3fa7c4', event: '#c8a2ff', chest: '#ffd166', lair: '#ff6b81', boss: '#ff9f6b' };
+      this.cards.forEach((d, i) => {
+        const cx = x0 + i * (cw + gap);
+        const ac = colMap[d.type] || '#7de89a';
+        UI.button(ctx, cx, y0, cw, chh, ' ', { id: 'card' + i, invisible: true });
+        UI.panel(ctx, cx, y0, cw, chh, { border: ac + 'aa', corner: ac, color1: '#181c32' });
+        ctx.fillStyle = ac; ctx.fillRect(cx + 8, y0 + 4, cw - 16, 3);
+        ctx.font = 'bold 16px "Microsoft YaHei", sans-serif'; ctx.fillStyle = ac;
+        ctx.fillText(d.label, cx + cw / 2, y0 + 44);
+        ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#a8b3d8';
+        let line = '', ln = 0;
+        for (const c of (d.clue || '')) { line += c; if (line.length >= 9) { ctx.fillText(line, cx + cw / 2, y0 + 76 + ln * 16); line = ''; ln++; } }
+        if (line) ctx.fillText(line, cx + cw / 2, y0 + 76 + ln * 16);
+        ctx.fillStyle = '#ff6b81';
+        ctx.fillText('★'.repeat(d.risk || 1), cx + cw / 2, y0 + chh - 16);
+        if (d.type === 'lair' && this.idle) {
+          ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';
+          ctx.fillText('等你自己签', cx + cw / 2, y0 + chh - 34);
+        }
+      });
+      ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#6f7590';
+      ctx.fillText(this.idle ? '挂机代选中 · 押血卡永远等你亲手点' : '点卡进下一关 · 快滑翻滚 · 拖动走位', W / 2, 452);
+      ctx.textAlign = 'left';
+    }
 
     if (this.modal) this._drawModal(ctx);
   }

@@ -156,7 +156,7 @@ const CONFIG = {
     taoist:    { name: '道士', atkBase: 9,  atkRange: 110, skill: { name: '撒火符', mult: 1.2, cd: 6, radius: 80 } },
     monk:      { name: '和尚', atkBase: 8,  atkRange: 40,  skill: { name: '金刚念咒', mult: 1.2, radius: 70, healPct: 0.10, cd: 8 } },
   },
-  PLAYER: { SPEED: 75, RANGE: 36, ATK_INT: 0.9 },
+  PLAYER: { SPEED: 75, RANGE: 36, ATK_INT: 0.9, HEARTS: 5, DASH_CD: 1.2, DASH_IFRAME: 0.45 },
 
   // ---------------- 转职树（v8 压缩：一转4层 / 二转8层，构筑在终关前成型） ----------------
   BRANCH: {
@@ -236,7 +236,7 @@ const CONFIG = {
 };
 
 // 派生数值：maxHP / 当前ATK / 升级需求
-function heroMaxHp(lv) { return 52 + 10 * (lv - 1); }
+function heroMaxHp(lv) { return CONFIG.PLAYER.HEARTS; }   // v9：5 颗心，不随等级成长——血就是本金
 function heroAtk(cls, lv) { return CONFIG.CLASSES[cls].atkBase + 2 * (lv - 1); }
 function xpNeed(lv) { return lv === 1 ? 20 : 10 + 8 * (lv - 1); }   // 首级门槛=5杀：首房节拍「杀满5→开门→选心法」
 

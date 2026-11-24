@@ -71,7 +71,7 @@ const Rogue = {
     if (type === 'chest') {
       const gchance = Math.min(R.GUARD.cap, R.GUARD.base + R.GUARD.per * (r.yaoqi || 0));
       if (Math.random() < R.LAIR_CHANCE) {           // 掷成妖穴：押血赌箱×2
-        const cost = Math.max(R.STAKE_HP_MIN, Math.round(Talents.maxHp(r) * R.STAKE_HP_PCT));
+        const cost = 1;                               // v9：妖穴押血=押 1 颗心（赢=双倍箱）
         return { type: 'lair', label: '妖穴', clue: `${CL.lair} · 押${cost}血`, risk: 3, stake: cost };
       }
       const guard = Math.random() < gchance;         // 守宝妖掷门拍死，牌面写概率（贪的代价看得见）

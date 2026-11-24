@@ -76,17 +76,22 @@ const Main = {
       const { x, y } = pt(e);
       if (this.scene === 'battle') this.battle.onMove(x, y);
       else if (this.scene === 'room' && this.room && this._pd && e.pointerId === this._pid) {
-        if (Math.hypot(x - this._pd.x, y - this._pd.y) > 14) this._swiped = true;   // 位移超阈值算滑动
+        const dd = Math.hypot(x - this._pd.x, y - this._pd.y);
+        if (!this._swiped && dd > 70 && performance.now() - this._pd.t < 350) {   // 快滑=翻滚冲刺：350ms 内拉出 70px
+          this._swiped = true;
+          this.room.onSwipe(x - this._pd.x, y - this._pd.y);
+        } else if (dd > 14) this._swiped = true;   // 慢拖=移动（不算点按）
         this._pl = { x, y };
+        if (!this.room.modal && this.room.state === 'fight' && !this.room.idle && dd > 14)
+          this.room.walkTo = this.room.clampPoint(x, y);   // 拖动摇杆：持续走向手指（攻击全自动，走位就是全部操作）
       }
     });
     this.canvas.addEventListener('pointerup', e => {
       const { x, y } = pt(e);
       if (this.scene === 'battle') this.battle.onUp(x, y);
       else if (this.scene === 'room' && this.room && this._pd && e.pointerId === this._pid) {
-        if (!this._held) {                                  // 长按已施法：松手既不算滑动也不算点按
-          if (this._swiped && this._pl) this.room.onSwipe(this._pl.x - this._pd.x, this._pl.y - this._pd.y);
-          else this.room.onTap(x, y);
+        if (!this._held) {                                  // 翻滚已在滑动中触发：松手只补点按
+          if (!this._swiped) this.room.onTap(x, y);
         }
         this._pid = null; this._pd = null; this._pl = null; this._swiped = false; this._held = false;
       }
@@ -98,6 +103,21 @@ const Main = {
       else if (this.scene === 'draft') MenuUI.clickDraft(x, y);
       else if (this.scene === 'codex') MenuUI.clickCodex(x, y);
       else if (this.scene === 'enlighten') MenuUI.clickEnlighten(x, y);
+      else if (this.scene === 'settle') MenuUI.clickSettle(x, y);
+      this._lastPtrUp = performance.now();
+    });
+    // click 兜底管道：部分合成环境/个别 WebView 只发 click 不发配对指针事件（或 pointerId 对不上），
+    // room 分支会因 _pd/pointerId 校验被吞。600ms 内出现过真指针抬起的不重复处理。
+    this.canvas.addEventListener('click', e => {
+      const { x, y } = pt(e);
+      if (performance.now() - (this._lastPtrUp || 0) < 600) return;
+      if (this.scene === 'room' && this.room) { this.room.onTap(x, y); return; }
+      if (this.scene === 'menu') MenuUI.clickMenu(x, y);
+      else if (this.scene === 'class') MenuUI.clickClass(x, y);
+      else if (this.scene === 'diff') MenuUI.clickDiff(x, y);
+      else if (this.scene === 'ad') MenuUI.clickAd(x, y);
+      else if (this.scene === 'trial') MenuUI.clickTrial(x, y);
+      else if (this.scene === 'draft') MenuUI.clickDraft(x, y);
       else if (this.scene === 'settle') MenuUI.clickSettle(x, y);
     });
 

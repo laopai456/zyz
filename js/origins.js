@@ -14,7 +14,7 @@ const Origins = {
     { id: 'jianbu',  name: '轻身健步', tier: 0, desc: '移动速度 +8%' },
     { id: 'yaodao',  name: '行囊阔绰', tier: 0, desc: '行囊扩至四格（能多存一件）' },
     // ---- 灵命（绿） ----
-    { id: 'xuewang', name: '气血旺盛', tier: 1, desc: '气血上限 +30' },
+    { id: 'xuewang', name: '气血旺盛', tier: 1, desc: '心上限 +1' },
     { id: 'jingli',  name: '精神饱满', tier: 1, desc: '每层开始 +2 灵力' },
     // ---- 玄命（蓝） ----
     { id: 'tiegu',   name: '铁骨凡胎', tier: 2, desc: '受到伤害 -8%' },
@@ -37,7 +37,7 @@ const Origins = {
   atkMult(r)    { return this.has(r, 'tiansha') ? 1.12 : 1; },
   cutMult(r)    { return this.has(r, 'tiegu') ? 0.92 : this.has(r, 'tiansha') ? 1.08 : 1; },
   speedMult(r)  { return this.has(r, 'jianbu') ? 1.08 : 1; },
-  hpFlat(r)     { return this.has(r, 'xuewang') ? 30 : 0; },
+  hpFlat(r)     { return this.has(r, 'xuewang') ? 1 : 0; },
   vamp(r)       { return this.has(r, 'shashen') ? 6 : 0; },
   layerShenli(r){ return this.has(r, 'jingli') ? 2 : 0; },
   cdMult(r)     { return this.has(r, 'jianzhong') ? 0.9 : 1; },
