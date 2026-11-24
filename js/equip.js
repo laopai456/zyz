@@ -19,16 +19,17 @@ const Equip = {
     atkIntPct: { name: '攻速', fmt: v => `攻速 +${v}%` },
     gainPct:   { name: '功德', fmt: v => `功德获取 +${v}%` },
     vamp:      { name: '吸血', fmt: v => `击杀回血 +${v}` },
+    ccRes:     { name: '抗性', fmt: v => `受控时长 -${v}%` },
   },
   SLOT_POOL: {
     weapon:    ['atkPct', 'atkIntPct', 'vamp'],
-    armor:     ['hpFlat', 'cutPct', 'hpFlat'],
-    accessory: ['atkPct', 'speedPct', 'cutPct'],
+    armor:     ['hpFlat', 'cutPct', 'ccRes'],
+    accessory: ['atkPct', 'speedPct', 'ccRes'],
     mask:      ['cdPct', 'atkPct', 'atkIntPct'],
-    treasure:  ['gainPct', 'speedPct', 'hpFlat'],
+    treasure:  ['gainPct', 'speedPct', 'ccRes'],
   },
   // 各词缀基值（品阶和层数在此基础上放大）
-  BASE: { atkPct: 7, hpFlat: 15, speedPct: 5, cutPct: 4, cdPct: 4, atkIntPct: 5, gainPct: 10, vamp: 2 },
+  BASE: { atkPct: 7, hpFlat: 15, speedPct: 5, cutPct: 4, cdPct: 4, atkIntPct: 5, gainPct: 10, vamp: 2, ccRes: 10 },
   // 妖铸：妖物血淬炼的强词条+反噬（极品/仙品掉落概率附加）——拿到它要掂量代价
   YAOZHU: [
     { curse: 'yaoRecv',     bonus: 'atkPct',    cname: '妖血淬刃', cfmt: v => `妖铸反噬：受伤 +${v}%` },

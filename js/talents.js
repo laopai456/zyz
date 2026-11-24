@@ -115,6 +115,13 @@ const Talents = {
     { id: 66, name: '赌上全部', desc: '攻 +40%，心只剩 1', tier: 3, max: 99, junk: 'edge' },
     { id: 67, name: '破釜沉舟', desc: '受伤 +25%，攻 +25%', tier: 3, max: 99, junk: 'edge' },
     { id: 68, name: '借东风', desc: '移速 +30%，冷却 +30%', tier: 3, max: 99, junk: 'edge' },
+    // ---- 反制系（v9.1 词缀妖控场压力的对策位） ----
+    { id: 70, name: '净符', desc: '受控时长减半（叠2次减75%）', tier: 0, max: 2, unlock: 0 },
+    { id: 71, name: '金身', desc: '每波第一次受控无效', tier: 4, max: 1, unlock: 800 },
+    { id: 72, name: '破甲', desc: '高防妖的减伤对你失效', tier: 3, max: 1, unlock: 300 },
+    { id: 73, name: '虚弱符', desc: '命中的妖移速 -15%，叠3层', tier: 1, max: 1, unlock: 0 },
+    // ---- 动态系（每关随机激活一条未拥有天赋，本关有效） ----
+    { id: 74, name: '随缘', desc: '每关随机激活一条天赋（本关有效）', tier: 4, max: 1, unlock: 800 },
     // ---- 转职系天赋（branch 限定：一转后入池，系内三流派共用） ----
     { id: 42, name: '敕令', desc: '技能伤害 +20%',             tier: 3, max: 1, unlock: 0, branch: 'fu' },
     { id: 43, name: '符胆', desc: '技能范围+25%·剑客攻距+12',  tier: 4, max: 1, unlock: 0, branch: 'fu' },
@@ -172,7 +179,7 @@ const Talents = {
     return this.count(run, id) * this.depth(t, run.layer, this.horizon(run));
   },
 
-  count(run, id) { return run.talents[id] || 0; },
+  count(run, id) { return (run.talents[id] || 0) + (run._tempTalent === id ? 1 : 0); },   // 随缘：临时天赋计入生效数
   add(run, id) {
     if (id === 0) { run.merit += 30; return; }
     run.talents[id] = (run.talents[id] || 0) + 1;
@@ -262,7 +269,24 @@ const Talents = {
     return m;
   },
   thorn(run)        { return 2 * this.count(run, 20); },
-  evMult(r)         { return 1 + 0.2 * this.count(r, 12); },      // 余烬（借壳）：事件收益 +20%/层
+  evMult(r) {                                                     // 余烬（借壳）+20%/层；祸福相依×2、不得闲×0.5（事件系收益乘区）
+    let m = 1 + 0.2 * this.count(r, 12);
+    if (Origins.has(r, 'huofu')) m *= 2;
+    if (Origins.has(r, 'budexian')) m *= 0.5;
+    return m;
+  },
+
+  // ---- 反制系（词缀妖控场的对策位） ----
+  // 受控时长乘区：净符0.5^n × 装备抗性 × 命格不坏金身0.5，下限0.25（永远留一点控）
+  ccCutMult(run) {
+    let m = Math.pow(0.5, this.count(run, 70)) * (1 - (Equip.stats(run).ccRes || 0) / 100);
+    if (Origins.has(run, 'buhua')) m *= 0.5;
+    return Math.max(0.25, Math.min(1, m));
+  },
+  goldenStance(run) { return this.count(run, 71) > 0; },        // 金身：每波第一次受控无效
+  armorPierce(run)  { return this.count(run, 72) > 0; },        // 破甲：无视高防减伤
+  weakOnHit(run)    { return this.count(run, 73) > 0; },        // 虚弱符：命中减速叠层
+  tempOn(run)       { return this.count(run, 74) > 0; },        // 随缘：每关随机激活一条天赋
 
   // ---- 职业本命线钩子（cls 限定天赋的战斗出口；room 各手势/技能处取用） ----
   exeLine(run)      { return this.count(run, 24) > 0 ? 0.10 + 0.06 * this.stack(run, 24) : 0; },   // 断金：斩杀线

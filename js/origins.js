@@ -7,6 +7,7 @@
 const Origins = {
   TIERS: ['凡命', '灵命', '玄命', '异命', '仙命', '禁忌命'],
   TIER_COLOR: ['#e6eaf4', '#7de89a', '#6ab4f0', '#c8a2ff', '#ffd166', '#ff6b81'],
+  SHIGU_DPS: [2, 4, 8, 14, 24],                     // 蚀骨蛊五阶：每秒蚀毒伤害（对 thresholds 4/10/18/26）
 
   DATA: [
     // ---- 凡命（白） ----
@@ -30,6 +31,20 @@ const Origins = {
     { id: 'tidie',   name: '禁忌·替死', tier: 5, desc: '致命伤免死回30%气血（每层一次）', unlock: 1500 },
     { id: 'duoshe',  name: '夺舍重修', tier: 5, desc: '攻击 +25%，受伤 +15%', unlock: 1500 },
     { id: 'nitian',  name: '逆天改命', tier: 5, desc: '心上限 +2，开局功德 +200', unlock: 1500 },
+    { id: 'buhua',   name: '不坏金身', tier: 4, desc: '受控时长减半，每中一次控回 1 灵力', unlock: 800 },
+    // ---- v9.1 反制/遭遇流批（命格管「你会遇到什么」，天赋管「遇到之后榨多少」） ----
+    { id: 'shigu',   name: '蚀骨蛊', tier: 1, growth: true,
+      names: ['蚀骨蛊', '蚀髓蛊', '蚀魂蛊', '万蛊图', '禁忌·万蛊'],
+      descs: ['命中附蚀毒：每秒掉血 2', '命中附蚀毒：每秒掉血 4', '命中附蚀毒：每秒掉血 8', '命中附蚀毒：每秒掉血 14', '命中附蚀毒：每秒掉血 24'],
+      thresholds: [4, 10, 18, 26] },
+    { id: 'weiya',   name: '威压', tier: 2, desc: '煞气压场：全场妖物移速 -10%' },
+    { id: 'tianyan', name: '天眼通', tier: 0, desc: '每波清完，先知道下一波掉什么' },
+    { id: 'caixing', name: '财星照命', tier: 0, desc: '波间掉落偏财：补给和奇遇变多，空手变少' },
+    { id: 'huofu',   name: '祸福相依', tier: 2, desc: '遇上的事收益翻倍，但每波要多杀一只' },
+    { id: 'pojun',   name: '破军星', tier: 3, desc: '攻击无视一切减伤：高防、精英硬化、妖盾全失效', unlock: 300 },
+    { id: 'cangbao', name: '藏宝鼠', tier: 3, desc: '每口宝箱都有守宝妖看着，但打开永远是双份', unlock: 300 },
+    { id: 'budexian', name: '不得闲', tier: 5, desc: '波波有事发生，就是每件事都打对折', unlock: 1500 },
+    { id: 'sangdan', name: '丧胆', tier: 5, desc: '你被控的瞬间，控你的妖也被定身1秒', unlock: 1500 },
     // ---- 成长命格（绿起步，随波蜕变；越往后越慢：4/10/18/26 波四道坎，金→红最难破） ----
     { id: 'xuejingG', name: '血晶', tier: 1, growth: true,
       names: ['血晶', '血玉', '血珀', '血河图', '禁忌·血河'],

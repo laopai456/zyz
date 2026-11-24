@@ -45,7 +45,14 @@ const Rogue = {
   // ---- 单图30波 ----
   waveStage(wave) { return Math.min(10, Math.ceil(wave / 3)); },   // 关=3波（1-3自爆/4-6陨石/…/28-30终关）
   isFinalWave(wave) { return wave >= 30; },
-  waveQuota(stage) { return 2 + Math.ceil(stage * 0.5); },         // 每波讨伐配额：关1=3 … 关10=7
+  // 每波讨伐配额：平民基准每3波+1（波1-3=3 … 波28-29=12），波与波之间肉眼可见地涨；
+  // 数量再按各自难度系数（spawnMult）调整——氪佬怪多五成/读狗少而凶；祸福相依：事收益翻倍的代价是每波多杀一只
+  waveQuota(wave) {
+    const md = CONFIG.ROGUE.MODES[this.run && this.run.mode];
+    const base = (2 + Math.ceil(wave / 3)) * ((md && md.spawnMult) || 1);
+    return Math.max(1, Math.round(base) + (Origins.has(this.run, 'huofu') ? 1 : 0));
+  },
+  waveSpeedMult(wave) { return 1 + 0.02 * (wave - 1); },   // 波次提速：平民基准每波+2%（波30≈1.6倍），全难度同一条线（难度差走 mobMult 属性差）
 
   _enterLayer(layer) {
     const r = this.run;
@@ -53,6 +60,15 @@ const Rogue = {
     r.layerState = { remaining: this._layerCounts(layer), combatCleared: 0, eliteUsed: false };
     r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + Talents.layerShenli(r));
     Origins.onLayerStart(r);                        // 不堕轮回：进新层回血
+    {   // 随缘：每关随机激活一条未拥有的天赋（本关有效，关界重摇）
+      if (Talents.tempOn(r)) {
+        const pool = Talents.DATA.filter(t => !t.junk && !t.growth && t.tier <= 2 && !t.branch && Talents.count(r, t.id) === 0);
+        if (pool.length) {
+          const t = U.pick(pool);
+          if (r._tempTalent !== t.id) { r._tempTalent = t.id; r._tempFresh = true; }
+        }
+      } else r._tempTalent = null;
+    }
     r.doors = [];                                   // 每层第一房固定战斗房
   },
 
@@ -81,7 +97,7 @@ const Rogue = {
         const cost = 1;                               // v9：妖穴押血=押 1 颗心（赢=双倍箱）
         return { type: 'lair', label: '妖穴', clue: `${CL.lair} · 押${cost}血`, risk: 3, stake: cost };
       }
-      const guard = Math.random() < gchance;         // 守宝妖掷门拍死，牌面写概率（贪的代价看得见）
+      const guard = Origins.has(r, 'cangbao') || Math.random() < gchance;   // 藏宝鼠：口口宝箱必有守宝妖（牌面照写概率）
       return { type: 'chest', label: '宝箱', clue: `藏宝${R.CHEST.meritMin}~${R.CHEST.meritMax}` + (guard ? ` · 守宝${Math.round(gchance * 10)}成` : ''), risk: guard ? 2 : 1, guard };
     }
     if (type === 'event') {
@@ -268,6 +284,7 @@ const Rogue = {
 
   openChest(mult = 1) {
     const r = this.run, C = CONFIG.ROGUE.CHEST;
+    if (Origins.has(r, 'cangbao')) mult *= 2;                 // 藏宝鼠：守宝妖看着的箱子永远是双份
     const merit = Math.round(U.randInt(C.meritMin, C.meritMax) * mult * (1 + 0.5 * Talents.count(r, 22)));   // 拾荒
     this.gainMerit(r, merit);
     r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + C.shenli);

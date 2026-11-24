@@ -22,7 +22,7 @@ const CONFIG = {
       curve: { hp: 1.12, atk: 1.07, speedCap: 16, purpleAt: 5, goldAt: 9,
                combat: [2, 2, 6], quota: [3, 0.35, 6], wave: [4, 6, 9], elite: [99],
                spawnCap: 5, spawnInt: [2.4, 1.0], chestAt: 2, starterChest: 1, eliteAt: 99, eliteTeach: 0,
-               waveStart: 3, behav: [2, 4, 6], bands: 1, per: 10 },
+               waveStart: 3, behav: [2, 4, 6], bands: 4, per: 3 },
     },
     xiuluo: {
       name: '修罗', color: '#ffd166', layers: 60, branch2: 30, redrawAt: 20,
@@ -98,6 +98,17 @@ const CONFIG = {
       shielder: ['mobsk_skull', 'mobsk_scarab'],
       summoner: ['mobsk_warlock', 'mobsk_wraith'],
     },
+    // 词缀妖（v9.1 每关铺一种新buff怪：词条附身普通妖；名字用用户拍板词——高速/高攻/高防/高血/减速/石化）
+    MOB_AFFIX: {
+      swift:   { name: '高速', speedMult: 1.5, color: '#6ab4f0' },
+      furious: { name: '高攻', atkMult: 1.7, color: '#ff6b81' },
+      chill:   { name: '减速', color: '#7fd0e8' },                       // 命中：玩家减速（移速×0.6，1.6秒）
+      tough:   { name: '高防', cut: 0.55, color: '#b0b6c8' },            // 承伤×0.55
+      vital:   { name: '高血', hpMult: 2.2, color: '#7de89a' },
+      stone:   { name: '石化', color: '#c9b291' },                       // 命中：玩家石化1.2秒（移不动）
+    },
+    AFFIX_AT_STAGE: { 2: 'swift', 5: 'furious', 6: 'chill', 8: 'tough', 9: 'vital', 10: 'stone' },   // 解锁关→新词缀（1/3/4/7关由自爆/冰冻/冲撞/分裂妖顶上）
+
     // 地牢背景层段：按难度档分段换景（凡间3段/10层 · 修罗6段/10层 · 地狱9段/11层）
     bgBand: function (layer, diffKey) {
       const D = CONFIG.DIFFS[diffKey] || CONFIG.DIFFS.diyuy;

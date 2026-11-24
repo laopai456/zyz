@@ -39,6 +39,7 @@ class RoomScene {
     this._cardPicked = false; this._cardT = 0;        // 关间卡：挂机 1.4s 后代选（押血卡除外）
     this._dashT = 0; this._dashCd = 0; this._dashDir = null;   // 翻滚冲刺（快滑触发，冲刺帧无敌）
     this.frozen = 0;                                  // 被冻：移动锁（冰冻妖命中）
+    this.slowT = 0; this.holdT = 0; this.holdKind = null;   // 词缀CC：减速（慢走）/石化·晕眩类（移不动）
 
     this._rampKey = null; this._rampN = 0;            // 剑势：连打同一目标的叠伤计数
     this._seekTgt = null; this._seekT = 0;            // 挂机追击承诺：锁定目标1.5秒防振荡
@@ -101,15 +102,23 @@ class RoomScene {
       this.state = 'fight';
       this.waveMode = true;                           // 单图30波：一座图刷到底，开门=推波
       this.stage = cfg.layer;
-      this.quota = Rogue.waveQuota(cfg.layer);        // 每波讨伐配额按关推进（3→7）；cfg.layer 本身就是关号
+      this.quota = Rogue.waveQuota(Rogue.run.wave);   // 每波讨伐配额按波平滑推进（3→12）；cfg.layer 本身就是关号
       this.roomKills = 0;
       this.spawnT = 1.2;                              // 首波补位倒计时
       this._stageInit(cfg.layer);
+      this._waveBanner();
       this._growthCheck();                            // 跨关蜕变：放在关卡横幅之后，别被盖掉（关卡边界=蜕变坎）
+      if (Rogue.run._tempFresh) {                     // 随缘：本关临时天赋报到位
+        const tt = Talents.byId(Rogue.run._tempTalent);
+        if (tt) this.float(`随缘 · ${tt.name} · 本关`, '#c8a2ff', 180, this.mapY + 160, 13);
+        Rogue.run._tempFresh = false;
+      }
       // 精英定额：前2层不出精英（新手温和），之后每房必现 1 只，按档阈值 +1（凡间24层 / 修罗30·48层 / 地狱25·60层）
       this.eliteBudget = cfg.layer < 3 ? 0
         : 1 + CONFIG.diffOf(Rogue.run).curve.elite.filter(t => cfg.layer >= t).length;
       this._tagEliteList(cfg.mobs || []);
+      this._tagBuffList(cfg.mobs || [], true);        // 词缀妖：每波保底1只本关新词缀（首秀）
+      this._buffTagged = true;
       this._spawnMobs(cfg.mobs || []);
       if (Rogue.run._carried) {                       // 上局收手挑的宝已自动上身：报个到
         this.banner = { text: '上局宝物已上身', t: 2.5 };
@@ -169,6 +178,18 @@ class RoomScene {
       aggroed: false, alertT: 0, flank: (Math.random() * 2 - 1) * 1.1,   // 围攻：侧翼角（弧度）
       miniboss: false, boss: false, affix: null,
     };
+    if (this.waveMode) {                             // 波次 ramp：移动速度每波+2%（平民基准一条线），体型随关微涨
+      s.speed *= Rogue.waveSpeedMult(Rogue.run.wave);
+      s.scale *= MobLook.grow(this.stage);
+    }
+    if (opts.buff) {                                 // 词缀妖（每关铺一种新buff）：词条改属性+留标签
+      const A = CONFIG.ROGUE.MOB_AFFIX[opts.buff];
+      s.buff = opts.buff; s.buffName = A.name; s.buffColor = A.color;
+      if (A.speedMult) s.speed *= A.speedMult;
+      if (A.atkMult) s.atk = Math.round(s.atk * A.atkMult);
+      if (opts.buff === 'furious') s.atkInt *= 0.75;   // 高攻（1心制适配）：出手快三成+命中撞人，光堆攻数值没意义
+      if (A.hpMult) { s.hp = Math.round(s.hp * A.hpMult); s.maxHp = s.hp; }
+    }
     if (opts.elite) {
       const E = CONFIG.ROGUE.ELITE_AFFIX;
       s.elite = true;                                 // 实体携带精英标记（处决免疫/枭首判定读这个）
@@ -207,27 +228,44 @@ class RoomScene {
     }
   }
 
+  // 词缀妖打标：本关新词缀每波保底1只（首秀），其余怪15%概率带任意已解锁词缀
+  _tagBuffList(list, fresh) {
+    const table = CONFIG.ROGUE.AFFIX_AT_STAGE;
+    const ids = Object.keys(table).filter(s => +s <= this.stage).map(s => table[s]);
+    if (!ids.length || !list.length) return;
+    const cands = () => list.filter(m => !m.buff && !m.elite && m.variant !== 'boss');
+    const nid = table[this.stage];
+    if (fresh && nid && cands().length) U.pick(cands()).buff = nid;
+    for (const m of cands()) if (Math.random() < 0.15) m.buff = U.pick(ids);
+  }
+
   // 补波：从层曲线生成一批，落点避开玩家，带召唤圈提示
   _nextWave(C) {
     const remain = this.quota - this.roomKills;
-    const cap = this.cfg.layer <= 2 ? Math.min(C.spawnCap, 3) : C.spawnCap;   // 序章同屏≤3（与补波门槛一致，波次永不破序章温和）
+    const capBase = C.spawnCap + (this.waveMode ? Math.floor((Rogue.run.wave - 1) / 5) : 0);   // 同屏上限随波放宽（波30=+5）
+    const cap = this.cfg.layer <= 2 ? Math.min(capBase, 3) : capBase;   // 序章同屏≤3（与补波门槛一致，波次永不破序章温和）
     const n = Math.max(1, Math.min(C.waveSize, cap - this.mobs.length, remain));
     const list = Rogue.spawnWave(this.cfg.layer, n);
     this._tagEliteList(list);
+    this._tagBuffList(list, !this._buffTagged);       // 补波窝只补随机词缀，保底首秀每波只认第一窝
+    this._buffTagged = true;
     const sp = this._spawnPoints().filter(p => U.dist(p.x, p.y, this.px, this.py) > 80);
     const pool = sp.length ? sp : this._spawnPoints();
     list.forEach((m, i) => {
-      const s = this._mobStats(m.variant, this.cfg.layer, { elite: m.elite, miniboss: m.miniboss });
+      const s = this._mobStats(m.variant, this.cfg.layer, { elite: m.elite, miniboss: m.miniboss, buff: m.buff });
       if (m.skin) s.skin = m.skin;
       const p = pool[i % pool.length];
       s.x = p.x + U.randInt(-12, 12); s.y = p.y + U.randInt(-12, 12);
       s.home = { x: s.x, y: s.y };
       this.mobs.push(s);
-      this._ringFx(s.x, s.y - 10, '#7f5ddf', 26, 0.35);
+      this._ringFx(s.x, s.y - 10, m.buff ? CONFIG.ROGUE.MOB_AFFIX[m.buff].color : '#7f5ddf', 26, 0.35);
       if (m.elite) {
         this._ringFx(s.x, s.y - 10, '#ff9f6b', 40, 0.5);
         this.float('精英现身！', '#ff9f6b', s.x, s.y - 44, 12);
         Sfx.play('summon');
+      } else if (m.buff) {
+        const A = CONFIG.ROGUE.MOB_AFFIX[m.buff];
+        this.float(A.name + '妖', A.color, s.x, s.y - 44, 12);
       }
     });
     if (!this._waveHintShown) {                        // 补波提示：每房只飘一次，免得糊屏
@@ -239,7 +277,7 @@ class RoomScene {
   _spawnMobs(list) {
     const sp = this._spawnPoints();
     list.forEach((m, i) => {
-      const s = this._mobStats(m.variant, this.cfg.layer, { elite: m.elite, miniboss: m.miniboss });
+      const s = this._mobStats(m.variant, this.cfg.layer, { elite: m.elite, miniboss: m.miniboss, buff: m.buff });
       if (m.skin) s.skin = m.skin;                   // 随机皮肤贴图（矢量史莱姆兜底）
       const p = sp[i % sp.length];
       s.x = p.x + U.randInt(-12, 12); s.y = p.y + U.randInt(-12, 12);
@@ -247,6 +285,10 @@ class RoomScene {
       this.mobs.push(s);
       if (m.elite) this.float('精英现身！', '#ff9f6b', s.x, s.y - 44, 12);
       else if (m.debut) this.float('新妖首秀 · ' + ({ bomb: '自爆妖', split: '分裂妖', shielder: '盾卫妖', summoner: '唤妖师' }[m.variant] || '妖物'), '#c8a2ff', s.x, s.y - 58, 12);
+      else if (m.buff) {
+        const A = CONFIG.ROGUE.MOB_AFFIX[m.buff];
+        this.float(A.name + '妖', A.color, s.x, s.y - 44, 12);
+      }
     });
     this.mobsLeft = this.mobs.length;
   }
@@ -261,7 +303,8 @@ class RoomScene {
       hp: Math.round(B.hp * C.hpMult * 0.6 * finalMult * mm),
       maxHp: Math.round(B.hp * C.hpMult * 0.6 * finalMult * mm),
       atk: Math.round(B.atk * C.atkMult * finalMult * mm),
-      speed: B.speed + C.speedAdd, scale: B.scale, drop: 0, atkInt: 1.8, range: 30,
+      speed: (B.speed + C.speedAdd) * (this.waveMode ? Rogue.waveSpeedMult(Rogue.run.wave) : 1),
+      scale: B.scale, drop: 0, atkInt: 1.8, range: 30,
       ranged: null, shootT: 0, x: CONFIG.ROOM.COLS * CONFIG.ROOM.TILE / 2,
       y: this.mapY + 120, flash: 0, atkTimer: 1, wanderT: 0, tx: 0, ty: 0,
       home: { x: CONFIG.ROOM.COLS * CONFIG.ROOM.TILE / 2, y: this.mapY + 120 },
@@ -403,14 +446,16 @@ class RoomScene {
     this.atkTimer -= dt; this.skillCd = Math.max(0, this.skillCd - dt);
     this._dashCd = Math.max(0, this._dashCd - dt);
     if (this.frozen > 0) { this.frozen -= dt; this.walkTo = null; }   // 冰冻：移动锁（解除前走不动）
+    if (this.holdT > 0) { this.holdT -= dt; this.walkTo = null; if (this.holdT <= 0) this.holdKind = null; }   // 石化：移动锁
+    if (this.slowT > 0) this.slowT -= dt;
     // 翻滚冲刺：位移优先级最高，冲刺帧无敌（躲弹幕/拉开自爆距离的唯一身法）
     if (this._dashT > 0) {
       this._dashT -= dt;
       this._tryMove(this._dashDir.x * P.SPEED * 3.4 * dt, this._dashDir.y * P.SPEED * 3.4 * dt);
       this.moving = true;
     }
-    const spd = P.SPEED * Talents.speedMult(r);
-    if ((ix || iy) && !this.frozen && this.inMap(this.px, this.py)) {
+    const spd = P.SPEED * Talents.speedMult(r) * (this.slowT > 0 ? 0.6 : 1);   // 词缀·减速：移速×0.6
+    if ((ix || iy) && !this.frozen && this.holdT <= 0 && this.inMap(this.px, this.py)) {
       const l = Math.hypot(ix, iy) || 1;
       this._tryMove((ix / l) * spd * dt, (iy / l) * spd * dt);
     }
@@ -419,7 +464,7 @@ class RoomScene {
       const near = this._nearestMob();
       const C = CONFIG.CLASSES[r.cls];
       const rng = C.atkRange || P.RANGE;
-      const inputMove = !!(ix || iy || (this.walkTo && !this.frozen));
+      const inputMove = !!(ix || iy || (this.walkTo && !this.frozen && this.holdT <= 0));
       if (near.m) {
         near.m.aggroed = true;                        // 交战即锁战意：双方相向不再僵持
         const skillRng = Math.max(rng, (C.skill && C.skill.radius) || 0);
@@ -635,9 +680,19 @@ class RoomScene {
   }
 
   _dealDamage(m, dmg, label) {
-    if (m.affix === '硬化') dmg = Math.round(dmg * 0.7);
-    if (m.shieldT > 0) dmg = Math.round(dmg * 0.5);   // 妖盾：盾卫所护减伤50%
-    const r = Rogue.run, mh = Talents.maxHp(r), hpPct = mh ? r.hp / mh : 1;
+    const r = Rogue.run;
+    const pierceAll = Origins.has(r, 'pojun');        // 破军星：无视一切减伤（天赋破甲只穿高防，两者叠加）
+    if (m.affix === '硬化' && !pierceAll) dmg = Math.round(dmg * 0.7);
+    if (m.buff === 'tough' && !(Talents.armorPierce(r) || pierceAll)) dmg = Math.round(dmg * 0.55);   // 词缀·高防：承伤×0.55
+    if (m.hp > 0 && Talents.weakOnHit(r)) {         // 虚弱符：命中上减速叠层（刷新3秒）
+      m.weakS = Math.min(3, (m.weakS || 0) + 1);
+      m.weakT = performance.now() + 3000;
+    }
+    if (m.hp > 0 && Origins.has(r, 'shigu')) {      // 蚀骨蛊：命中附蚀毒（3秒每秒掉血，随波蜕变）
+      m.poison = { t: 3, dps: Origins.SHIGU_DPS[Origins.gstage(r, 'shigu')] };
+    }
+    if (m.shieldT > 0 && !pierceAll) dmg = Math.round(dmg * 0.5);   // 妖盾：盾卫所护减伤50%（破军星无视）
+    const mh = Talents.maxHp(r), hpPct = mh ? r.hp / mh : 1;
     // ---- 奇功伤害层（源状态×目标状态；燃血/破釜/搏命/黄泉/摄魂/妖潮/寒髓/迅雷） ----
     if (Events.has(r, 'ranxue')) dmg *= 1.3;
     if (Events.has(r, 'pofu') && hpPct >= 1) dmg *= 1.5;
@@ -1118,6 +1173,7 @@ class RoomScene {
     if (this.state !== 'fight') return;
     if (this.idle) { this.idle = false; this.float('接管 · 亲手走位全额收益', '#ffe66d', this.px, this.py - 40, 12); }
     if (!dx && !dy) return;
+    if (this.frozen > 0 || this.holdT > 0) return;   // 冰冻/石化：身法也锁死
     if (this._dashCd > 0) { this.float('翻滚回气中…', '#9aa0b5', this.px, this.py - 40, 11); return; }
     const l = Math.hypot(dx, dy) || 1;
     this._dashDir = { x: dx / l, y: dy / l };
@@ -1182,12 +1238,18 @@ class RoomScene {
       const m = this.mobs[i];
       if (m.hp <= 0) { this._killMob(m); continue; }   // 兜底：漏结算的死亡也走击杀出口（静默移除会让守关妖房永不结算）
       if (m.flash > 0) m.flash = Math.max(0, m.flash - dt * 3);
-      let cf = 1;                                       // 玄冰减速：移速倍率
+      if (m.poison) {                                   // 蚀骨蛊：蚀毒每秒跳血，跳完自然死（死亡照走击杀出口）
+        m.poison.t -= dt;
+        m.hp -= m.poison.dps * dt;
+        if (m.poison.t <= 0) m.poison = null;
+      }
+      let cf = 1;                                       // 玄冰减速：移速倍率（虚弱符叠层同乘）
       if (m.chill) {
         m.chill.t -= dt;
         if (m.chill.t <= 0) { m.chill = null; m._chilled = false; }
         else cf = m.chill.mult;
       }
+      cf *= this._weakMult(m) * this._weiya();
       const still = !!m.frozen;                         // 北冥定身：冻结不动不攻击
       if (m.frozen) {
         m.frozen.t -= dt;
@@ -1281,8 +1343,13 @@ class RoomScene {
   }
 
   _moveToward(m, dt, sign = 1) {
-    const cf = m.chill ? m.chill.mult : 1;            // 玄冰减速生效
+    const cf = (m.chill ? m.chill.mult : 1) * this._weakMult(m) * this._weiya();   // 玄冰减速/虚弱符/威压生效
     this._movePoint(m, this.px, this.py, m.speed * cf * dt * sign);
+  }
+  _weiya() { return Origins.has(Rogue.run, 'weiya') ? 0.9 : 1; }   // 威压：煞气压场，全场妖物移速-10%
+  _weakMult(m) {                                      // 虚弱符：命中减速叠层（每层×0.85，最多3层，3秒）
+    if (!m.weakT || m.weakT < performance.now()) return 1;
+    return Math.pow(0.85, m.weakS || 1);
   }
   _movePoint(m, tx, ty, step) {
     const d = U.dist(m.x, m.y, tx, ty) || 1;
@@ -1297,7 +1364,17 @@ class RoomScene {
         m.windup = null;
         if (d <= m.range + 14) {
           this._hurtPlayer(m.atk, m);
-          if (m.behavior === 'freezer' && !this.frozen) { this.frozen = 1.2; this.float('被冻住了！', '#6ab4f0', this.px, this.py - 44, 12); }
+          if (m.behavior === 'freezer' && !this.frozen) {
+            const rc = Rogue.run;
+            if (Talents.goldenStance(rc) && rc._gStanceWave !== rc.wave) {
+              rc._gStanceWave = rc.wave;
+              this.float('金身挡下', '#ffd166', this.px, this.py - 46, 12);
+            } else {
+              const t = 1.2 * Talents.ccCutMult(rc);
+              if (t > 0.15) { this.frozen = t; this.float('被冻住了！', '#6ab4f0', this.px, this.py - 44, 12); }
+              if (Origins.has(rc, 'sangdan') && m.hp > 0 && !m.frozen) this._freeze(m, 1);   // 丧胆：咬你的冰霜妖自定身
+            }
+          }
         }
       }
     } else {
@@ -1312,6 +1389,11 @@ class RoomScene {
     this.stageHazard = (stg && stg.hazard) || null;
     this._hzT = 2.2;
     if (stg && stg.note) this.banner = { text: stg.note, t: 2.6 };
+  }
+
+  _waveBanner() {                                     // 每波开场大字：第 X 波（本关机制喊话同行带出，蜕变/妖王横幅会盖过它）
+    const stg = CONFIG.ROGUE.STAGES && CONFIG.ROGUE.STAGES[this.stage];
+    this.banner = { text: stg && stg.note ? `第 ${Rogue.run.wave} 波 · ${stg.note}` : `第 ${Rogue.run.wave} 波`, t: 2.2 };
   }
 
   // 冲撞妖：瞄线0.6s（可读预警）→ 直线猛冲（碰到=1心）→ 硬直0.9s（惩罚窗口）
@@ -1499,6 +1581,27 @@ class RoomScene {
       this.float('盾挡下一心', '#6ab4f0', this.px, this.py - 34);
       this.shake = 2;
     } else this.float('-1 心', '#ff6b81', this.px, this.py - 26);
+    if (src && src.buff && Rogue.run.hp > 0) {        // 词缀CC：减速/石化妖咬中的附加效果（金身/净符/抗性/不坏金身层层减免）
+      const A = CONFIG.ROGUE.MOB_AFFIX[src.buff];
+      const rc = Rogue.run;
+      if (Talents.goldenStance(rc) && rc._gStanceWave !== rc.wave) {
+        rc._gStanceWave = rc.wave;                    // 金身：每波第一次受控无效
+        this.float('金身挡下', '#ffd166', this.px, this.py - 46, 12);
+      } else {
+        const cut = Talents.ccCutMult(rc);
+        if (src.buff === 'chill') { const t = 1.6 * cut; if (t > 0.15 && this.slowT <= 0) { this.slowT = t; this.float('减速', A.color, this.px, this.py - 46, 12); } }
+        if (src.buff === 'stone') { const t = 1.2 * cut; if (t > 0.15 && this.holdT <= 0) { this.holdT = t; this.holdKind = 'stone'; this.float('石化', A.color, this.px, this.py - 46, 12); } }
+        if (Origins.has(rc, 'buhua')) {               // 不坏金身：中控回 1 灵力
+          rc.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, rc.shenli + 1);
+          this.float('+1 灵力', '#7de89a', this.px, this.py - 60, 11);
+        }
+        if (Origins.has(rc, 'sangdan') && src.hp > 0 && !src.frozen) this._freeze(src, 1);   // 丧胆：控人者自定身1秒
+      }
+      if (src.buff === 'furious') {                   // 高攻妖（1心制适配）：命中把你撞开一段
+        const d = U.dist(src.x, src.y, this.px, this.py) || 1;
+        this._tryMove((this.px - src.x) / d * 70, (this.py - src.y) / d * 70);
+      }
+    }
     const mhNow = Talents.maxHp(Rogue.run);           // 濒死警示：血线过三成喊一声，死要死得明白
     if (!died && Rogue.run.hp > 0 && Rogue.run.hp / mhNow < 0.3 && !this._lowHpWarned) {
       this._lowHpWarned = true;
@@ -1653,26 +1756,48 @@ class RoomScene {
     r.merit += base;
     r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 2);
     this.float(`波间奖励 · 功德+${base} 灵力+2`, '#ffd166', 180, this.mapY + 120, 12);
+    if (Origins.has(r, 'tianyan')) {                  // 天眼通：清波先知下一波掉什么（不得闲的不空手在预掷时同样生效）
+      let roll = Math.random();
+      const T = this._dropTable();
+      if (roll >= T[3] && Origins.has(r, 'budexian')) roll = Math.random() * 0.65;
+      r._dropAhead = roll;
+      this.float(`下波 · ${this._dropLabel(roll)}`, this._dropColor(roll), 180, this.mapY + 140, 12);
+    }
     this.state = 'waveask';
     this.modal = { kind: 'waveask' };
   }
 
-  _waveDrop() {                                       // 「接着浪」：掷掉落 25%事件/15%怪谈/15%奇遇/10%补给/35%直下
-    const r = Rogue.run, roll = Math.random();
+  // 波间掉落表：默认 25事件/15怪谈/15奇遇/10补给/35直下；财星照命偏财（补给20/奇遇25/直下15）
+  _dropTable() { return Origins.has(Rogue.run, 'caixing') ? [0.25, 0.40, 0.65, 0.85] : [0.25, 0.40, 0.55, 0.65]; }
+  _dropLabel(roll) {
+    const T = this._dropTable();
+    return roll < T[0] ? '事件' : roll < T[1] ? '怪谈' : roll < T[2] ? '奇遇' : roll < T[3] ? '补给' : '无事';
+  }
+  _dropColor(roll) {
+    const T = this._dropTable();
+    return roll < T[0] ? '#c8a2ff' : roll < T[1] ? '#9b8ae0' : roll < T[2] ? '#ffd166' : roll < T[3] ? '#ff9f6b' : '#9aa0b5';
+  }
+
+  _waveDrop() {                                       // 「接着浪」：掷掉落（天眼通预掷消费/财星照命偏置/不得闲波波有事）
+    const r = Rogue.run;
+    const T = this._dropTable();
+    let roll = r._dropAhead != null ? r._dropAhead : Math.random();
+    r._dropAhead = null;
+    if (roll >= T[3] && Origins.has(r, 'budexian')) roll = Math.random() * 0.65;   // 不得闲：波波有事发生
     this.state = 'clear';
-    if (roll < 0.25) {                                // 事件
+    if (roll < T[0]) {                                // 事件
       this.state = 'event'; Sfx.play('event');
       this.modal = { kind: 'event', ev: Events.random(r) };
-    } else if (roll < 0.40) {                         // 怪谈（妖谭池独抽，见过的跳过）
+    } else if (roll < T[1]) {                         // 怪谈（妖谭池独抽，见过的跳过）
       this.state = 'event'; Sfx.play('event');
       this.modal = { kind: 'event', ev: Events.randomGuai(r) };
-    } else if (roll < 0.55) {                         // 奇遇：功德+灵力小补给，浮字直落
-      const gain = Math.round(18 + r.layer * 2);
+    } else if (roll < T[2]) {                         // 奇遇：功德+灵力小补给（事件系乘区：余烬/祸福/不得闲），浮字直落
+      const gain = Math.round((18 + r.layer * 2) * Talents.evMult(r));
       r.merit += gain;
       r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 3);
       this.float(`奇遇 · 功德+${gain} 灵力+3`, '#ffd166', 180, this.mapY + 150, 13);
       this._waveNext();
-    } else if (roll < 0.65) {                         // 补给：功德+随机装备
+    } else if (roll < T[3]) {                         // 补给：功德+随机装备
       this.state = 'chest'; Sfx.play('chest');
       this.modal = { kind: 'chest', merit: Math.round(22 + r.layer * 3), equip: Equip.roll(r.layer + 1), title: '波间补给' };
     } else {
@@ -1711,11 +1836,13 @@ class RoomScene {
       Main.startNextLayer(st);
       return;
     }
-    this.quota = Rogue.waveQuota(st);
+    this.quota = Rogue.waveQuota(r.wave);
     this.roomKills = 0;
+    this._buffTagged = false;
     this.mobs.length = 0; this.mobsLeft = 0;
     this.spawnT = 1.0;
     this._stageInit(st);
+    this._waveBanner();
     this._growthCheck();                              // 同关内蜕变：横幅在关卡横幅之后（跨关的由构造器报）
     this.state = 'fight';
     this._nextWave(CONFIG.layerCfg(this.cfg.layer));  // 直接撒第一窝怪（序章补波门槛会在 roomKills=0 时锁死，不能靠它开波）
@@ -2063,6 +2190,8 @@ class RoomScene {
       ctx.drawImage(bgImg, (W - dw) / 2, this.mapY + (this.MH - dh) / 2, dw, dh);
       ctx.fillStyle = 'rgba(10,12,20,0.28)';
       ctx.fillRect(-8, this.mapY - 8, W + 16, this.MH + 16);
+      const stgTint = this.waveMode && MobLook.tint(this.stage);          // 阶段色氛围罩：背景随关推进染色（淡，不抢精灵）
+      if (stgTint) { ctx.fillStyle = MobLook._rgba(stgTint, 0.06); ctx.fillRect(-8, this.mapY - 8, W + 16, this.MH + 16); }
     } else {
       for (let row = 0; row < R.ROWS; row++)
         for (let c = 0; c < R.COLS; c++) {
@@ -2135,11 +2264,14 @@ class RoomScene {
     for (const m of this.mobs) {
       ctx.fillStyle = 'rgba(0,0,0,0.3)';
       ctx.beginPath(); ctx.ellipse(m.x, m.y - 2, 11 * m.scale / 1.5, 4, 0, 0, Math.PI * 2); ctx.fill();
-      const spr = m.variant === 'boss'
+      const stg = this.waveMode && m.variant !== 'boss' ? this.stage : 1;   // 波次外观层：按关染色/光效（妖王有自己的排场）
+      const raw = m.variant === 'boss'
         ? (Pixel.sprites[m.bossSlot] || Pixel.sprites.elite)
         : (Pixel.sprites[m.skin] || Pixel.sprites['mob_' + m.variant] || Pixel.sprites.mob_green);   // 新变体兜底绿妖
+      const spr = MobLook.sprite(raw, stg);
       // 呼吸压扁：妖物有活着的感觉（各相位不同步）；朝向玩家翻转
       const squash = 1 + Math.sin(performance.now() / 170 + m.x * 0.07) * 0.045;
+      if (stg > 1) MobLook.aura(ctx, m.x, m.y, m.scale, stg);
       Pixel.drawSprite(ctx, spr, m.x, m.y, m.scale, m.flash, squash, this.px < m.x);
       // 血条贴在精灵头顶上方（按实际精灵高度偏移）；满血小怪不画，减少画面噪音
       const barY = m.y - spr.height * m.scale - 7;
@@ -2251,6 +2383,17 @@ class RoomScene {
     const accent = r.branch1 === 'gui' ? '#9be8d8'
       : { swordsman: '#4fc3dd', taoist: '#ffd166', monk: '#ffab5e' }[r.cls] || '#4fd6ff';
     Pixel.drawSprite(ctx, Pixel.sprites[r.cls], px0, py0, 1.3, this.playerFlash, sq, this.face < 0);
+    {   // 词缀CC状态标识：石化=灰锁+脚下石纹 / 减速=蓝滴（写在头顶，看得见才躲得掉）
+      if (this.holdT > 0) {
+        ctx.fillStyle = 'rgba(201,178,145,0.25)';
+        ctx.beginPath(); ctx.ellipse(px0, py0 - 2, 14, 5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#c9b291'; ctx.fillText('石化', px0, py0 - 46);
+      } else if (this.slowT > 0) {
+        ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#7fd0e8'; ctx.fillText('减速', px0, py0 - 46);
+      }
+    }
     // 挥砍动作：剑客=旋转刀身+残影+扇形刀光；和尚=金刚掌风（0.22s 一整击）
     if (this.swingT > 0) {
       const p = 1 - this.swingT / 0.22;
