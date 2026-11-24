@@ -20,7 +20,7 @@ const Talents = {
     { id: 2,  name: '迅捷',     desc: '攻速提升·随层爆发',               tier: 0, max: 3, unlock: 0,
       v: s => `攻速+${(6 * s).toFixed(1)}%` },
     { id: 3,  name: '强体',     desc: '心上限 +1（可叠）',           tier: 0, max: 3, unlock: 0,
-      v: s => `心+${s}` },
+      v: s => `心+${Math.max(1, Math.round(s))}` },
     { id: 10, name: '溅射',     desc: '普攻溅射周围妖物',                tier: 0, max: 2, unlock: 0,
       v: s => `溅射${Math.round(15 * s)}%` },
     { id: 19, name: '连刃',     desc: '普攻10%/层概率追击一段',          tier: 0, max: 2, unlock: 0 },

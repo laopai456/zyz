@@ -82,6 +82,8 @@ const CONFIG = {
       split:    { hp: 30, atk: 5, speed: 55, scale: 1.5, drop: 1, atkInt: 1.4, range: 24, behavior: 'split' },     // 分裂妖：死亡裂成两只
       shielder: { hp: 34, atk: 5, speed: 50, scale: 1.35, drop: 2, atkInt: 1.6, range: 24, behavior: 'shielder' }, // 盾卫：周期给同伴上妖盾
       summoner: { hp: 22, atk: 6, speed: 42, scale: 1.25, drop: 2, atkInt: 2.0, range: 24, behavior: 'summoner' }, // 唤妖师：读条唤小妖
+      freezer:  { hp: 20, atk: 1, speed: 58, scale: 1.2, drop: 1, atkInt: 2.4, range: 26, behavior: 'freezer' },   // 冰霜妖：咬中冻玩家1.2s
+      charger:  { hp: 30, atk: 1, speed: 40, scale: 1.45, drop: 2, atkInt: 2.5, range: 30, behavior: 'charger' },  // 冲撞妖：瞄线0.6s后直线冲
     },
     // 妖物皮肤池（解包 Q版妖物，行为复用四种 slimeType，出怪时按 variant 随机换皮）
     MOB_SKINS: {
@@ -90,6 +92,8 @@ const CONFIG = {
       purple: ['mobsk_drop', 'mobsk_oneeye', 'mobsk_wraith'],
       gold:   ['mobsk_skull', 'mobsk_scarab', 'mobsk_warlock'],
       bomb:     ['mobsk_redbat', 'mobsk_rat'],
+      freezer:  ['mobsk_mist', 'mobsk_drop'],
+      charger:  ['mobsk_wolf', 'mobsk_warlock'],
       split:    ['mobsk_drop', 'mobsk_mist'],
       shielder: ['mobsk_skull', 'mobsk_scarab'],
       summoner: ['mobsk_warlock', 'mobsk_wraith'],
@@ -136,7 +140,7 @@ const CONFIG = {
     DEATH_RATE: 0.5,                      // 死亡：整式再对半（收山永远优于暴毙）
     CLUES: {                              // 门牌线索——赌狗直话，不搞文艺腔
       luck: '稳赚不赔', risk: '富贵险中求', jump: '跳层 · 涨跌自负',
-      lair: '风浪越大鱼越贵',
+      guai: '妖　谭', lair: '风浪越大鱼越贵',
     },
 
     // ---------------- 模式（选职业后选，妖物强度与收益各不同） ----------------
@@ -147,7 +151,18 @@ const CONFIG = {
       lever:  { name: '杠杆', mobMult: 10, spawnMult: 0.6, tag: '地狱', rewardMult: 3, desc: '妖物10倍 · 收益结算同×3 · 一步踏空全没' },
     },
     AD_GIFT: { merit: 120 },              // 看广告新手礼包：功德+回春丹+护身符+妖物0.8倍
-    LOAN: { merit: 400, atkPct: 15, speedPct: 10, drainPct: 1 },   // 网贷：开局功德+攻速buff，每秒扣1%上限血还息
+    LOAN: { merit: 400, atkPct: 15, speedPct: 10, drainPct: 1 },   // 网贷：开局功德+攻速buff，利息按心计（v9：约20秒一颗）
+    // ---------------- v9 十关机制表：每关教一种风险——难度来自机制不来自数值 ----------------
+    STAGES: {
+      1:  { note: '自爆妖 · 别让它们贴身', force: ['bomb', 'green', 'red'] },
+      2:  { note: '陨石雨 · 盯紧预警圈', hazard: { kind: 'meteor', int: 1.4, tele: 0.9, r: 34 } },
+      3:  { note: '冰霜妖 · 被咬一口就冻住', force: ['freezer', 'green', 'red'] },
+      4:  { note: '冲撞妖 · 它冲之前先瞄你一眼', force: ['charger', 'red', 'green'] },
+      6:  { note: '毒沼 · 地上发绿光的别踩', hazard: { kind: 'poison', int: 2.4, tele: 1.0, r: 46, dur: 6 } },
+      7:  { note: '分裂妖 · 越杀越多，挑空地杀', force: ['split', 'green'] },
+      8:  { note: '唤妖师+盾卫 · 先杀念咒的', force: ['summoner', 'shielder', 'green'] },
+      9:  { note: '复习局 · 天上掉的同时地上冻', hazard: { kind: 'meteor', int: 1.8, tele: 0.9, r: 30 }, force: ['freezer', 'red'] },
+    },
   },
 
   // ---------------- 国风三职业（战斗房技能） ----------------
@@ -249,12 +264,13 @@ CONFIG.layerCfg = function (n, diffKey) {
     hpMult: Math.pow(C.hp, n - 1),                       // 妖物血量指数（凡间×15/修罗×800/地狱×12万@顶）
     atkMult: Math.pow(C.atk, n - 1),                     // 妖物攻击指数
     speedAdd: Math.min(C.speedCap, (n - 1) * 0.6),       // 妖物提速有上限
-    mobPool: (n >= C.goldAt ? ['green', 'red', 'purple', 'gold']
-            : n >= C.purpleAt ? ['green', 'red', 'purple']
-                              : ['green', 'red']
-             ).concat(n >= (C.behav ? C.behav[0] : 12) ? ['bomb', 'split'] : [],
-                      n >= (C.behav ? C.behav[1] : 20) ? ['shielder'] : [],
-                      n >= (C.behav ? C.behav[2] : 28) ? ['summoner'] : []),
+    mobPool: (CONFIG.ROGUE.STAGES && CONFIG.ROGUE.STAGES[n] && CONFIG.ROGUE.STAGES[n].force) ||
+             (n >= C.goldAt ? ['green', 'red', 'purple', 'gold']
+             : n >= C.purpleAt ? ['green', 'red', 'purple']
+                               : ['green', 'red']
+              ).concat(n >= (C.behav ? C.behav[0] : 12) ? ['bomb', 'split'] : [],
+                       n >= (C.behav ? C.behav[1] : 20) ? ['shielder'] : [],
+                       n >= (C.behav ? C.behav[2] : 28) ? ['summoner'] : []),
     eliteChance: n >= 2 ? Math.min(0.35, 0.08 + n * 0.006) : 0,
     combatRooms: Math.min(C.combat[1], C.combat[0] + Math.floor((n - 1) / C.combat[2])),
     eventRooms: 1,

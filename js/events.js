@@ -404,6 +404,70 @@ const Events = {
   ],
 
 
+  // ---- 妖谭池（v9 回归）：随机触发的志怪小事件，纯风味小收益，抉择照旧玩家亲手点 ----
+  GUAIPool: [
+    {
+      id: 'guai_qiang', guai: true, title: '墙中磨牙声',
+      text: '投宿的客舍里，墙壁深处传来细密的磨牙声，不紧不慢，像是有什么东西整夜没睡。',
+      choices: [
+        { label: '贴耳去听', fx: r => '声音沉进墙里，你却记住了一种奇异的韵律。' + Events.randGongfa(r) },
+        { label: '蒙头睡去', fx: r => {
+          const mh = Talents.maxHp(r), h = Math.min(1, Math.round(mh * 0.15));
+          r.hp = Math.min(mh, r.hp + h);
+          return `磨牙声竟成了摇篮曲，你睡得出奇安稳，回了一颗心。`;
+        } },
+      ],
+    },
+    {
+      id: 'guai_zhiren', guai: true, title: '纸人递信',
+      text: '山道转角立着个纸人，双手捧着封信，信封上端端正正写着你的名字。',
+      choices: [
+        { label: '收下信', fx: r => { r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 4); return '信里只有一片干荷叶，清香入腹，灵力 +4。'; } },
+        { label: '烧掉它', fx: r => { r.merit += 15; return '纸人化作青烟，烟里掉出一小锭银子，功德 +15。'; } },
+      ],
+    },
+    {
+      id: 'guai_jing', guai: true, title: '镜面多了一人',
+      text: '荒宅玄关的铜镜蒙着灰。镜里的你身后，还站着另一个你，笑容和你一模一样。',
+      choices: [
+        { label: '回头对视', fx: r => { r.merit += 18; return '你与镜中人对视良久，它先败下阵去。这份镇定折成功德 +18。'; } },
+        { label: '带走铜镜', fx: r => '铜镜入行囊的一瞬轻得反常。' + Events.randItem(r, '镜底夹层里藏着一件好东西——') },
+      ],
+    },
+    {
+      id: 'guai_deng', guai: true, title: '雾夜引路灯',
+      text: '浓雾里飘着一盏白灯笼，不紧不慢在前方引路，从来不肯回头。',
+      choices: [
+        { label: '跟灯走一段', fx: r => {
+          const n = U.randInt(1, 2);
+          r.pendingJump = Math.min(CONFIG.diffOf(r).layers, r.layer + n);
+          return `灯在岔路口停了停，替你多照出 ${n} 关好路。回头时灯已不见。`;
+        } },
+        { label: '让灯先走', fx: r => {
+          const mh = Talents.maxHp(r);
+          r.hp = Math.min(mh, r.hp + 1);
+          return '你侧身让路，雾气忽然散开一角，月色入怀，回了一颗心。';
+        } },
+      ],
+    },
+    {
+      id: 'guai_yu', guai: true, title: '雨夜叩门',
+      text: '破庙漏雨的夜里，门外传来叩门声，三下一停，天亮也不歇。',
+      choices: [
+        { label: '起身开门', fx: r => '门外无人，只有雨。你却在这场雨里听懂了些什么。' + Events.randGongfa(r) },
+        { label: '蒙被数到天亮', fx: r => { r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 3); return '数到第九百九十七下，敲门声停了。心神竟前所未有地安定，灵力 +3。'; } },
+      ],
+    },
+    {
+      id: 'guai_yuan', guai: true, title: '怨戏台',
+      text: '荒村戏台的锣鼓自己响了起来，台上戏子水袖翻飞，唱的竟是你今日进山的遭遇。',
+      choices: [
+        { label: '打赏叫好', fx: r => { r.merit += 15; return '你掷出一串铜钱。戏子朝你端端正正一拜，锣鼓声歇，功德 +15。'; } },
+        { label: '听完这折戏', fx: r => { Events.add(r, 'huichun'); r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 3); return '戏到动人处你落下泪来。散场时手里多了枚【回春丹】，灵力 +3。'; } },
+      ],
+    },
+  ],
+
   // 门牌分类（v8：赌狗直话线索用）——luck 稳赚不赔 / risk 富贵险中求 / jump 跳层
   CAT: {
     spring: 'luck', stele: 'luck', elder: 'luck', bell: 'luck', child: 'luck',
@@ -415,14 +479,17 @@ const Events = {
 
   // 按 id 回灌完整事件对象（descriptor 快照只存 id：JSON 深拷会丢 choices[].fx 函数）
   byId(id) {
-    return this.POOL.find(e => e.id === id) || null;
+    return this.POOL.find(e => e.id === id) || this.GUAIPool.find(e => e.id === id) || null;
   },
 
   random(r) {
     r.seenEvents = r.seenEvents || [];
     const ok = e => (!e.cond || e.cond(r)) && !r.seenEvents.includes(e.id);
     const normal = this.POOL.filter(ok);
-    const ev = U.pick(normal.length ? normal : this.POOL.filter(e => !e.cond || e.cond(r)));
+    const guai = this.GUAIPool.filter(ok);          // 妖谭池：15% 权重随机触发（v9 回归）
+    const src = (guai.length && Math.random() < 0.15) ? guai
+              : (normal.length ? normal : this.POOL.filter(e => !e.cond || e.cond(r)));
+    const ev = U.pick(src);
     if (!ev.cat) ev.cat = this.CAT[ev.id] || 'luck'; // 门牌线索分类（赌狗直话）
     r.seenEvents.push(ev.id);
     return ev;

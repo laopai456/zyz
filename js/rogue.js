@@ -79,8 +79,8 @@ const Rogue = {
     }
     if (type === 'event') {
       const ev = Events.random(r);
-      const cat = ev.cat || 'luck';
-      return { type: 'event', label: '奇遇', clue: CL[cat] || CL.luck, risk: cat === 'risk' ? 2 : 1, evId: ev.id };
+      const cat = ev.cat || (ev.guai ? 'guai' : 'luck');
+      return { type: 'event', label: cat === 'guai' ? '妖谭' : '奇遇', clue: CL[cat] || CL.luck, risk: cat === 'risk' ? 2 : 1, evId: ev.id };
     }
     return { type, label: '战斗', clue: '', risk: 1 };
   },

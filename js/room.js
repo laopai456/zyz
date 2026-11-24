@@ -28,6 +28,8 @@ class RoomScene {
     this.hurtFx = 0;                                  // 受伤红晕强度 0~1
     this.parts = [];                                  // 粒子/光环/剑痕特效
     this.zones = [];                                  // 符修燃灯符阵（地面灼烧区）
+    this.hazards = [];                                // v9 关卡机制：陨石/毒沼预警圈
+    this.stageHazard = null; this._hzT = 0;
     this.face = 1; this.moving = false;               // 朝向/移动状态（行走动效用）
     this.lungeT = 0; this.lungeVX = 0; this.lungeVY = 0;  // 攻击前冲（方向×剩余时长）
     this.swingT = 0; this.swingA0 = 0; this.swingA1 = 0;  // 挥砍弧（角度窗口随目标设定）
@@ -93,12 +95,14 @@ class RoomScene {
       this.modal = { kind: 'chest', merit: rew.merit, equip: Equip.roll(cfg.layer) };
     } else if (type === 'boss' && cfg.boss) {
       this.state = 'fight';
+      this._stageInit(cfg.layer);
       this._spawnBoss();
     } else {
       this.state = 'fight';
       this.quota = cfg.quota || 0;                    // 讨伐配额（>0 = 波次刷怪房）
       this.roomKills = 0;
       this.spawnT = 1.2;                              // 首波补位倒计时
+      this._stageInit(cfg.layer);
       // 精英定额：前2层不出精英（新手温和），之后每房必现 1 只，按档阈值 +1（凡间24层 / 修罗30·48层 / 地狱25·60层）
       this.eliteBudget = cfg.layer < 3 ? 0
         : 1 + CONFIG.diffOf(Rogue.run).curve.elite.filter(t => cfg.layer >= t).length;
@@ -330,6 +334,38 @@ class RoomScene {
       const r2 = Rogue.run;
       r2.hp -= Talents.maxHp(r2) * CONFIG.ROGUE.LOAN.drainPct / 100 * dt;   // v9：利息按心计——连续扣（约20秒一颗）
       if (r2.hp <= 0) { Sfx.play('lose'); this.state = 'dead'; Main.onRunDeath(); return; }
+    }
+
+    // ---- v9 关卡机制：天降陨石/毒沼（预警圈收拢→结算；毒沼落地后成沼持续一段） ----
+    if (this.stageHazard && this.state === 'fight') {
+      const H = this.stageHazard, R2 = CONFIG.ROOM;
+      this._hzT -= dt;
+      if (this._hzT <= 0) {
+        this._hzT = H.int * (0.85 + Math.random() * 0.3);
+        const tx = U.randInt(40, R2.COLS * R2.TILE - 40);
+        const ty = U.randInt(this.mapY + 60, this.mapY + this.MH - 40);
+        this.hazards.push({ x: tx, y: ty, r: H.r, tele: H.tele, t: 0, kind: H.kind, dur: H.dur || 0, live: 0 });
+      }
+      for (let i = this.hazards.length - 1; i >= 0; i--) {
+        const h = this.hazards[i];
+        h.t += dt;
+        if (h.kind === 'meteor') {
+          if (h.t >= h.tele) {                            // 落点结算：圈内=1心
+            this._fireFx(h.x, h.y, h.r);
+            this.shake = Math.max(this.shake, 4);
+            if (U.dist(this.px, this.py, h.x, h.y) <= h.r + 10) this._hurtPlayer(1);
+            this.hazards.splice(i, 1);
+          }
+        } else {                                          // poison：落地成沼，持续内踩=1心/0.5s
+          if (!h.live && h.t >= h.tele) { h.live = h.dur; this._ringFx(h.x, h.y, '#7de89a', h.r, 0.5); }
+          if (h.live > 0) {
+            h.live -= dt;
+            h._tick = (h._tick || 0) - dt;
+            if (h._tick <= 0) { h._tick = 0.5; if (U.dist(this.px, this.py, h.x, h.y) <= h.r) this._hurtPlayer(1); }
+            if (h.live <= 0) this.hazards.splice(i, 1);
+          }
+        }
+      }
     }
 
     const keys = (typeof Main !== 'undefined' && Main.keys) || {};
@@ -1083,6 +1119,27 @@ class RoomScene {
 
   _autoTick(dt) {
     const { m, d } = this._nearestMob();
+    // ---- 保命走位（v9 挂机的核心价值）：预警圈/毒沼要踩中先撤，自爆妖贴身先拉开——撤离优先，这帧不恋战 ----
+    for (const h of this.hazards) {
+      const danger = h.t < h.tele ? h.r + 26 : (h.live > 0 ? h.r + 14 : 0);
+      const dh = U.dist(this.px, this.py, h.x, h.y);
+      if (danger && dh < danger) {
+        const dx = this.px - h.x, dy = this.py - h.y, l = dh || 1;
+        const sp = CONFIG.PLAYER.SPEED * Talents.speedMult(Rogue.run) * dt;
+        this._tryMove(dx / l * sp, dy / l * sp);
+        this.moving = true;
+        return;
+      }
+    }
+    for (const t of this.mobs) {
+      if (t.hp > 0 && t.behavior === 'bomb' && U.dist(this.px, this.py, t.x, t.y) < 80) {
+        const dx = this.px - t.x, dy = this.py - t.y, l = Math.hypot(dx, dy) || 1;
+        const sp = CONFIG.PLAYER.SPEED * Talents.speedMult(Rogue.run) * dt;
+        this._tryMove(dx / l * sp, dy / l * sp);
+        this.moving = true;
+        return;
+      }
+    }
     if (!m) { this._seekTgt = null; return; }
     // 追击承诺：锁定一只怪追1.5秒再重选——多怪等距游荡时逐帧重选最近会来回振荡卡死
     if (this._seekTgt && this._seekTgt.hp > 0 && this._seekT > 0) {
@@ -1182,6 +1239,7 @@ class RoomScene {
       else if (m.behavior === 'bomb' && aggro) this._updateBomb(m, dt, d);
       else if (m.behavior === 'summoner' && aggro) this._updateSummoner(m, dt, d);
       else if (m.behavior === 'shielder' && aggro) this._updateShielder(m, dt, d);
+      else if (m.behavior === 'charger' && aggro) this._updateCharger(m, dt, d);
       else if (m.ranged && aggro) {                       // 远程妖：保持距离吐弹
         if (d > m.ranged.keepDist) this._moveToward(m, dt);
         else if (d < m.ranged.keepDist - 24) this._moveToward(m, dt, -1);
@@ -1226,7 +1284,10 @@ class RoomScene {
       m.windup -= dt;
       if (m.windup <= 0) {
         m.windup = null;
-        if (d <= m.range + 14) this._hurtPlayer(m.atk, m);
+        if (d <= m.range + 14) {
+          this._hurtPlayer(m.atk, m);
+          if (m.behavior === 'freezer' && !this.frozen) { this.frozen = 1.2; this.float('被冻住了！', '#6ab4f0', this.px, this.py - 44, 12); }
+        }
       }
     } else {
       m.atkTimer -= dt;
@@ -1235,6 +1296,41 @@ class RoomScene {
   }
 
   // 自爆妖：高速逼近，贴身点火0.7秒后爆炸（预警闪烁，躲开即无伤）
+  _stageInit(layer) {                                 // v9 每关机制：预警天降/专属怪池/开场喊话
+    const stg = CONFIG.ROGUE.STAGES && CONFIG.ROGUE.STAGES[layer];
+    this.stageHazard = (stg && stg.hazard) || null;
+    this._hzT = 2.2;
+    if (stg && stg.note) this.banner = { text: stg.note, t: 2.6 };
+  }
+
+  // 冲撞妖：瞄线0.6s（可读预警）→ 直线猛冲（碰到=1心）→ 硬直0.9s（惩罚窗口）
+  _updateCharger(m, dt, d) {
+    if (m._chPh === 'aim') {
+      m._chT -= dt;
+      if (m._chT <= 0) {
+        const dx = this.px - m.x, dy = this.py - m.y, l = Math.hypot(dx, dy) || 1;
+        m._chDir = { x: dx / l, y: dy / l };
+        m._chPh = 'dash'; m._chT = 0.32; m._chHit = false;
+      }
+      return;
+    }
+    if (m._chPh === 'dash') {
+      m._chT -= dt;
+      const R = CONFIG.ROOM, sp = m.speed * 4.2 * dt;
+      m.x = U.clamp(m.x + m._chDir.x * sp, 14, R.COLS * R.TILE - 14);
+      m.y = U.clamp(m.y + m._chDir.y * sp, this.mapY + 14, this.mapY + this.MH - 8);
+      if (!m._chHit && U.dist(m.x, m.y, this.px, this.py) < 26) { m._chHit = true; this._hurtPlayer(m.atk, m); }
+      if (m._chT <= 0) { m._chPh = 'rest'; m._chT = 0.9; }
+      return;
+    }
+    if (m._chPh === 'rest') {
+      m._chT -= dt;
+      if (m._chT <= 0) m._chPh = null;
+      return;
+    }
+    if (d < 170) { m._chPh = 'aim'; m._chT = 0.6; }   // 视野内：先瞄你一眼（预瞄线就是躲点提示）
+  }
+
   _updateBomb(m, dt, d) {
     if (m.bombFuse != null) {
       m.bombFuse -= dt;
@@ -2212,6 +2308,34 @@ class RoomScene {
       : this.idle ? `挂机保命走位：伤害×${CONFIG.ROGUE.IDLE_DMG_MULT} · 快滑翻滚即接管`
       : '拖动走位 · 快滑翻滚（有无敌帧） · 攻击全自动', W / 2, 636);
     ctx.textAlign = 'left';
+
+    // ---- v9 关卡机制绘制：预警圈/毒沼/冲撞瞄线 ----
+    for (const h of this.hazards) {
+      if (h.t < h.tele) {                               // 预警：圈从大往小收拢（落点可读）
+        const p = h.t / h.tele;
+        ctx.strokeStyle = h.kind === 'meteor' ? '#ff6b81' : '#7de89a';
+        ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
+        ctx.beginPath(); ctx.arc(h.x, h.y, h.r * (1.6 - 0.6 * p), 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = h.kind === 'meteor' ? 'rgba(255,107,129,0.12)' : 'rgba(125,232,154,0.10)';
+        ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2); ctx.fill();
+      } else if (h.kind === 'poison' && h.live > 0) {
+        ctx.fillStyle = 'rgba(125,232,154,0.16)';
+        ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#7de89a'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+    for (const m of this.mobs) {
+      if (m._chPh === 'aim') {                          // 冲撞妖瞄线：它在告诉你它要冲哪
+        const dx = this.px - m.x, dy = this.py - m.y, l = Math.hypot(dx, dy) || 1;
+        ctx.strokeStyle = 'rgba(255,107,129,0.7)'; ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(m.x, m.y);
+        ctx.lineTo(m.x + dx / l * 200, m.y + dy / l * 200); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
 
     // ---- 关间卡（v9）：清场后的三选门牌 ----
     if (this.state === 'clear' && this.cards) {
