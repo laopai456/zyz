@@ -67,14 +67,16 @@ const Main = {
         }
         // 点屏接管移到 onTap/onSwipe/onHold 判定：点门/开包不再误关挂机，长按施技照常接管
       }
+      else if (this.scene === 'menu') MenuUI._press = UI.hit(x, y);   // 按下态反馈：符箓主钮缩 0.97
     });
     // 手势状态兜底清理：pointercancel/离开画布时手势必须作废（真机系统手势/切后台会吞 pointerup）
-    const clearGesture = () => { this._pid = null; this._pd = null; this._pl = null; this._swiped = false; this._held = false; };
+    const clearGesture = () => { this._pid = null; this._pd = null; this._pl = null; this._swiped = false; this._held = false; MenuUI._press = null; };
     this.canvas.addEventListener('pointercancel', clearGesture);
-    this.canvas.addEventListener('pointerleave', e => { if (this._pid === e.pointerId) clearGesture(); });
+    this.canvas.addEventListener('pointerleave', e => { if (this._pid === e.pointerId) clearGesture(); MenuUI._mx = MenuUI._my = null; });
     this.canvas.addEventListener('pointermove', e => {
       const { x, y } = pt(e);
       if (this.scene === 'battle') this.battle.onMove(x, y);
+      else if (this.scene === 'menu') { MenuUI._mx = x; MenuUI._my = y; }   // 悬浮跟踪：符箓主钮发光放大
       else if (this.scene === 'room' && this.room && this._pd && e.pointerId === this._pid) {
         const dd = Math.hypot(x - this._pd.x, y - this._pd.y);
         if (!this._swiped && dd > 70 && performance.now() - this._pd.t < 350) {   // 快滑=翻滚冲刺：350ms 内拉出 70px
@@ -95,7 +97,7 @@ const Main = {
         }
         this._pid = null; this._pd = null; this._pl = null; this._swiped = false; this._held = false;
       }
-      else if (this.scene === 'menu') MenuUI.clickMenu(x, y);
+      else if (this.scene === 'menu') { MenuUI._press = null; MenuUI.clickMenu(x, y); }
       else if (this.scene === 'class') MenuUI.clickClass(x, y);
       else if (this.scene === 'diff') MenuUI.clickDiff(x, y);
       else if (this.scene === 'ad') MenuUI.clickAd(x, y);
@@ -137,7 +139,7 @@ const Main = {
       const df = new URLSearchParams(location.search).get('diff');
       this._dbgDiff = df && CONFIG.DIFFS[df] ? df : undefined;   // 调试难度档（缺省凡间）
       this._skipDraft = true;                  // 调试直跳：不进命格抽卡（99 层挂机验收用）
-      this.launchRun('swordsman', this._dbgDiff);
+      this.launchRun('taoist', this._dbgDiff);
       this.startNextLayer(n);
       if (this.room) this.room.idle = true;
     }
@@ -170,6 +172,16 @@ const Main = {
       Equip.putOn(r, eq);
     }
     if (mode === 'loan') Rogue.gainMerit(r, CONFIG.ROGUE.LOAN.merit);   // 网贷：开局到手，拿血还息
+    if (Save.data._carry || localStorage.getItem('zyz_carry')) {   // 上局收手挑的宝：本局开局自动上身（只保留一次，用完即清）
+      let carry = Save.data._carry;
+      if (!carry) { try { carry = JSON.parse(localStorage.getItem('zyz_carry') || 'null'); } catch (e) { carry = null; } }
+      if (carry && carry.slot) {
+        Equip.putOn(r, carry);
+        Save.data._carry = null;
+        localStorage.removeItem('zyz_carry');
+        r._carried = true;
+      }
+    }
     if (this._skipDraft) {                    // 调试挂机验收路径跳过命格抽卡
       this._skipDraft = false;
       this.startRoom('combat');

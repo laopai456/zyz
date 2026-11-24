@@ -11,10 +11,12 @@ const Rogue = {
       diff: diff || 'fanjian',                   // 难度档（凡间30/修罗60/地狱100，菜单选难度入口传入）
       mode,                                      // 模式（v8：普通/氪佬/网贷/杠杆）
       mobMult: CONFIG.ROGUE.MODES[mode].mobMult || 1,   // 妖物强度倍率（看广告0.8/氪佬0.5/网贷2/杠杆10）
-      hp: heroMaxHp(1), maxHpBonus: 0,
+      hp: CONFIG.ROGUE.MODES[mode].empty ? 0 : CONFIG.ROGUE.MODES[mode].hearts, maxHpBonus: 0,   // 心数按难度分化；读狗=杠杆透支（0心起手，亮20颗空心）
       merit: 0, shenli: 0,
       origin: null,                              // 开局命格（天定抽取，不可选）
+      origin2: null,                             // 连锁命格（天命垂青类）
       originRerolled: false,                     // 命格重玩：过20层一次机会
+      wave: 1,                                   // 单图30波：当前波数（关=ceil(波/3)，第30波=终关妖王）
       talents: {},
       gongfa: [], items: [], seenEvents: [],     // 功法 / 道具(3格) / 已见事件
       equip: {},                                 // 装备五槽 {weapon,armor,accessory,mask,treasure}
@@ -39,6 +41,11 @@ const Rogue = {
     const c = CONFIG.layerCfg(layer);
     return { combat: c.combatRooms, elite: c.eliteRooms, event: c.eventRooms, chest: c.chestRooms, boss: c.bossRooms };
   },
+
+  // ---- 单图30波 ----
+  waveStage(wave) { return Math.min(10, Math.ceil(wave / 3)); },   // 关=3波（1-3自爆/4-6陨石/…/28-30终关）
+  isFinalWave(wave) { return wave >= 30; },
+  waveQuota(stage) { return 2 + Math.ceil(stage * 0.5); },         // 每波讨伐配额：关1=3 … 关10=7
 
   _enterLayer(layer) {
     const r = this.run;
@@ -214,6 +221,7 @@ const Rogue = {
     this.gainXp(r.layer <= 2 ? Math.round(CONFIG.ROGUE.XP_PER_KILL / 2) : CONFIG.ROGUE.XP_PER_KILL);   // 序章升级减半：首房1-2次心法，不搞弹窗游行
     const gm = (1 + (Equip.stats(r).gainPct || 0) / 100) * Origins.gainMult(r)
       * (1 + 0.2 * Talents.count(r, 15))                          // 贪狼：击杀功德+20%/层
+      * (this.count(r, 51) ? [1.05, 1.12, 1.22, 1.35, 1.5][this.gstage(r, 51)] : 1)   // 聚财（成长）
       * (1 - (Equip.stats(r).yaoGain || 0) / 100);                // 妖铸反噬：功德-%
     r.merit += Math.round((reward.merit ?? CONFIG.ROGUE.MERIT_PER_KILL) * gm);
     let sl = (reward.shenli ?? CONFIG.ROGUE.SHENLI_PER_KILL);

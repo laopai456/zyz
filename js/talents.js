@@ -33,27 +33,46 @@ const Talents = {
       v: s => `每层+${Math.round(2 * s)}灵力` },
     { id: 15, name: '贪狼',     desc: '击杀功德 +20%/层',              tier: 1, max: 2, unlock: 0 },
     { id: 18, name: '灵掠',     desc: '击杀30%/层概率+1灵力',          tier: 1, max: 2, unlock: 0 },
+    // ---- 成长天赋（★ 随波蜕变：4/10/18/26 波四道坎，越往后越慢——和成长命格同管线） ----
+    { id: 48, name: '狂刀', desc: '攻击随波蜕变', tier: 1, max: 1, growth: true,
+      gnames: ['狂刀', '狂刀·二重', '狂刀·三重', '狂刀·极意', '禁忌·狂刀'],
+      gvals: ['攻 +3%', '攻 +7%', '攻 +13%', '攻 +20%', '攻 +30%'],
+      gthresholds: [4, 10, 18, 26] },
+    { id: 49, name: '铁壁', desc: '减伤随波蜕变', tier: 1, max: 1, growth: true,
+      gnames: ['铁壁', '铁壁·二重', '铁壁·三重', '铁壁·极意', '禁忌·铁壁'],
+      gvals: ['受伤 -3%', '受伤 -7%', '受伤 -12%', '受伤 -18%', '受伤 -26%'],
+      gthresholds: [4, 10, 18, 26] },
+    { id: 50, name: '剑冢', desc: '冷却随波蜕变', tier: 1, max: 1, growth: true,
+      gnames: ['剑冢', '剑冢·二重', '剑冢·三重', '剑冢·极意', '禁忌·剑冢'],
+      gvals: ['冷却 -3%', '冷却 -8%', '冷却 -14%', '冷却 -21%', '冷却 -30%'],
+      gthresholds: [4, 10, 18, 26] },
+    { id: 51, name: '聚财', desc: '击杀功德随波蜕变', tier: 1, max: 1, growth: true,
+      gnames: ['聚财', '聚财·二重', '聚财·三重', '聚财·极意', '禁忌·聚财'],
+      gvals: ['击杀功德 +5%', '击杀功德 +12%', '击杀功德 +22%', '击杀功德 +35%', '击杀功德 +50%'],
+      gthresholds: [4, 10, 18, 26] },
+    { id: 52, name: '影足', desc: '移速随波蜕变', tier: 1, max: 1, growth: true,
+      gnames: ['影足', '影足·二重', '影足·三重', '影足·极意', '禁忌·影足'],
+      gvals: ['移速 +3%', '移速 +8%', '移速 +14%', '移速 +20%', '移速 +28%'],
+      gthresholds: [4, 10, 18, 26] },
+    { id: 53, name: '心火', desc: '心上限随波生长', tier: 1, max: 1, growth: true,
+      gnames: ['心火', '心火·二重', '心火·三重', '心火·极意', '禁忌·心火'],
+      gvals: ['蓄势（心 +0）', '心上限 +1', '心上限 +2', '心上限 +3', '心上限 +4'],
+      gthresholds: [4, 10, 18, 26] },
     // ---- 蓝阶（tier2）：平缓成长 ----
-    { id: 6,  name: '磨刀',     desc: '精英房消消刀数减少',              tier: 2, max: 2, unlock: 0, eliteOnly: true,
-      v: s => `刀数−${Math.round(3 * s)}` },
     { id: 11, name: '铁骨',     desc: '受到伤害减少',                    tier: 2, max: 2, unlock: 0,
       v: s => `受伤−${Math.round(10 * s)}%` },
-    { id: 13, name: '稳手',     desc: '同心祈祷更易Perfect',             tier: 2, max: 1, unlock: 0, eliteOnly: true,
-      v: s => `误差+${Math.round(3 * s)}px` },
+    { id: 13, name: '稳手',     desc: '波间奖励 +30%',                   tier: 2, max: 2, unlock: 0 },
     { id: 16, name: '药匣',     desc: '回春丹回复 +30%',                 tier: 2, max: 1, unlock: 0 },
     { id: 17, name: '妖骨',     desc: '气血<30% 时受伤 -25%',            tier: 2, max: 1, unlock: 0 },
     // ---- 紫阶（tier3）：全程恒定 ----
-    { id: 7,  name: '连斩',     desc: '消消连锁加成 +1刀 → +2刀',        tier: 3, max: 1, unlock: 0, eliteOnly: true },
+    { id: 7,  name: '连斩',     desc: '击杀功德 +1',                     tier: 3, max: 1, unlock: 0 },
     { id: 9,  name: '血怒',     desc: 'HP<50% 时伤害 +15%',              tier: 3, max: 1, unlock: 0 },
     { id: 20, name: '荆棘',     desc: '受击反伤 2点/层',                 tier: 3, max: 2, unlock: 60 },
     // ---- 金阶（tier4）：前期强，缓降 ----
-    { id: 12, name: '余烬',     desc: '灼烧持续更久',                    tier: 4, max: 1, unlock: 60,
-      v: s => `灼烧+${Math.floor(s)}回合` },
+    { id: 12, name: '余烬',     desc: '事件收益 +20%',                   tier: 4, max: 1, unlock: 60 },
     { id: 21, name: '杀阵',     desc: '击杀后1.5秒移速+15%',             tier: 4, max: 1, unlock: 60 },
     { id: 22, name: '拾荒',     desc: '宝箱功德 +50%/层',                tier: 4, max: 2, unlock: 80 },
     // ---- 红阶（tier5）：基础值最高，收益递减，100层最难赢 ----
-    { id: 8,  name: '大招大师', desc: '精英房大招次数增加',              tier: 5, max: 2, unlock: 0, eliteOnly: true,
-      v: s => `大招+${Math.floor(s)}次` },
     { id: 23, name: '破军',     desc: 'ATK大幅提升·前猛后缓',            tier: 5, max: 2, unlock: 0,
       v: s => `ATK+${(25 * s).toFixed(1)}%` },
     // ---- 职业本命线（cls 限定：仅该职业三选一入池；一色一条，深度曲线与共用池同构） ----
@@ -64,8 +83,6 @@ const Talents = {
       v: s => `攻速+${Math.round(25 * s)}%` },
     { id: 26, name: '破绽', desc: '连打同怪伤害递增',       tier: 2, max: 2, unlock: 0, cls: 'swordsman',
       v: s => `连打+${Math.round(20 * s)}%` },
-    { id: 27, name: '燕返', desc: '滑砍冷却 -20%',          tier: 3, max: 1, unlock: 60, cls: 'swordsman' },
-    { id: 28, name: '剑气', desc: '滑砍放剑气波·远距50%伤', tier: 4, max: 1, unlock: 60, cls: 'swordsman' },
     { id: 29, name: '枭首', desc: '可斩精英·斩杀回5%气血',  tier: 5, max: 2, unlock: 0, cls: 'swordsman' },
     // 道士·玄冰线：符击减速控场 + 灼烧火伤（冰火双符）
     { id: 30, name: '凝霜', desc: '符击减速妖物1.5秒',      tier: 0, max: 2, unlock: 0, cls: 'taoist',
@@ -88,6 +105,16 @@ const Talents = {
     { id: 39, name: '伏魔', desc: '念咒伤害 +20%',             tier: 3, max: 1, unlock: 60, cls: 'monk' },
     { id: 40, name: '舍利', desc: '濒血念咒伤害×1.5',           tier: 4, max: 1, unlock: 80, cls: 'monk' },
     { id: 41, name: '明王', desc: '盾满溢出化为回血',           tier: 5, max: 2, unlock: 0, cls: 'monk' },
+    // ---- 垃圾卡（赌感稀释：明弱/画饼/双刃。平民池 1/3 概率刷出——垃圾越多，金卡越香，读狗三红越诱人） ----
+    { id: 60, name: '小功德', desc: '功德 +8', tier: 0, max: 99, junk: 'weak' },
+    { id: 61, name: '微磨', desc: '攻击 +1%', tier: 0, max: 99, junk: 'weak' },
+    { id: 62, name: '小憩', desc: '灵力 +3', tier: 0, max: 99, junk: 'weak' },
+    { id: 63, name: '天命所归', desc: '天道亲女儿，妖物绕行', tier: 4, max: 99, junk: 'pie' },   // 画饼：金阶卡面，无事发生
+    { id: 64, name: '功德圆满', desc: '功德如山 · +88', tier: 4, max: 99, junk: 'pie' },         // 画饼：实发+8
+    { id: 65, name: '富甲一方', desc: '财源滚滚来', tier: 4, max: 99, junk: 'pie' },             // 画饼：实发+3
+    { id: 66, name: '赌上全部', desc: '攻 +40%，心只剩 1', tier: 3, max: 99, junk: 'edge' },
+    { id: 67, name: '破釜沉舟', desc: '受伤 +25%，攻 +25%', tier: 3, max: 99, junk: 'edge' },
+    { id: 68, name: '借东风', desc: '移速 +30%，冷却 +30%', tier: 3, max: 99, junk: 'edge' },
     // ---- 转职系天赋（branch 限定：一转后入池，系内三流派共用） ----
     { id: 42, name: '敕令', desc: '技能伤害 +20%',             tier: 3, max: 1, unlock: 0, branch: 'fu' },
     { id: 43, name: '符胆', desc: '技能范围+25%·剑客攻距+12',  tier: 4, max: 1, unlock: 0, branch: 'fu' },
@@ -100,6 +127,21 @@ const Talents = {
   FILLER: { id: 0, name: '香火缘', desc: '功德 +30', max: 99 },
 
   byId(id) { return this.DATA.find(t => t.id === id); },
+
+  // 成长天赋：当前阶段（0=绿…4=红），由已过波数对阈值数出来（和成长命格同一套坎：4/10/18/26）
+  gstage(r, id) {
+    const t = this.byId(id);
+    if (!t || !t.growth) return 0;
+    let s = 0;
+    for (const th of t.gthresholds) if (r && r.wave >= th) s++;
+    return s;
+  },
+  // 抽卡/展示视图：成长天赋返回当前阶段的 name/tier/desc
+  tview(t, r) {
+    if (!t.growth) return t;
+    const s = this.gstage(r, t.id);
+    return { ...t, tier: 1 + s, name: t.gnames[s], desc: t.gvals[s] };
+  },
 
   // ---- 卡面真数值：本层/终关实际收益（无 v 的天赋为定值，desc 即实值不骗人） ----
   cardText(t, run) {
@@ -137,20 +179,27 @@ const Talents = {
   },
 
   // 三选一：按品阶加权抽（同次不重复；未达上限的已解锁天赋入池，职业本命/系天赋按限定过滤；不足用香火缘填充）
+  // 垃圾稀释：第 2/3 张有 1/3 概率刷垃圾卡（明弱/画饼/双刃）——垃圾越多金卡越香，读狗三红越诱人
   draw3(run) {
     const pool = this.DATA.filter(t =>
-      Save.data.unlockedTalents.includes(t.id) && this.count(run, t.id) < t.max &&
+      (t.junk || Save.data.unlockedTalents.includes(t.id)) && this.count(run, t.id) < t.max &&
       (!t.cls || t.cls === run.cls) && (!t.branch || t.branch === run.branch1) &&
       (!t.eliteOnly || run.layer >= CONFIG.diffOf(run).curve.eliteAt));   // 盘面/精英房专属天赋按档 eliteAt 前不进池（一场就废的陷阱 pick）
     const picks = [];
-    const bag = pool.slice();
-    while (picks.length < 3 && bag.length) {
+    let guard = 0;
+    while (picks.length < 3 && pool.length && guard++ < 12) {
+      if (picks.length > 0 && Math.random() < 0.33) {   // 垃圾稀释（首张保底位不出垃圾）
+        const junk = pool.filter(t => t.junk);
+        if (junk.length) { picks.push(U.pick(junk)); continue; }
+      }
+      const bag = pool.filter(t => !t.junk && !picks.includes(t));
+      if (!bag.length) break;
       const ws = bag.map(t => CONFIG.ROGUE.TALENT_TIER_W[t.tier]);
       let x = Math.random() * ws.reduce((a, b) => a + b, 0), idx = 0;
       for (let i = 0; i < bag.length; i++) { x -= ws[i]; if (x <= 0) { idx = i; break; } }
       picks.push(bag.splice(idx, 1)[0]);
     }
-    // 开局保底：本局第一手必含一条本职业本命线（构筑身份从第一手开始，不是第5层）
+    // 开局保底本命线：本局第一手必含一条本职业本命线（构筑身份从第一手开始，不是第5层）
     if (!Object.keys(run.talents).length && !picks.some(p => p.cls === run.cls)) {
       const cp = this.DATA.filter(t => t.cls === run.cls &&
         Save.data.unlockedTalents.includes(t.id) && this.count(run, t.id) < t.max);
@@ -167,7 +216,14 @@ const Talents = {
   },
 
   // ---- 属性/战斗修饰统一出口（room/battle 均从这里取；装备词缀与开局命格在此并入） ----
-  atkMult(run)      { return (1 + 0.10 * this.stack(run, 1)) * (Events.has(run, 'chiyang') ? 1.12 : 1) * (1 + (Equip.stats(run).atkPct || 0) / 100) * Origins.atkMult(run); },
+  atkMult(run)      {
+    let m = (1 + 0.10 * this.stack(run, 1)) * (Events.has(run, 'chiyang') ? 1.12 : 1) * (1 + (Equip.stats(run).atkPct || 0) / 100) * Origins.atkMult(run);
+    if (this.count(run, 61)) m *= 1.01;                         // 微磨（垃圾）
+    if (this.count(run, 66)) m *= 1.4;                          // 赌上全部（双刃）
+    if (this.count(run, 67)) m *= 1.25;                         // 破釜沉舟（双刃）
+    if (this.count(run, 48)) m *= [1.03, 1.07, 1.13, 1.2, 1.3][this.gstage(run, 48)];   // 狂刀（成长）
+    return m;
+  },
   atkIntMult(run)   {
     const cut = Math.min(0.7, 0.06 * this.stack(run, 2));
     return (1 - cut) * (1 + (Equip.stats(run).atkIntPct || 0) / 100);
@@ -178,25 +234,35 @@ const Talents = {
     if (this.count(run, 21) > 0 && run._slaughterT && performance.now() - run._slaughterT < 1500) m *= 1.15;   // 杀阵
     if (this.count(run, 25) > 0 && run._zhuFengT && performance.now() - run._zhuFengT < 1500) m *= 1 + 0.25 * this.stack(run, 25);   // 逐风：击杀后1.5秒
     m *= 1 - (Equip.stats(run).yaoSpeed || 0) / 100;             // 妖铸反噬：移速-%
+    if (this.count(run, 52)) m *= [1.03, 1.08, 1.14, 1.2, 1.28][this.gstage(run, 52)];   // 影足（成长）
+    if (this.count(run, 68)) m *= 1.3;                          // 借东风（双刃）
     return m;
   },
   vampHeal(run)     { return Math.round(4 * this.stack(run, 5)) + (Equip.stats(run).vamp || 0) + Origins.vamp(run); },
-  eliteSlashCut(run){ return 3 * this.stack(run, 6); },
+  eliteSlashCut(run){ return 0; },                                // 磨刀已退役（消消下架），槽位保留防旧引用
   cascadeBonus(run) { return 1 + this.count(run, 7); },
-  ultAddUses(run)   { return Math.floor(this.stack(run, 8)); },
+  ultAddUses(run)   { return 0; },                                // 大招大师已退役（精英房下架）
   bloodRage(run)    { return this.count(run, 9) > 0; },
   splashMult(run)   { const c = this.count(run, 10); return c > 0 ? (0.15 + 0.15 * (c - 1)) * this.depth(this.byId(10), run.layer, this.horizon(run)) : 0; },
   damageCut(run)    {
     let cut = (1 - 0.10 * this.stack(run, 11)) * (1 - (Equip.stats(run).cutPct || 0) / 100) * Origins.cutMult(run);
     cut *= 1 + (Equip.stats(run).yaoRecv || 0) / 100;            // 妖铸反噬：受伤+%
     if (this.count(run, 17) > 0 && run.hp < this.maxHp(run) * 0.3) cut *= 0.75;   // 妖骨：濒危减伤
+    if (this.count(run, 49)) cut *= [0.97, 0.93, 0.88, 0.82, 0.74][this.gstage(run, 49)];   // 铁壁（成长）
+    if (this.count(run, 67)) cut *= 1.25;                       // 破釜沉舟（双刃反噬）
     return Math.max(0.3, cut);
   },
   burnTurns(run)    { return CONFIG.BATTLE.BURN_TURNS + Math.floor(this.stack(run, 12)); },
   priestErrBonus(run){ return 3 * this.stack(run, 13); },
   layerShenli(run)  { return Math.max(0, Math.round(2 * this.stack(run, 14))) + Origins.layerShenli(run); },
-  cdMult(run)       { return (Events.has(run, 'jianxin') ? 0.7 : 1) * (1 - (Equip.stats(run).cdPct || 0) / 100) * Origins.cdMult(run) * (1 + (Equip.stats(run).yaoCd || 0) / 100); },   // 剑心通明/剑冢悟剑；妖铸反噬冷却+%
+  cdMult(run)       {
+    let m = (Events.has(run, 'jianxin') ? 0.7 : 1) * (1 - (Equip.stats(run).cdPct || 0) / 100) * Origins.cdMult(run) * (1 + (Equip.stats(run).yaoCd || 0) / 100);   // 剑心通明/剑冢悟剑；妖铸反噬冷却+%
+    if (this.count(run, 50)) m *= [0.97, 0.92, 0.86, 0.79, 0.7][this.gstage(run, 50)];   // 剑冢（成长）
+    if (this.count(run, 68)) m *= 1.3;                          // 借东风（双刃反噬）
+    return m;
+  },
   thorn(run)        { return 2 * this.count(run, 20); },
+  evMult(r)         { return 1 + 0.2 * this.count(r, 12); },      // 余烬（借壳）：事件收益 +20%/层
 
   // ---- 职业本命线钩子（cls 限定天赋的战斗出口；room 各手势/技能处取用） ----
   exeLine(run)      { return this.count(run, 24) > 0 ? 0.10 + 0.06 * this.stack(run, 24) : 0; },   // 断金：斩杀线
@@ -212,10 +278,15 @@ const Talents = {
       const gain = this.maxHp(run) - mhBefore;
       if (gain > 0) run.hp = Math.min(this.maxHp(run), run.hp + gain);
     }
+    if (id === 60) run.merit += 8;                    // 小功德（垃圾·明弱）
+    if (id === 62) run.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, run.shenli + 3);   // 小憩（垃圾·明弱）
+    if (id === 64) run.merit += 8;                    // 功德圆满（画饼：卡面写88，实发8）
+    if (id === 65) run.merit += 3;                    // 富甲一方（画饼：实发3）
+    if (id === 66) run.hp = 1;                        // 赌上全部（双刃）：梭哈到只剩1心
   },
   maxHp(run) {
     const eq = Equip.stats(run);
-    return Math.round((heroMaxHp(run.lv) + run.maxHpBonus + this.stack(run, 3) + (Events.has(run, 'jingang') ? 2 : 0) + (eq.hpFlat || 0) + Origins.hpFlat(run)) * (1 - (eq.yaoMaxHpCut || 0) / 100));   // v9：单位=心；强体+1心/层，金刚+2心
+    return Math.round((CONFIG.ROGUE.MODES[run.mode].hearts + run.maxHpBonus + this.stack(run, 3) + (Events.has(run, 'jingang') ? 2 : 0) + (eq.hpFlat || 0) + Origins.hpFlat(run) + (this.count(run, 53) ? this.gstage(run, 53) : 0)) * (1 - (eq.yaoMaxHpCut || 0) / 100));   // v9.5：基础心=难度分化；强体+1心/层，金刚+2心，心火（成长）随波+心
   },
   atk(run) {
     let a = heroAtk(run.cls, run.lv) * this.atkMult(run);

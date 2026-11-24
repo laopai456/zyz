@@ -41,7 +41,7 @@ const Events = {
   // 随机悟一门未学功法；全学完则折功德
   randGongfa(r) {
     const missing = Object.keys(this.GONGFA).filter(id => !this.has(r, id));
-    if (!missing.length) { r.merit += 15; return '你已尽悟诸法，化为功德 +15。'; }
+    if (!missing.length) { r.merit += Math.round(15 * Talents.evMult(r)); return '你已尽悟诸法，化为功德 +15。'; }
     const id = U.pick(missing);
     this.learn(r, id);
     return `你悟得【${this.GONGFA[id].name}】—— ${this.GONGFA[id].desc}。`;
@@ -50,7 +50,7 @@ const Events = {
   // 随机硬修一门双刃奇功（残卷：强上限+明确代价）
   randShuang(r) {
     const pool = Object.keys(this.GONGFA).filter(id => this.GONGFA[id].shuang && !this.has(r, id));
-    if (!pool.length) { r.merit += 15; return '残卷功法已尽修，化为功德 +15。'; }
+    if (!pool.length) { r.merit += Math.round(15 * Talents.evMult(r)); return '残卷功法已尽修，化为功德 +15。'; }
     const id = U.pick(pool);
     this.learn(r, id);
     return `你硬修下【${this.GONGFA[id].name}】—— ${this.GONGFA[id].desc}。（对咯，就这么修）`;
@@ -72,7 +72,7 @@ const Events = {
   randItem(r, text) {                       // 得随机道具；满则折功德
     const id = U.pick(Object.keys(this.ITEMS));
     if (this.add(r, id)) return `${text}得【${this.ITEMS[id].name}】。`;
-    r.merit += 10;
+    r.merit += Math.round(10 * Talents.evMult(r));
     return `${text}行囊已满，折作功德 +10。`;
   },
   use(r, id) {
@@ -84,7 +84,7 @@ const Events = {
       r.hp = Math.min(mh, r.hp + heal);
       text = `回春化雾，气血 +${heal}。`;
     } else if (id === 'yaodan') {
-      r.merit += 25;
+      r.merit += Math.round(25 * Talents.evMult(r));
       text = '药力化开，功德 +25。';
     } else if (id === 'linglu') {
       r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 5);
@@ -107,7 +107,7 @@ const Events = {
         } },
         { label: '汲水携行', fx: r => {
           if (Events.add(r, 'huichun')) return '你灌满水壶，凝成一枚【回春丹】。';
-          r.merit += 30;
+          r.merit += Math.round(30 * Talents.evMult(r));
           return '水壶已满，你收了潭边灵砂，功德 +30。';
         } },
       ],
@@ -117,7 +117,7 @@ const Events = {
       text: '半截石碑立在荒草间，碑文古朴，隐有剑意流转。',
       choices: [
         { label: '参悟碑文', fx: r => Events.randGongfa(r) },
-        { label: '拓印卖钱', fx: r => { r.merit += 12; return '拓片卖给了收购的先生，功德 +12。'; } },
+        { label: '拓印卖钱', fx: r => { r.merit += Math.round(12 * Talents.evMult(r)); return '拓片卖给了收购的先生，功德 +12。'; } },
       ],
     },
     {
@@ -155,14 +155,14 @@ const Events = {
       text: '累累坟茔间纸钱飘舞，似有低声呜咽。',
       choices: [
         { label: '焚香祭拜', fx: r => {
-          r.merit += 8;
+          r.merit += Math.round(8 * Talents.evMult(r));
           const mh = Talents.maxHp(r), h = Math.round(mh * 0.15);
           r.hp = Math.min(mh, r.hp + h);
           return `亡者安息，功德 +8，气血 +${h}。`;
         } },
         { label: '搜寻遗物', fx: r => {
           if (Math.random() < 0.6) return Events.randItem(r, '你从旧棺中翻出一物，');
-          r.merit += 4;
+          r.merit += Math.round(4 * Talents.evMult(r));
           return '只有几枚铜钱，功德 +4。';
         } },
       ],
@@ -172,7 +172,7 @@ const Events = {
       text: '半截断剑插在崖边石缝里，剑身刻着"不平"二字。',
       choices: [
         { label: '参悟剑意', fx: r => Events.randGongfa(r) },
-        { label: '熔了卖钱', fx: r => { r.merit += 15; return '好钢！铁匠出的价不低，功德 +15。'; } },
+        { label: '熔了卖钱', fx: r => { r.merit += Math.round(15 * Talents.evMult(r)); return '好钢！铁匠出的价不低，功德 +15。'; } },
       ],
     },
     {
@@ -181,7 +181,7 @@ const Events = {
       choices: [
         { label: '撞钟三响', fx: r => {
           r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 3);
-          r.merit += 4;
+          r.merit += Math.round(4 * Talents.evMult(r));
           return '钟声涤荡心神，灵力 +3，功德 +4。';
         } },
         { label: '钟下默祷', fx: r => {
@@ -196,7 +196,7 @@ const Events = {
       text: '一个孩子蹲在岔路口抽泣，说是与家人走散了。',
       choices: [
         { label: '送他回家', fx: r => {
-          r.merit += 8;
+          r.merit += Math.round(8 * Talents.evMult(r));
           Events.add(r, 'huichun');
           return `孩子家人千恩万谢，功德 +8，还赠了枚【回春丹】。`;
         } },
@@ -229,7 +229,7 @@ const Events = {
       choices: [
         { label: '摸进去', fx: r => {
           r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 4);
-          r.merit += 10;
+          r.merit += Math.round(10 * Talents.evMult(r));
           const mh = Talents.maxHp(r), hurt = Math.round(mh * 0.1);
           r.hp = Math.max(1, r.hp - hurt);
           return `洞底有妖兽巢穴遗落的宝物：灵力 +4，功德 +10（气血 -${hurt}）。`;
@@ -260,7 +260,7 @@ const Events = {
           return '香烟笔直上升，灵力 +5。';
         } },
         { label: '拿走供品', fx: r => {
-          r.merit += 12;
+          r.merit += Math.round(12 * Talents.evMult(r));
           const mh = Talents.maxHp(r), hurt = Math.round(mh * 0.15);
           r.hp = Math.max(1, r.hp - hurt);
           return `供品值些钱，功德 +12——夜里却辗转难眠（气血 -${hurt}）。`;
@@ -298,7 +298,7 @@ const Events = {
           return `天旋地转——落地时已是第 ${r.pendingJump} 层。`;
         } },
         { label: '死死抓住地面', fx: r => {
-          r.merit += 4;
+          r.merit += Math.round(4 * Talents.evMult(r));
           return '漩涡散去，你惊出一身冷汗，功德 +4。';
         } },
       ],
@@ -334,7 +334,7 @@ const Events = {
           return `玉简引路，瞬息千里——直上 ${up} 层！`;
         } },
         { label: '收起玉简慢慢参详', fx: r => {
-          r.merit += 8;
+          r.merit += Math.round(8 * Talents.evMult(r));
           return '符纹入脑，隐隐有成，功德 +8。';
         } },
       ],
@@ -344,7 +344,7 @@ const Events = {
       text: '崖壁裂缝里塞着半卷功法，字迹狂乱，页边批满朱砂小字："爽则爽矣，伤身伤神。"读罢只觉字字在理——听君一席话，多打十年工。',
       choices: [
         { label: '照着硬修（奇功带代价）', fx: r => Events.randShuang(r) },
-        { label: '烧了取暖', fx: r => { r.merit += 8; return '火光一闪，纸灰打着旋落下。功德 +8。'; } },
+        { label: '烧了取暖', fx: r => { r.merit += Math.round(8 * Talents.evMult(r)); return '火光一闪，纸灰打着旋落下。功德 +8。'; } },
       ],
     },
     {
@@ -371,13 +371,13 @@ const Events = {
       choices: [
         { label: '我押一包辣条 · 8功德（五五开）', fx: r => {
           if (r.merit < 8) return '押金都不够，荷官斜眼看你。';
-          if (Math.random() < 0.5) { r.merit += 14; return '骰子停住——开的是你的点数！功德 +14。'; }
+          if (Math.random() < 0.5) { r.merit += Math.round(14 * Talents.evMult(r)); return '骰子停住——开的是你的点数！功德 +14。'; }
           r.merit -= 8;
           return '骰子停住——荷官笑出了声。功德 -8。';
         } },
         { label: '押20功德 · 三成胜', fx: r => {
           if (r.merit < 20) return '荷官掂了掂你的钱袋：「不够格。」';
-          if (Math.random() < 0.3) { r.merit += 50; return '豹！满桌妖物都静了。功德 +50。'; }
+          if (Math.random() < 0.3) { r.merit += Math.round(50 * Talents.evMult(r)); return '豹！满桌妖物都静了。功德 +50。'; }
           r.merit -= 20;
           return '荷官收钱的手比你的眼睛还快。功德 -20。';
         } },
@@ -423,14 +423,14 @@ const Events = {
       text: '山道转角立着个纸人，双手捧着封信，信封上端端正正写着你的名字。',
       choices: [
         { label: '收下信', fx: r => { r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 4); return '信里只有一片干荷叶，清香入腹，灵力 +4。'; } },
-        { label: '烧掉它', fx: r => { r.merit += 15; return '纸人化作青烟，烟里掉出一小锭银子，功德 +15。'; } },
+        { label: '烧掉它', fx: r => { r.merit += Math.round(15 * Talents.evMult(r)); return '纸人化作青烟，烟里掉出一小锭银子，功德 +15。'; } },
       ],
     },
     {
       id: 'guai_jing', guai: true, title: '镜面多了一人',
       text: '荒宅玄关的铜镜蒙着灰。镜里的你身后，还站着另一个你，笑容和你一模一样。',
       choices: [
-        { label: '回头对视', fx: r => { r.merit += 18; return '你与镜中人对视良久，它先败下阵去。这份镇定折成功德 +18。'; } },
+        { label: '回头对视', fx: r => { r.merit += Math.round(18 * Talents.evMult(r)); return '你与镜中人对视良久，它先败下阵去。这份镇定折成功德 +18。'; } },
         { label: '带走铜镜', fx: r => '铜镜入行囊的一瞬轻得反常。' + Events.randItem(r, '镜底夹层里藏着一件好东西——') },
       ],
     },
@@ -462,7 +462,7 @@ const Events = {
       id: 'guai_yuan', guai: true, title: '怨戏台',
       text: '荒村戏台的锣鼓自己响了起来，台上戏子水袖翻飞，唱的竟是你今日进山的遭遇。',
       choices: [
-        { label: '打赏叫好', fx: r => { r.merit += 15; return '你掷出一串铜钱。戏子朝你端端正正一拜，锣鼓声歇，功德 +15。'; } },
+        { label: '打赏叫好', fx: r => { r.merit += Math.round(15 * Talents.evMult(r)); return '你掷出一串铜钱。戏子朝你端端正正一拜，锣鼓声歇，功德 +15。'; } },
         { label: '听完这折戏', fx: r => { Events.add(r, 'huichun'); r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 3); return '戏到动人处你落下泪来。散场时手里多了枚【回春丹】，灵力 +3。'; } },
       ],
     },
@@ -493,6 +493,12 @@ const Events = {
     if (!ev.cat) ev.cat = this.CAT[ev.id] || 'luck'; // 门牌线索分类（赌狗直话）
     r.seenEvents.push(ev.id);
     return ev;
+  },
+
+  randomGuai(r) {                                     // 怪谈独抽：30波波间掉落用（见过的跳过，池尽回普通池）
+    r.seenEvents = r.seenEvents || [];
+    const unseen = this.GUAIPool.filter(e => !r.seenEvents.includes(e.id));
+    return unseen.length ? U.pick(unseen) : this.random(r);
   },
 
   choose(r, ev, idx) {

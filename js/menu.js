@@ -3,44 +3,128 @@
 // 视觉：夜山月色共享背景 + 金匾式面板 + Q版矢量立绘
 // ============================================================
 const MenuUI = {
-  // ---- 共享背景：夜空 / 星 / 月 / 远山 / 雾 / 地面 / 萤火虫 ----
+  // ---- 启动页设计令牌（Figma 规格 1080×1920 ÷3 = 逻辑 360×640；色板/字体一处改全局生效） ----
+  PAL: {
+    night: '#141A33', gold: '#FFD056', goldStroke: '#B88A28', cinnabar: '#9F2822',
+    ivory: '#E8E2D2', tip: '#9298AF', moon: '#FFF3C2',
+    mtFar: '#202B4D', mtMid: '#2A385F', mtNear: '#1A2342',
+    SERIF: '"Noto Serif SC","Source Han Serif SC","STZhongsong","KaiTi","SimSun",serif',
+  },
+
+  // 符箓异形路径：上缘两角内收（符纸裁边），下缘圆角
+  _fuPath(ctx, x, y, w, h) {
+    const cut = 4, r = 8;
+    ctx.beginPath();
+    ctx.moveTo(x + cut, y);
+    ctx.lineTo(x + w - cut, y);
+    ctx.lineTo(x + w, y + cut + 2);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + cut + 2);
+    ctx.closePath();
+  },
+
+  // 弹性缓出（角色落位用）
+  _elastic(p) {
+    if (p <= 0) return 0;
+    if (p >= 1) return 1;
+    return Math.pow(2, -10 * p) * Math.sin((p * 10 - 0.75) * (2 * Math.PI / 3)) + 1;
+  },
+
+  // K线行情山：一整排真·蜡烛图剪影——实体高度就是涨跌幅度，收盘价连线即山脊
+  // 大阳拉升 / 阴线回落 / 横盘十字 / 12% 概率断崖腰斩；几何惰性生成一次，整局不闪
+  _kSky(ctx, baseY, hMin, hMax, col, cw, gap) {
+    if (!this._klines) {
+      const arr = [];
+      const band = hMax - hMin;
+      let price = hMin + Math.random() * band * 0.35;      // 开局低位
+      let x = -6, i = 0, upRun = 0;
+      const cliffAt = 4 + Math.floor(Math.random() * 5);   // 第5~9根必有一处断崖（跌是结构，不靠撞运气）
+      while (x < 368) {
+        const roll = Math.random();
+        let delta;
+        if (i === cliffAt) delta = -(price - hMin * 0.5) * (0.5 + Math.random() * 0.2);          // 断崖腰斩，必有
+        else if (upRun >= 2 && roll < 0.75) { delta = -band * (0.12 + Math.random() * 0.18); upRun = 0; }   // 连阳两根必回调
+        else if (roll < 0.5) { delta = band * (0.08 + Math.random() * 0.26); upRun++; }          // 大阳拉升
+        else if (roll < 0.88) { delta = -band * (0.08 + Math.random() * 0.18); upRun = 0; }      // 阴线回落
+        else delta = (Math.random() - 0.5) * band * 0.05;                                        // 横盘十字星
+        const open = price;
+        const close = Math.max(hMin, Math.min(hMax, open + delta));
+        price = close;
+        const hi = Math.max(open, close), lo = Math.min(open, close);
+        const w = cw + Math.round(Math.random() * 5 - 2);
+        arr.push({
+          x, w,
+          bodyTop: baseY - hi,
+          bodyH: Math.max(4, hi - lo),
+          closeY: baseY - close,                             // 收盘价：趋势线过这点
+          wickHi: baseY - hi - Math.random() * 16 - 3,       // 上影：冲高回落
+          wickLo: baseY - lo + Math.random() * 12 + 2,       // 下影：杀破低点
+        });
+        x += w + gap;
+        i++;
+      }
+      this._klines = arr;
+    }
+    ctx.fillStyle = col;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.6;
+    for (const c of this._klines) {
+      ctx.beginPath();
+      ctx.moveTo(c.x + c.w / 2, c.wickHi); ctx.lineTo(c.x + c.w / 2, c.wickLo);
+      ctx.stroke();
+      ctx.fillRect(c.x, c.bodyTop, c.w, c.bodyH);
+    }
+    ctx.save();                                              // 收盘价趋势线：走势涨跌一眼可读
+    ctx.globalAlpha = 0.35;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    this._klines.forEach((c, i) => i ? ctx.lineTo(c.x + c.w / 2, c.closeY) : ctx.moveTo(c.x + c.w / 2, c.closeY));
+    ctx.stroke();
+    ctx.restore();
+  },
+
+  // ---- 共享背景：夜空 / 星 / 月 / 三层远山 / 雾 / 地面 / 萤火虫 ----
   _bg(ctx) {
-    const W = CONFIG.LOGICAL_W, H = CONFIG.LOGICAL_H, t = performance.now();
-    let g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#10142a'); g.addColorStop(0.55, '#1a2142'); g.addColorStop(1, '#2a3160');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    // 星（惰性生成一次，闪烁）
+    const W = CONFIG.LOGICAL_W, H = CONFIG.LOGICAL_H, t = performance.now(), P = this.PAL;
+    ctx.fillStyle = P.night; ctx.fillRect(0, 0, W, H);
+    // 星（惰性生成一次，低频闪烁不抢主体）
     if (!this._stars) this._stars = Array.from({ length: 46 }, () =>
       ({ x: Math.random() * W, y: Math.random() * 300, r: Math.random() * 1.2 + 0.4, tw: Math.random() * 6 }));
     ctx.fillStyle = '#dfe6ff';
     for (const s of this._stars) {
-      ctx.globalAlpha = 0.3 + 0.45 * Math.abs(Math.sin(t / 900 + s.tw));
+      ctx.globalAlpha = 0.25 + 0.4 * Math.abs(Math.sin(t / 1300 + s.tw));
       ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
     }
     ctx.globalAlpha = 1;
-    // 月亮 + 光晕 + 月面阴影
-    g = ctx.createRadialGradient(292, 96, 8, 292, 96, 64);
-    g.addColorStop(0, 'rgba(255,240,200,0.5)'); g.addColorStop(1, 'rgba(255,240,200,0)');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(292, 96, 64, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#f7ecc8'; ctx.beginPath(); ctx.arc(292, 96, 22, 0, Math.PI * 2); ctx.fill();
+    // 月亮（#FFF3C2 · 70% · 柔光浮现）+ 云雾蒙版遮住下缘（与标题轻微穿插，不挡字）
+    const mk = (this._lastScene === 'menu' && this._menuT0)
+      ? U.clamp(((t - this._menuT0) / 1000 - 0.15) / 0.45, 0, 1) : 1;
+    ctx.save();
+    const mx = 308, my = 52;
+    const mg = ctx.createRadialGradient(mx, my, 6, mx, my, 42);
+    mg.addColorStop(0, 'rgba(255,243,194,0.5)'); mg.addColorStop(1, 'rgba(255,243,194,0)');
+    ctx.globalAlpha = mk;
+    ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(mx, my, 42, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = mk * 0.7;
+    ctx.fillStyle = P.moon; ctx.beginPath(); ctx.arc(mx, my, 26, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = 'rgba(215,200,168,0.55)';
-    ctx.beginPath(); ctx.arc(285, 89, 4, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(299, 103, 3, 0, Math.PI * 2); ctx.fill();
-    // 远山两层
-    ctx.fillStyle = '#232a52';
-    ctx.beginPath(); ctx.moveTo(0, 400); ctx.lineTo(70, 285); ctx.lineTo(150, 395);
-    ctx.lineTo(230, 270); ctx.lineTo(310, 390); ctx.lineTo(360, 330);
-    ctx.lineTo(360, 430); ctx.lineTo(0, 430); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#2c3566';
-    ctx.beginPath(); ctx.moveTo(0, 455); ctx.lineTo(90, 350); ctx.lineTo(190, 452);
-    ctx.lineTo(280, 365); ctx.lineTo(360, 440);
-    ctx.lineTo(360, 472); ctx.lineTo(0, 472); ctx.closePath(); ctx.fill();
-    // 雾带
-    ctx.fillStyle = 'rgba(140,160,220,0.08)';
-    ctx.fillRect(0, 420, W, 14); ctx.fillRect(0, 448, W, 10);
+    ctx.beginPath(); ctx.arc(mx - 8, my - 7, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(mx + 7, my + 8, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = mk * 0.45;                       // 云雾横带：只擦月亮自己的下缘
+    ctx.fillStyle = P.night;
+    ctx.fillRect(mx - 28, my + 16, 60, 5); ctx.fillRect(mx - 20, my + 24, 46, 4);
+    ctx.restore();
+    // K线行情山：一条真·走势图，有涨有跌有断崖（赌徒眼里的远山）
+    this._kSky(ctx, 470, 45, 265, P.mtMid, 22, 5);
+    // 云雾蒙版（半透明横带压在山脚）
+    ctx.fillStyle = 'rgba(160,180,230,0.07)';
+    ctx.fillRect(0, 430, W, 12); ctx.fillRect(0, 452, W, 9);
     // 地面
-    g = ctx.createLinearGradient(0, 470, 0, H);
-    g.addColorStop(0, '#1c2444'); g.addColorStop(1, '#12162c');
+    const g = ctx.createLinearGradient(0, 470, 0, H);
+    g.addColorStop(0, '#1B2340'); g.addColorStop(1, '#10142a');
     ctx.fillStyle = g; ctx.fillRect(0, 470, W, H - 470);
     // 萤火虫（时间驱动的漂移光点）
     ctx.fillStyle = '#ffe66d';
@@ -67,49 +151,144 @@ const MenuUI = {
     ctx.restore();
   },
 
-  // ---- 主菜单 ----
+  // ---- 启动页（Figma 规格：背景淡入→月亮柔光→标题金光0.6s→按钮淡入脉动→角色弹性落位） ----
   drawMenu(ctx) {
     UI.begin();
-    const W = CONFIG.LOGICAL_W, d = Save.data, t = performance.now();
+    const W = CONFIG.LOGICAL_W, H = CONFIG.LOGICAL_H, d = Save.data, t = performance.now(), P = this.PAL;
+    if (this._lastScene !== 'menu') this._menuT0 = t;   // 载入序列从进屏那刻起播
+    this._lastScene = 'menu';
+    const et = (t - (this._menuT0 || t)) / 1000;
+    const fin = (a, b) => U.clamp((et - a) / (b - a), 0, 1);
+    const ls = v => { if ('letterSpacing' in ctx) ctx.letterSpacing = v; };
     this._bg(ctx);
-    this._title(ctx, 'FX 默 示 录', 112);
-    ctx.textAlign = 'center';
-    ctx.font = '13px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#9aa8dd';
-    ctx.fillText('读博修仙 · 快进快出 · 十层定输赢', W / 2, 142);
-    ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8a7a4a';
-    ctx.fillText('老实修炼，很枯燥吧？', W / 2, 160);
-    ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#6a5a3a';
-    ctx.fillText('不上桌，就是押了自己会输。', W / 2, 176);
 
-    // 三位立绘立于月下山道（轻微起伏呼吸）
-    const ids = ['swordsman', 'taoist', 'monk'];
-    ids.forEach((id, i) => {
-      const x = 76 + i * 104, bob = Math.sin(t / 650 + i * 1.15) * 2.2;
+    // 1_Title 标题组：金光渐显 0.6s（内阴影沉一层 + 外描 + 柔光）
+    const tk = fin(0.3, 0.9);
+    if (tk > 0) {
+      ctx.save();
+      ctx.globalAlpha = tk;
+      ctx.textAlign = 'center';
+      ctx.font = `bold 32px ${P.SERIF}`; ls('4px');
+      ctx.shadowColor = 'rgba(255,208,86,0.35)'; ctx.shadowBlur = 3;
+      ctx.fillStyle = '#7B5810'; ctx.fillText('FX 默 示 录', W / 2, 101);
+      ctx.fillStyle = P.gold; ctx.fillText('FX 默 示 录', W / 2, 100);
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = P.goldStroke; ctx.lineWidth = 0.8;
+      ctx.strokeText('FX 默 示 录', W / 2, 100);
+      ls('1px');
+      ctx.font = `13px ${P.SERIF}`; ctx.fillStyle = P.ivory;
+      ctx.fillText('读博修仙・快进快出・十层定输赢', W / 2, 126);
+      ls('0px');
+      ctx.restore();
+    }
+
+    // 2_PrimaryBtn 符箓主按钮：朱砂底 + 金描边 + 云符暗纹12% + 呼吸微光（悬浮放大/按下缩0.97）
+    const bk = fin(0.5, 1.0);
+    if (bk > 0) {
+      ctx.save();
+      ctx.globalAlpha = bk;
+      const bx = 84, by = 146, bw = 192, bh = 38;
+      const hov = this._mx != null && this._mx >= bx && this._mx <= bx + bw && this._my >= by && this._my <= by + bh;
+      const press = this._press === 'start';
+      const pulse = 0.5 + 0.5 * Math.sin(t / 1100);
+      ctx.shadowColor = `rgba(255,208,86,${(press ? 0.14 : hov ? 0.38 : 0.22) + 0.18 * pulse * (press ? 0.5 : 1)})`;
+      ctx.shadowBlur = press ? 2 + 2 * pulse : hov ? 8 + 4 * pulse : 4 + 3 * pulse;
+      const s = press ? 0.97 : 1;                      // 点击态轻微缩小
+      ctx.translate(bx + bw / 2, by + bh / 2); ctx.scale(s, s); ctx.translate(-(bx + bw / 2), -(by + bh / 2));
+      this._fuPath(ctx, bx, by, bw, bh);
+      const bg = ctx.createLinearGradient(0, by, 0, by + bh);
+      bg.addColorStop(0, shade(P.cinnabar, 16)); bg.addColorStop(0.5, P.cinnabar); bg.addColorStop(1, shade(P.cinnabar, -14));
+      ctx.fillStyle = bg; ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.save();                                      // 内部云符暗纹（透明度12%）
+      this._fuPath(ctx, bx, by, bw, bh); ctx.clip();
+      ctx.strokeStyle = 'rgba(255,208,86,0.12)'; ctx.lineWidth = 1;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.arc(bx + 34 + i * 60, by + bh / 2, 10 + i * 4, Math.PI * 0.15, Math.PI * 1.45);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.moveTo(bx + 12, by + bh - 8);
+      ctx.bezierCurveTo(bx + 70, by + 6, bx + 120, by + bh - 4, bx + bw - 12, by + 8);
+      ctx.stroke();
+      ctx.restore();
+      this._fuPath(ctx, bx, by, bw, bh);
+      ctx.strokeStyle = P.goldStroke; ctx.lineWidth = 1.3; ctx.stroke();
+      UI.button(ctx, bx, by, bw, bh, ' ', { id: 'start', invisible: true });
+      ctx.font = `bold 14px ${P.SERIF}`; ls('2px');
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#FFF8E8';
+      ctx.fillText('那么，开读吧！', bx + bw / 2, by + bh / 2 + 1);
+      ls('0px');
+      ctx.textBaseline = 'alphabetic';
+      ctx.restore();
+    }
+
+    // 3_Resource 香火条已下架（开屏更素净）；连点标题5次唤试炼场的工程彩蛋保留
+    UI.button(ctx, 84, 60, 192, 48, '', { id: 'devzone', invisible: true });
+    if (d.dev)
+      UI.button(ctx, 80, 200, 200, 30, '试炼场（调试）', { id: 'trial', color: '#5a4a2a', border: '#d9b45a', size: 12 });
+
+    // 4_Character 角色组：背身柔金圆晕（从深蓝底里托出来）+ 脚下金晕 + 弹性落位 + 2.2s 呼吸浮动
+    const ck = fin(0.6, 1.45);
+    if (ck > 0) {
+      const landY = 568, bob = Math.sin(t / 2200 * Math.PI * 2) * 2;
+      const footY = landY - 140 * (1 - this._elastic(ck));
+      const hg = ctx.createRadialGradient(180, landY - 55, 8, 180, landY - 55, 62);
+      hg.addColorStop(0, 'rgba(255,208,86,0.13)'); hg.addColorStop(0.55, 'rgba(255,208,86,0.07)'); hg.addColorStop(1, 'rgba(255,208,86,0)');
+      ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(180, landY - 55, 62, 0, Math.PI * 2); ctx.fill();
+      const rg = ctx.createRadialGradient(180, landY - 8, 4, 180, landY - 8, 70);
+      rg.addColorStop(0, 'rgba(255,208,86,0.18)'); rg.addColorStop(1, 'rgba(255,208,86,0)');
+      ctx.save();                                      // 压成椭圆光晕铺在脚下
+      ctx.translate(180, landY - 8); ctx.scale(1, 0.32); ctx.translate(-180, -(landY - 8));
+      ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(180, landY - 8, 70, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
       ctx.fillStyle = 'rgba(0,0,0,0.35)';
-      ctx.beginPath(); ctx.ellipse(x, 566, 30, 7, 0, 0, Math.PI * 2); ctx.fill();
-      Pixel.drawSprite(ctx, Pixel.sprites[id], x, 564 + bob, 2.55, 0);
-    });
+      ctx.beginPath(); ctx.ellipse(180, landY + 2, 26, 6, 0, 0, Math.PI * 2); ctx.fill();
+      Pixel.drawSprite(ctx, Pixel.sprites['taoist'], 180, footY + bob, 2.7, 0);
+    }
 
-    UI.button(ctx, 80, 196, 200, 46, '那么，开读吧！', { id: 'start', color: '#3d6a54', border: '#7fce9e' });
-    if (d.dev)                                        // 试炼场是工程开关：连点香火行5次唤出（对生人不露工程味）
-      UI.button(ctx, 80, 254, 200, 34, '试炼场（调试）', { id: 'trial', color: '#5a4a2a', border: '#d9b45a', size: 12 });
+    // 5_Footer 底部次要信息（整体压暗不抢主体）：左下操作提示 + 右下音效钮（像素喇叭）
+    const fk = fin(0.8, 1.2);
+    if (fk > 0) {
+      ctx.save();
+      ctx.globalAlpha = fk;
+      ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#7A8099';
+      ctx.textAlign = 'left';
+      ctx.fillText('拖动走位 · 快滑翻滚 · 攻击全自动', 16, 619);
+      const sx = 291, sy = 601, sw = 53, sh = 18;
+      ctx.fillStyle = 'rgba(30,40,68,0.6)';
+      rrPath(ctx, sx, sy, sw, sh, 5); ctx.fill();
+      ctx.fillStyle = '#AAB1C4';                       // 像素喇叭：发声箱 + 阶梯锥（Q版像素口风）
+      ctx.fillRect(sx + 8, sy + 7, 2, 4);
+      ctx.fillRect(sx + 10, sy + 6, 1, 6);
+      ctx.fillRect(sx + 11, sy + 5, 2, 8);
+      if (Sfx.enabled) {                               // 声波两粒：开着才有，关了只剩哑喇叭
+        ctx.globalAlpha = fk * 0.8; ctx.fillRect(sx + 15, sy + 7, 1, 4);
+        ctx.globalAlpha = fk * 0.45; ctx.fillRect(sx + 17, sy + 6, 1, 6);
+        ctx.globalAlpha = fk;
+      }
+      ctx.font = '9px "Microsoft YaHei", sans-serif';
+      ctx.fillText(`音效:${Sfx.enabled ? '开' : '关'}`, sx + 21, sy + 12.5);
+      UI.button(ctx, sx, sy, sw, sh, '', { id: 'sfx', invisible: true });
+      ctx.restore();
+    }
+
+    // 载入序列收尾：整屏压黑渐散（背景淡入）
+    const vk = fin(0, 0.35);
+    if (vk < 1) {
+      ctx.fillStyle = `rgba(6,8,16,${(1 - vk).toFixed(3)})`;
+      ctx.fillRect(0, 0, W, H);
+    }
     Save.rolloverDaily();
-    ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#d9b45a';
-    ctx.fillText(`今日香火：${Math.floor(d.daily.amount)} · 挂机累积 · 刷新即清`, W / 2, 322);
-    UI.button(ctx, 130, 312, 100, 20, '', { id: 'devzone', invisible: true });   // 连点5次唤出/收起试炼场
-    ctx.font = '12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#6f7590';
-    ctx.textAlign = 'left';
-    ctx.fillText('点怪追打 · 长按施技 · 点屏接管挂机', 14, 622);   // 左对齐避开右下音效键
-    ctx.textAlign = 'center';
-    UI.button(ctx, 250, 592, 100, 36, `音效：${Sfx.enabled ? '开' : '关'}`, { id: 'sfx', size: 11, color: '#2b3050' });
-    ctx.textAlign = 'left';
   },
 
   clickMenu(x, y) {
     const bid = UI.hit(x, y);
     if (!bid) return;
     Sfx.play('click');
-    if (bid === 'start') Main.scene = 'class';        // 开读 → 选职业 → 押多大 → 命格 → 进本
+    if (bid === 'start') this.openDiff('taoist');     // 开读 → 押多大 → 命格 → 进本（道士单职业，择角页下架）
     else if (bid === 'trial') this.openTrial();
     else if (bid === 'devzone') {                     // 连点5次（3秒内）唤出/收起试炼场
       const now = performance.now();
@@ -179,12 +358,10 @@ const MenuUI = {
 
   drawDiff(ctx) {
     UI.begin();
-    const W = CONFIG.LOGICAL_W, cls = this._diffCls || 'swordsman';
+    const W = CONFIG.LOGICAL_W, cls = this._diffCls || 'taoist';
     this._bg(ctx);
-    this._title(ctx, '押 多 大', 66, 26);
+    this._title(ctx, '会 赢 的', 66, 26);
     ctx.textAlign = 'center';
-    ctx.font = '12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#9aa8dd';
-    ctx.fillText(`${CONFIG.CLASSES[cls].name} · 妖物强度与收益随模式变`, W / 2, 92);
     const keys = ['whale', 'normal', 'loan', 'lever'];
     const colors = { whale: '#ffd166', normal: '#7de89a', loan: '#ff9f6b', lever: '#ff6b81' };
     keys.forEach((k, i) => {
@@ -206,14 +383,14 @@ const MenuUI = {
       }
       if (line) ctx.fillText(line, 46, y + 56 + ln * 18);
       ctx.textAlign = 'center';
-      // 普通行附广告入口：看广告领新手礼包（假广告位，先玩梗）
+      // 普通行附广告入口：挪到面板右上，不压注释行（注释是梗，别让按钮盖脸）
       if (k === 'normal')
-        UI.button(ctx, 212, y + 50, 104, 30, '看广告领礼包', { id: 'mode_ad', size: 10, color: '#5a4326', border: '#d9b45a' });
+        UI.button(ctx, 212, y + 8, 104, 30, '看广告领礼包', { id: 'mode_ad', size: 10, color: '#5a4326', border: '#d9b45a' });
       ctx.textAlign = 'left';
     });
     ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#6f7590';
     ctx.textAlign = 'center';
-    ctx.fillText('氪佬死不了 · 杠杆一步踏空全没 · 网贷的利息是血', W / 2, 560);
+    ctx.fillText('别人恐惧我贪婪', W / 2, 560);
     ctx.textAlign = 'left';
   },
 
@@ -367,20 +544,25 @@ const MenuUI = {
     this._title(ctx, '命 格 天 定', 66, 26);
     ctx.textAlign = 'center';
     ctx.font = '12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#9aa8dd';
-    ctx.fillText(`${CONFIG.CLASSES[Rogue.run.cls].name} · 十局九输？我即是那十分之一`, W / 2, 92);
+    ctx.fillText('十局九输？我即是那十分之一', W / 2, 92);
     D.picks.forEach((o, i) => {
+      const v = Origins.view(o, Rogue.run);           // 成长命格显示当前阶段（起手=绿）
       const x = 24 + i * 106, y = 118, w = 100, h = 250;
-      const tc = Origins.TIER_COLOR[o.tier];
+      const tc = Origins.TIER_COLOR[v.tier];
       UI.button(ctx, x, y, w, h, ' ', { id: 'origin' + i, invisible: true });
       UI.panel(ctx, x, y, w, h, { border: tc + 'aa', corner: tc, color1: '#181c32' });
       ctx.fillStyle = tc; ctx.fillRect(x + 9, y + 4, w - 18, 3);
       ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = tc;
-      ctx.fillText(Origins.TIERS[o.tier], x + w / 2, y + 24);
+      ctx.fillText(Origins.TIERS[v.tier], x + w / 2, y + 24);
       ctx.font = 'bold 19px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#fff';
-      ctx.fillText(o.name, x + w / 2, y + 58);
+      ctx.fillText(v.name, x + w / 2, y + 58);
+      if (o.growth) {                                 // 成长命格：★蜕变徽标（起手弱，养到禁忌红）
+        ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffd166';
+        ctx.fillText('★ 随波蜕变', x + w / 2, y + 76);
+      }
       ctx.font = '12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#a8b3d8';
       let line = '', ln = 0;
-      for (const ch of o.desc) {
+      for (const ch of v.desc) {
         line += ch;
         if (line.length >= 7) { ctx.fillText(line, x + w / 2, y + 94 + ln * 18); line = ''; ln++; }
       }
@@ -561,32 +743,68 @@ const MenuUI = {
   },
 
   // ---- 结算（v8：帽式明账 + 赌狗梗行） ----
+  // 坠楼演出：小人一跃而下，窗一层层往上掠，人一直在掉——跳不见底
+  _fallScene(ctx, t) {
+    const W = CONFIG.LOGICAL_W, H = CONFIG.LOGICAL_H;
+    ctx.save();
+    ctx.fillStyle = '#0a0d18'; ctx.fillRect(0, 0, W, H);
+    const spd = t / 1000 * 260;
+    for (const bx of [14, 268]) {                     // 两排高楼立面：窗往上滚=人在坠
+      const bw = 78;
+      ctx.fillStyle = '#141a2e'; ctx.fillRect(bx - 8, 0, bw + 16, H);
+      const off = spd % 46;
+      for (let fy = -46 + off; fy < H; fy += 46) {
+        ctx.fillStyle = '#1c2440'; ctx.fillRect(bx, fy, bw, 32);
+        for (let wx = 0; wx < 4; wx++) {
+          const row = Math.floor((fy - off) / 46) + wx + (bx > 100 ? 1 : 0);
+          ctx.fillStyle = (row * 7) % 5 === 0 ? 'rgba(255,214,102,0.5)' : 'rgba(90,100,140,0.22)';
+          ctx.fillRect(bx + 8 + wx * 17, fy + 8, 11, 15);
+        }
+      }
+    }
+    ctx.strokeStyle = 'rgba(180,195,235,0.16)'; ctx.lineWidth = 1;
+    for (let i = 0; i < 8; i++) {                     // 风速线
+      const lx = 40 + ((i * 53 + Math.floor(t / 90)) % (W - 80));
+      const ly = (t / 3 + i * 137) % (H + 80) - 40;
+      ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx, ly + 46); ctx.stroke();
+    }
+    const cyc = (t / 1000 * 220) % (H + 160);         // 小人：坠向永夜，越掉越远、越掉越小
+    const y = cyc - 80;
+    const scale = Math.max(0.45, 2.4 - (y / H) * 1.5);
+    ctx.save();
+    ctx.translate(180 + Math.sin(t / 240) * 14, y);
+    ctx.rotate(Math.sin(t / 300) * 0.3);
+    Pixel.drawSprite(ctx, Pixel.sprites['taoist'], 0, 0, scale, 0);
+    ctx.restore();
+    const g = ctx.createLinearGradient(0, H - 160, 0, H);   // 底部渐黑：不见底
+    g.addColorStop(0, 'rgba(6,8,16,0)'); g.addColorStop(1, 'rgba(6,8,16,0.96)');
+    ctx.fillStyle = g; ctx.fillRect(0, H - 160, W, 160);
+    ctx.restore();
+  },
+
   drawSettle(ctx) {
     UI.begin();
     const S = Main.settle, W = CONFIG.LOGICAL_W;
-    ctx.fillStyle = 'rgba(6,8,16,0.82)'; ctx.fillRect(0, 0, W, CONFIG.LOGICAL_H);
+    const falling = !S.win && !S.cashout;             // 力尽身陨：小人坠楼，一直掉
+    if (falling) this._fallScene(ctx, performance.now());
+    ctx.fillStyle = `rgba(6,8,16,${falling ? 0.5 : 0.82})`; ctx.fillRect(0, 0, W, CONFIG.LOGICAL_H);
     const w = 300, h = 380, x = (W - w) / 2, y = 120;
     UI.panel(ctx, x, y, w, h, { border: S.win ? '#4a9a6a' : S.cashout ? '#9a8a4a' : '#9a4a5a', corner: S.win ? '#66cc88' : S.cashout ? '#e8d9a0' : '#ff8a9a' });
     ctx.textAlign = 'center';
-    ctx.font = 'bold 26px "Microsoft YaHei", sans-serif';
+    const dl = !S.win && !S.cashout && Rogue.run && CONFIG.ROGUE.MODES[Rogue.run.mode]
+      ? CONFIG.ROGUE.MODES[Rogue.run.mode].deathLine : null;
+    ctx.font = dl ? 'bold 19px "Microsoft YaHei", sans-serif' : 'bold 26px "Microsoft YaHei", sans-serif';
     ctx.save();
     ctx.shadowColor = S.win ? 'rgba(46,204,113,0.5)' : S.cashout ? 'rgba(232,217,160,0.4)' : 'rgba(255,107,129,0.5)'; ctx.shadowBlur = 12;
     ctx.fillStyle = S.win ? '#2ecc71' : S.cashout ? '#e8d9a0' : '#ff6b81';
-    ctx.fillText(S.win ? '斩 妖 成 功' : S.cashout ? '见 好 就 收' : '力 尽 身 陨', W / 2, y + 46);
+    ctx.fillText(S.win ? '大的要来了' : S.cashout ? '问你赢了输了，你说悟了' : dl || '力 尽 身 陨', W / 2, y + 46);
     ctx.restore();
     // 梗行：赌狗黑话只管调味，账目在下面面向老实人
     const st = S.settle || {};
     ctx.font = 'bold 13px "Microsoft YaHei", sans-serif';
-    const streak = Save.data._lossStreak || 0;
     if (S.retry) { ctx.fillStyle = '#7de89a'; ctx.fillText('新手保护期 · 庄家放水首死不收', W / 2, y + 72); }
     else if (S.cashout) { ctx.fillStyle = '#e8d9a0'; ctx.fillText('老实修炼，很枯燥吧？', W / 2, y + 72); }
-    else if (!S.win) {
-      ctx.fillStyle = '#ff8a9a';
-      const dline = Rogue.run && Rogue.run.mode === 'loan' ? '事到如今，最对不起的就是家人'
-        : Rogue.run && Rogue.run.mode === 'lever' ? '多空双杀——怎么选都输'
-        : streak >= 2 ? '天台排队 · 请按顺序，不要插队' : '天台已满，请排队';
-      ctx.fillText(dline, W / 2, y + 72);
-    } else { ctx.fillStyle = '#ffe66d'; ctx.fillText('十局九输？你就是那十分之一', W / 2, y + 72); }
+    else if (S.win) { ctx.fillStyle = '#ffe66d'; ctx.fillText('十局九输？你就是那十分之一', W / 2, y + 72); }
     ctx.font = '13px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#c9cede';
     const lines = [];
     if (S.retry) lines.push('本局功德 +0（重打此房后照常结算）');

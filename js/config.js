@@ -145,10 +145,10 @@ const CONFIG = {
 
     // ---------------- 模式（选职业后选，妖物强度与收益各不同） ----------------
     MODES: {
-      normal: { name: '普通', mobMult: 1,  spawnMult: 1,   tag: '中等', desc: '小玩怡情 · 妖物标准强度' },
-      whale:  { name: '氪佬', mobMult: 0.5, spawnMult: 1.5, tag: '简单', desc: '无限复活 · 开局神器 · 妖物0.5倍' },
-      loan:   { name: '网贷', mobMult: 2,  spawnMult: 1,   tag: '困难', desc: '开局buff加成 · 每秒扣血还息 · 妖物2倍' },
-      lever:  { name: '杠杆', mobMult: 10, spawnMult: 0.6, tag: '地狱', rewardMult: 3, desc: '妖物10倍 · 收益结算同×3 · 一步踏空全没' },
+      normal: { name: '平民', mobMult: 1,  spawnMult: 1,   tag: '中等', hearts: 1,  desc: '梭哈是一种智慧', deathLine: '你永远赚不到认知以外的钱' },
+      whale:  { name: '氪佬', mobMult: 0.5, spawnMult: 1.5, tag: '简单', hearts: 10, desc: '有钱就是可以为所欲为', deathLine: '无非氪得不够多罢了' },
+      loan:   { name: '卡奴', mobMult: 2,  spawnMult: 1,   tag: '困难', hearts: 3,  desc: '风浪越大鱼越贵', deathLine: '不要慌，是技术性调整' },
+      lever:  { name: '读狗', mobMult: 10, spawnMult: 0.6, tag: '地狱', rewardMult: 3, hearts: 20, empty: true, desc: '老实修仙，很枯燥吧？', deathLine: '天台风好大，我好冷' },   // 杠杆透支：亮20颗空心的心，实际0心，一碰就死
     },
     AD_GIFT: { merit: 120 },              // 看广告新手礼包：功德+回春丹+护身符+妖物0.8倍
     LOAN: { merit: 400, atkPct: 15, speedPct: 10, drainPct: 1 },   // 网贷：开局功德+攻速buff，利息按心计（v9：约20秒一颗）
@@ -251,7 +251,7 @@ const CONFIG = {
 };
 
 // 派生数值：maxHP / 当前ATK / 升级需求
-function heroMaxHp(lv) { return CONFIG.PLAYER.HEARTS; }   // v9：5 颗心，不随等级成长——血就是本金
+function heroMaxHp(lv) { return CONFIG.PLAYER.HEARTS; }   // 旧基准（5心）；v9.5 起局面心数走 MODES[].hearts（按难度分化）
 function heroAtk(cls, lv) { return CONFIG.CLASSES[cls].atkBase + 2 * (lv - 1); }
 function xpNeed(lv) { return lv === 1 ? 20 : 10 + 8 * (lv - 1); }   // 首级门槛=5杀：首房节拍「杀满5→开门→选心法」
 

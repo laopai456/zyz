@@ -25,23 +25,70 @@ const Origins = {
     // ---- 仙命（金） ----
     { id: 'shashen', name: '煞气护体', tier: 4, desc: '击杀回复 +6 气血', unlock: 800 },
     { id: 'gongde',  name: '功德金身', tier: 4, desc: '击杀功德获取 +20%', unlock: 800 },
+    { id: 'xianlin', name: '仙人指路', tier: 4, desc: '移速 +15%，技能冷却 -15%', unlock: 800 },
     // ---- 禁忌命（红） ----
     { id: 'tidie',   name: '禁忌·替死', tier: 5, desc: '致命伤免死回30%气血（每层一次）', unlock: 1500 },
+    { id: 'duoshe',  name: '夺舍重修', tier: 5, desc: '攻击 +25%，受伤 +15%', unlock: 1500 },
+    { id: 'nitian',  name: '逆天改命', tier: 5, desc: '心上限 +2，开局功德 +200', unlock: 1500 },
+    // ---- 成长命格（绿起步，随波蜕变；越往后越慢：4/10/18/26 波四道坎，金→红最难破） ----
+    { id: 'xuejingG', name: '血晶', tier: 1, growth: true,
+      names: ['血晶', '血玉', '血珀', '血河图', '禁忌·血河'],
+      descs: ['击杀回复 +2 气血', '击杀回复 +4 气血', '击杀回复 +8 气血', '击杀回复 +14 气血', '击杀回复 +24 气血'],
+      thresholds: [4, 10, 18, 26] },
+    { id: 'potongG', name: '破铜', tier: 1, growth: true,
+      names: ['破铜', '铜精', '铜魂', '金铁图', '禁忌·金铁'],
+      descs: ['攻击 +3%', '攻击 +7%', '攻击 +12%', '攻击 +18%', '攻击 +28%'],
+      thresholds: [4, 10, 18, 26] },
+    { id: 'fuzhongG', name: '福种', tier: 1, growth: true,
+      names: ['福种', '福苗', '福树', '福缘图', '禁忌·福运'],
+      descs: ['功德获取 +5%', '功德获取 +12%', '功德获取 +20%', '功德获取 +30%', '功德获取 +45%'],
+      thresholds: [4, 10, 18, 26] },
+    { id: 'jiyingG', name: '疾影', tier: 1, growth: true,
+      names: ['疾影', '疾风', '疾雷', '罡风图', '禁忌·罡风'],
+      descs: ['移动速度 +4%', '移动速度 +8%', '移动速度 +13%', '移动速度 +19%', '移动速度 +26%'],
+      thresholds: [4, 10, 18, 26] },
   ],
 
   byId(id) { return this.DATA.find(o => o.id === id); },
-  has(r, id) { return !!r && r.origin === id; },
+  has(r, id) { return !!r && (r.origin === id || r.origin2 === id); },
   unlocked(o) { return !o.unlock || Save.data.unlockedOrigins.includes(o.id); },
 
+  // 成长命格：当前阶段（0=绿 … 4=红），由已过波数对阈值数出来
+  gstage(r, id) {
+    const o = this.byId(id);
+    if (!o || !o.growth) return 0;
+    let s = 0;
+    for (const t of o.thresholds) if (r && r.wave >= t) s++;
+    return s;
+  },
+  // 抽卡/展示用视图：成长命格返回当前阶段的 name/tier/desc
+  view(o, r) {
+    if (!o.growth) return o;
+    const s = this.gstage(r, o.id);
+    return { name: o.names[s], tier: 1 + s, desc: o.descs[s], growth: true, stage: s };
+  },
+
   // ---- 修饰出口（Talents / room 各钩子从这里取；无命格时全是零影响） ----
-  atkMult(r)    { return this.has(r, 'tiansha') ? 1.12 : 1; },
-  cutMult(r)    { return this.has(r, 'tiegu') ? 0.92 : this.has(r, 'tiansha') ? 1.08 : 1; },
-  speedMult(r)  { return this.has(r, 'jianbu') ? 1.08 : 1; },
-  hpFlat(r)     { return this.has(r, 'xuewang') ? 1 : 0; },
-  vamp(r)       { return this.has(r, 'shashen') ? 6 : 0; },
+  atkMult(r)    {
+    if (this.has(r, 'potongG')) return [1.03, 1.07, 1.12, 1.18, 1.28][this.gstage(r, 'potongG')];
+    return this.has(r, 'tiansha') ? 1.12 : this.has(r, 'duoshe') ? 1.25 : 1;
+  },
+  cutMult(r)    { return this.has(r, 'tiegu') ? 0.92 : this.has(r, 'tiansha') ? 1.08 : this.has(r, 'duoshe') ? 1.15 : 1; },
+  speedMult(r)  {
+    if (this.has(r, 'jiyingG')) return [1.04, 1.08, 1.13, 1.19, 1.26][this.gstage(r, 'jiyingG')];
+    return this.has(r, 'jianbu') ? 1.08 : this.has(r, 'xianlin') ? 1.15 : 1;
+  },
+  hpFlat(r)     { return this.has(r, 'xuewang') ? 1 : this.has(r, 'nitian') ? 2 : 0; },
+  vamp(r)       {
+    if (this.has(r, 'xuejingG')) return [2, 4, 8, 14, 24][this.gstage(r, 'xuejingG')];
+    return this.has(r, 'shashen') ? 6 : 0;
+  },
   layerShenli(r){ return this.has(r, 'jingli') ? 2 : 0; },
-  cdMult(r)     { return this.has(r, 'jianzhong') ? 0.9 : 1; },
-  gainMult(r)   { return this.has(r, 'gongde') ? 1.2 : 1; },
+  cdMult(r)     { return this.has(r, 'jianzhong') ? 0.9 : this.has(r, 'xianlin') ? 0.85 : 1; },
+  gainMult(r)   {
+    if (this.has(r, 'fuzhongG')) return [1.05, 1.12, 1.2, 1.3, 1.45][this.gstage(r, 'fuzhongG')];
+    return this.has(r, 'gongde') ? 1.2 : 1;
+  },
   bagCap(r)     { return this.has(r, 'yaodao') ? 4 : 3; },
 
   // 层开始钩子（不堕轮回回血），由 Rogue._enterLayer 调
@@ -53,19 +100,36 @@ const Origins = {
   },
 
   // 三选一：按品阶加权无放回抽 3（玄命以上只在参悟解锁后入池；开局无重抽，重玩唯一途径见过层弹窗）
+  // 难度起手分化：氪佬三金起手 / 读狗三红起手 / 卡奴保底一金其余随机（难度自带的不看参悟解锁）；平民纯随机
   draw3(r) {
     const W = CONFIG.ROGUE.DRAFT_TIER_W;
+    const mode = r && r.mode;
+    if (mode === 'whale' || mode === 'lever') {
+      const tier = mode === 'whale' ? 4 : 5;
+      const picks = this.DATA.filter(o => o.tier === tier).sort(() => Math.random() - 0.5).slice(0, 3);
+      for (let i = picks.length; i < 3; i++) {       // 池子不足时往高档补位（防御性：当前金3红3正好够）
+        const rest = this.DATA.filter(o => !picks.includes(o)).sort((a, b) => b.tier - a.tier);
+        if (!rest.length) break;
+        picks.push(rest[0]);
+      }
+      return picks;
+    }
     const bag = this.DATA.filter(o => this.unlocked(o));
     const picks = [];
-    while (picks.length < 3 && bag.length) {
-      const ws = bag.map(o => W[o.tier]);
+    if (mode === 'loan') {                           // 卡奴：可以选一个金色——保底一张仙命（难度自带，不看参悟解锁）
+      const golds = this.DATA.filter(o => o.tier === 4);
+      if (golds.length) picks.push(U.pick(golds));
+    }
+    const rest = bag.filter(o => !picks.includes(o));
+    while (picks.length < 3 && rest.length) {
+      const ws = rest.map(o => W[o.tier]);
       let t = Math.random() * ws.reduce((a, b) => a + b, 0), idx = 0;
-      for (let i = 0; i < bag.length; i++) { t -= ws[i]; if (t <= 0) { idx = i; break; } }
-      picks.push(bag.splice(idx, 1)[0]);
+      for (let i = 0; i < rest.length; i++) { t -= ws[i]; if (t <= 0) { idx = i; break; } }
+      picks.push(rest.splice(idx, 1)[0]);
     }
     // 连败垂怜：跨局连败≥2，三选一保底一张灵命以上（天命照拂，断死亡螺旋）
     if ((Save.data._lossStreak || 0) >= 2 && picks.length && !picks.some(o => o.tier >= 1)) {
-      const better = bag.filter(o => o.tier >= 1);
+      const better = rest.filter(o => o.tier >= 1);
       if (better.length) picks[picks.length - 1] = U.pick(better);
     }
     return picks;
@@ -75,7 +139,8 @@ const Origins = {
   choose(r, id) {
     r.origin = id;
     if (id === 'fuze') r.merit += 80;
-    r.hp = Talents.maxHp(r);                       // 天命落定即满血开局（命格加成计入上限）
+    if (id === 'nitian') r.merit += 200;
+    r.hp = CONFIG.ROGUE.MODES[r.mode].empty ? 0 : Talents.maxHp(r);   // 天命落定满血开局；读狗透支例外（0心，一碰就死）
     if (!(r.items || []).includes('huichun')) {    // 师门赠丹：序章给一次濒死自救（何时用=玩家的决策）
       r.items = r.items || [];
       r.items.push('huichun');
