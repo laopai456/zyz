@@ -166,7 +166,22 @@ const Main = {
       Rogue.gainMerit(r, CONFIG.ROGUE.AD_GIFT.merit);
       r.items.push('huichun', 'hufu');
     }
-    if (mode === 'whale') {                        // 氪佬：开局神器（紫阶起步，自动装备）
+    if (mode === 'whale') {                        // 氪佬：开局三连抽（随机槽位不重复，自动装备）
+      const slots = new Set();
+      for (let i = 0; i < 3; i++) {
+        let eq, tries = 0;
+        do { eq = Equip.roll(12); } while (slots.has(eq.slot) && ++tries < 40);
+        slots.add(eq.slot);
+        Equip.putOn(r, eq);
+      }
+    }
+    if (mode === 'loan') {                         // 卡奴：开局一件低端宝物（凡品/良品，自动装备）
+      let eq, tries = 0;
+      do { eq = Equip.roll(1); } while (eq.tier > 1 && ++tries < 30);
+      Equip.putOn(r, eq);
+    }
+    if (mode === 'lever') {                        // 读狗：开局一件高级宝物（上品起步，自动装备，进房报到）
+      r._leverGift = true;
       let eq, tries = 0;
       do { eq = Equip.roll(12); } while (eq.tier < 3 && ++tries < 30);
       Equip.putOn(r, eq);
@@ -308,7 +323,8 @@ const Main = {
     r._deaths = (r._deaths || 0) + 1;
     if (r._deaths === 1 && !r.trial) {               // 本局首死仁慈：不结算——保留续玩档，可原地重打本房
       this.settle = {
-        death: true, retry: true, layer: r.layer, lv: r.lv, kills: r.kills, merit: 0,
+        death: true, retry: true, layer: r.layer, wave: r.wave, lv: r.lv, kills: r.kills, merit: 0,
+        equip: Rogue.equipList(r),
         origin: null, newCodex: [], talents: [], gongfa: [], items: [],
       };
       this.scene = 'settle';

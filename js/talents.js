@@ -240,7 +240,7 @@ const Talents = {
     if (run.mode === 'loan') m *= 1 + CONFIG.ROGUE.LOAN.speedPct / 100;   // 网贷：贷款买的脚力
     if (this.count(run, 21) > 0 && run._slaughterT && performance.now() - run._slaughterT < 1500) m *= 1.15;   // 杀阵
     if (this.count(run, 25) > 0 && run._zhuFengT && performance.now() - run._zhuFengT < 1500) m *= 1 + 0.25 * this.stack(run, 25);   // 逐风：击杀后1.5秒
-    m *= 1 - (Equip.stats(run).yaoSpeed || 0) / 100;             // 妖铸反噬：移速-%
+    m *= 1 - (Equip.stats(run).yaoSpeed || 0) / 100;             // 妖咒反噬：移速-%
     if (this.count(run, 52)) m *= [1.03, 1.08, 1.14, 1.2, 1.28][this.gstage(run, 52)];   // 影足（成长）
     if (this.count(run, 68)) m *= 1.3;                          // 借东风（双刃）
     return m;
@@ -253,7 +253,7 @@ const Talents = {
   splashMult(run)   { const c = this.count(run, 10); return c > 0 ? (0.15 + 0.15 * (c - 1)) * this.depth(this.byId(10), run.layer, this.horizon(run)) : 0; },
   damageCut(run)    {
     let cut = (1 - 0.10 * this.stack(run, 11)) * (1 - (Equip.stats(run).cutPct || 0) / 100) * Origins.cutMult(run);
-    cut *= 1 + (Equip.stats(run).yaoRecv || 0) / 100;            // 妖铸反噬：受伤+%
+    cut *= 1 + (Equip.stats(run).yaoRecv || 0) / 100;            // 妖咒反噬：受伤+%
     if (this.count(run, 17) > 0 && run.hp < this.maxHp(run) * 0.3) cut *= 0.75;   // 妖骨：濒危减伤
     if (this.count(run, 49)) cut *= [0.97, 0.93, 0.88, 0.82, 0.74][this.gstage(run, 49)];   // 铁壁（成长）
     if (this.count(run, 67)) cut *= 1.25;                       // 破釜沉舟（双刃反噬）
@@ -263,7 +263,7 @@ const Talents = {
   priestErrBonus(run){ return 3 * this.stack(run, 13); },
   layerShenli(run)  { return Math.max(0, Math.round(2 * this.stack(run, 14))) + Origins.layerShenli(run); },
   cdMult(run)       {
-    let m = (Events.has(run, 'jianxin') ? 0.7 : 1) * (1 - (Equip.stats(run).cdPct || 0) / 100) * Origins.cdMult(run) * (1 + (Equip.stats(run).yaoCd || 0) / 100);   // 剑心通明/剑冢悟剑；妖铸反噬冷却+%
+    let m = (Events.has(run, 'jianxin') ? 0.7 : 1) * (1 - (Equip.stats(run).cdPct || 0) / 100) * Origins.cdMult(run) * (1 + (Equip.stats(run).yaoCd || 0) / 100);   // 剑心通明/剑冢悟剑；妖咒反噬冷却+%
     if (this.count(run, 50)) m *= [0.97, 0.92, 0.86, 0.79, 0.7][this.gstage(run, 50)];   // 剑冢（成长）
     if (this.count(run, 68)) m *= 1.3;                          // 借东风（双刃反噬）
     return m;
@@ -317,6 +317,8 @@ const Talents = {
     if (this.bloodRage(run) && run.hp < this.maxHp(run) * 0.5) a *= 1.15;
     a *= 1 + 0.25 * this.stack(run, 23);              // 破军（红）：基础值高，随深度衰减
     if (run.mode === 'loan') a *= 1 + CONFIG.ROGUE.LOAN.atkPct / 100;   // 网贷：贷款买的力气
+    const md = CONFIG.ROGUE.MODES[run.mode];
+    if (md && md.atkMult) a *= md.atkMult;            // 档位刀补（读狗2.5×：妖物10×血，刀跟着翻，技能/斩杀全 inherit）
     return Math.round(a);
   },
 };

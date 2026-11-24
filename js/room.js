@@ -124,6 +124,10 @@ class RoomScene {
         this.banner = { text: '上局宝物已上身', t: 2.5 };
         Rogue.run._carried = false;
       }
+      if (Rogue.run._leverGift) {                     // 读狗开局宝物已上身：报个到
+        this.banner = { text: '开局宝物已上身', t: 2.5 };
+        Rogue.run._leverGift = false;
+      }
       if (Rogue.isFinalWave(Rogue.run.wave)) {        // 第30波=终关妖王（续玩落在这波也直接开打）
         this.state = 'fight'; this.quota = 0; this.roomKills = 0; this.bossWave = true;
         this._spawnBoss();
@@ -1750,7 +1754,7 @@ class RoomScene {
   }
 
   // ---- 30波波间循环 ----
-  _waveClear() {                                      // 清波：保底奖励 + 每波询问收手（决策红线：必须手点）
+  _waveClear() {                                      // 清波：保底奖励 + 每5波问一次收手（决策红线：必须手点）
     const r = Rogue.run;
     const base = Math.round((12 + r.layer * 2) * (1 + 0.3 * Talents.count(r, 13)));   // 稳手（借壳）：波间奖励+30%/层
     r.merit += base;
@@ -1763,8 +1767,10 @@ class RoomScene {
       r._dropAhead = roll;
       this.float(`下波 · ${this._dropLabel(roll)}`, this._dropColor(roll), 180, this.mapY + 140, 12);
     }
-    this.state = 'waveask';
-    this.modal = { kind: 'waveask' };
+    if (r.wave % 5 === 0) {                           // 收手口每5波开一次（5/10/15/20/25）：可带走的货摆上台面供挑选
+      this.state = 'waveask';
+      this.modal = { kind: 'waveask', opts: [Equip.roll(r.layer + 2), Equip.roll(r.layer + 2), Equip.roll(r.layer + 2)] };
+    } else this._waveDrop();                          // 非问波不截停：直接掷波间掉落接着浪
   }
 
   // 波间掉落表：默认 25事件/15怪谈/15奇遇/10补给/35直下；财星照命偏财（补给20/奇遇25/直下15）
@@ -1803,12 +1809,6 @@ class RoomScene {
     } else {
       this._waveNext();
     }
-  }
-
-  _carryPick() {                                      // 收手挑宝：三选一，下局开局自动上身（只保留一次）
-    const r = Rogue.run;
-    this.state = 'event';
-    this.modal = { kind: 'carry', opts: [Equip.roll(r.layer + 2), Equip.roll(r.layer + 2), Equip.roll(r.layer + 2)] };
   }
 
   _waveNext() {                                       // 推进波次：跨关重建房间（STAGES 机制横幅换幕），同关原地再战
@@ -1967,13 +1967,9 @@ class RoomScene {
     }
     if (this.modal && this.modal.kind === 'waveask') {
       if (bid === 'wa_go') { this.modal = null; this._waveDrop(); }
-      else if (bid === 'wa_out') this._carryPick();
-      return;
-    }
-    if (this.modal && this.modal.kind === 'carry') {
-      if (bid.startsWith('cd_')) {
+      else if (bid.startsWith('cd_')) {               // 挑一件=收手：localStorage+会话双写（跨刷新存活），下局开局自动上身，上完即清
         const it = this.modal.opts[+bid.slice(3)];
-        if (it) {                                     // 只保留一件：localStorage+会话双写（跨刷新存活），下局开局自动上身，上完即清
+        if (it) {
           Save.data._carry = it;
           try { localStorage.setItem('zyz_carry', JSON.stringify(it)); } catch (e) { /* 隐身模式等写不进就算了 */ }
         }
@@ -2148,11 +2144,12 @@ class RoomScene {
     const mh = Talents.maxHp(r);
     {   // v9 五心：♥=整心；末位小数（网贷利息/押血找零）画半透明
       ctx.font = '15px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'left';
-      const full = Math.max(0, Math.ceil(r.hp - 0.02));
+      const hollow = CONFIG.ROGUE.MODES[r.mode].empty;   // 读狗杠杆透支：20颗全是空心——描边♡，不是命是窟窿
       for (let i = 0; i < mh; i++) {
         const frac = U.clamp(r.hp - i, 0, 1);
-        ctx.fillStyle = frac >= 0.99 ? '#ff5f6d' : frac > 0 ? 'rgba(255,95,109,0.45)' : '#3a4166';
-        ctx.fillText('♥', 12 + i * 17, 40);
+        if (frac >= 0.99) { ctx.fillStyle = '#ff5f6d'; ctx.fillText('♥', 12 + i * 17, 40); }
+        else if (frac > 0) { ctx.fillStyle = 'rgba(255,95,109,0.45)'; ctx.fillText('♥', 12 + i * 17, 40); }
+        else { ctx.fillStyle = hollow ? 'rgba(255,95,109,0.42)' : '#3a4166'; ctx.fillText(hollow ? '♡' : '♥', 12 + i * 17, 40); }
       }
       if (r.hp < 2.2 && r.hp > 0) {
         ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ff6b81';
@@ -2757,33 +2754,25 @@ class RoomScene {
       }
       ctx.textAlign = 'left';
     } else if (M.kind === 'waveask') {
-      const w = 300, h = 180, x = (W - w) / 2, y = 220;
+      const w = 320, h = 400, x = (W - w) / 2, y = 118;
       UI.panel(ctx, x, y, w, h, { border: '#9a8a4a', corner: '#e8d9a0', color1: '#181c32' });
       ctx.textAlign = 'center';
       ctx.font = 'bold 17px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#e8d9a0';
-      ctx.fillText(`第 ${Rogue.run.wave} 波清完 · 要不要收手？`, W / 2, y + 42);
+      ctx.fillText(`第 ${Rogue.run.wave} 波清完 · 要不要收手？`, W / 2, y + 40);
       ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#9aa8dd';
-      ctx.fillText('收手=结算离场 · 可挑一件宝物带给下一局', W / 2, y + 68);
-      UI.button(ctx, x + 22, y + 100, 120, 42, '外面都是成龙', { id: 'wa_out', color: '#7a4a2a', border: '#d9b45a', size: 12 });
-      UI.button(ctx, x + w - 142, y + 100, 120, 42, '你甘心吗', { id: 'wa_go', color: '#3d6a54', border: '#7fce9e', size: 12 });
-      ctx.textAlign = 'left';
-    } else if (M.kind === 'carry') {
-      const w = 320, h = 340, x = (W - w) / 2, y = 140;
-      UI.panel(ctx, x, y, w, h, { border: '#9a8a4a', corner: '#e8d9a0', color1: '#181c32' });
-      ctx.textAlign = 'center';
-      ctx.font = 'bold 17px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#e8d9a0';
-      ctx.fillText('挑一件宝物', W / 2, y + 40);
-      ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#9aa8dd';
-      ctx.fillText('下局开局自动上身 · 只保留一次', W / 2, y + 62);
-      M.opts.forEach((it, i) => {
-        const oy = y + 82 + i * 84;
+      ctx.fillText('收手=结算离场 · 可挑一件宝物带给下一局', W / 2, y + 62);
+      ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#d9b45a';
+      ctx.fillText('外面都是成龙 · 挑一件=收手', W / 2, y + 86);
+      M.opts.forEach((it, i) => {                     // 货摆台面：看清三件再决定走不走
+        const oy = y + 96 + i * 78;
         ctx.fillStyle = Equip.TIER_COLOR[it.tier] || '#e6eaf4';
         ctx.font = 'bold 13px "Microsoft YaHei", sans-serif';
-        ctx.fillText(`${it.name} · ${it.slot}`, W / 2, oy + 16);
+        ctx.fillText(`${it.name} · ${Equip.SLOTS[it.slot] || it.slot}`, W / 2, oy + 13);
         ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f9bd4';
-        ctx.fillText(Equip.affixText(it), W / 2, oy + 34, w - 40);
-        UI.button(ctx, x + 30, oy + 42, w - 60, 32, '带走它', { id: 'cd_' + i, size: 12, color: '#3d6a54', border: '#7fce9e' });
+        ctx.fillText(Equip.affixText(it), W / 2, oy + 31, w - 40);
+        UI.button(ctx, x + 40, oy + 38, w - 80, 30, '带走它', { id: 'cd_' + i, size: 12, color: '#7a4a2a', border: '#d9b45a' });
       });
+      UI.button(ctx, x + 70, y + 336, w - 140, 38, '你甘心吗', { id: 'wa_go', color: '#3d6a54', border: '#7fce9e', size: 12 });
       ctx.textAlign = 'left';
     } else if (M.kind === 'chest') {
       const w = 300, h = M.equip ? 210 : 170, x = (W - w) / 2, y = 220;

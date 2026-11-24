@@ -30,14 +30,14 @@ const Equip = {
   },
   // 各词缀基值（品阶和层数在此基础上放大）
   BASE: { atkPct: 7, hpFlat: 15, speedPct: 5, cutPct: 4, cdPct: 4, atkIntPct: 5, gainPct: 10, vamp: 2, ccRes: 10 },
-  // 妖铸：妖物血淬炼的强词条+反噬（极品/仙品掉落概率附加）——拿到它要掂量代价
+  // 妖咒：妖物血淬炼的强词条+代价（极品/仙品掉落概率附加）——拿到它要掂量代价
   YAOZHU: [
-    { curse: 'yaoRecv',     bonus: 'atkPct',    cname: '妖血淬刃', cfmt: v => `妖铸反噬：受伤 +${v}%` },
-    { curse: 'yaoMaxHpCut', bonus: 'atkPct',    cname: '蚀骨',     cfmt: v => `妖铸反噬：气血上限 -${v}%` },
-    { curse: 'yaoSpeed',    bonus: 'atkIntPct', cname: '沉重',     cfmt: v => `妖铸反噬：移速 -${v}%` },
-    { curse: 'yaoCd',       bonus: 'atkPct',    cname: '滞涩',     cfmt: v => `妖铸反噬：技能冷却 +${v}%` },
-    { curse: 'yaoGain',     bonus: 'gainPct',   cname: '妖债',     cfmt: v => `妖铸反噬：功德获取 -${v}%` },
-    { curse: 'yaoShenli',   bonus: 'vamp',      cname: '噬灵',     cfmt: v => `妖铸反噬：每杀灵力 -${v}` },
+    { curse: 'yaoRecv',     bonus: 'atkPct',    cname: '重伤', cfmt: v => `重伤：受伤 +${v}%` },
+    { curse: 'yaoMaxHpCut', bonus: 'atkPct',    cname: '虚弱', cfmt: v => `虚弱：气血上限 -${v}%` },
+    { curse: 'yaoSpeed',    bonus: 'atkIntPct', cname: '迟缓', cfmt: v => `迟缓：移速 -${v}%` },
+    { curse: 'yaoCd',       bonus: 'atkPct',    cname: '硬直', cfmt: v => `硬直：技能冷却 +${v}%` },
+    { curse: 'yaoGain',     bonus: 'gainPct',   cname: '厄运', cfmt: v => `厄运：功德获取 -${v}%` },
+    { curse: 'yaoShenli',   bonus: 'vamp',      cname: '贪婪', cfmt: v => `贪婪：每杀灵力 -${v}` },
   ],
   // 命名素材
   NAMES: {
@@ -63,7 +63,7 @@ const Equip = {
     return 0;
   },
 
-  // 掉落一件装备（品阶/词缀值随掉落层缩放；极品+25%概率妖铸附加）
+  // 掉落一件装备（品阶/词缀值随掉落层缩放；极品+25%概率妖咒附加）
   roll(layer) {
     const tier = this.rollTier(layer);
     const slot = U.pick(Object.keys(this.SLOTS));
@@ -82,7 +82,7 @@ const Equip = {
       affixes[y.bonus] = (affixes[y.bonus] || 0) + bv;
       yaozhu = { curse: y.curse, val: 8 + 2 * tier, name: y.cname };
     }
-    const name = `${this.TIERS[tier]}·${yaozhu ? '妖铸·' : ''}${U.pick(this.NAMES[slot])}`;
+    const name = `${this.TIERS[tier]}·${yaozhu ? '妖咒·' : ''}${U.pick(this.NAMES[slot])}`;
     return { slot, tier, name, affixes, yaozhu };
   },
 
@@ -103,7 +103,7 @@ const Equip = {
     return old;
   },
 
-  // 五槽词缀汇总（Talents 各钩子从这里取；妖铸反噬值也在此并入）
+  // 五槽词缀汇总（Talents 各钩子从这里取；妖咒反噬值也在此并入）
   stats(run) {
     const out = {};
     for (const item of Object.values(run.equip || {})) {

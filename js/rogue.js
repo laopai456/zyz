@@ -45,11 +45,11 @@ const Rogue = {
   // ---- 单图30波 ----
   waveStage(wave) { return Math.min(10, Math.ceil(wave / 3)); },   // 关=3波（1-3自爆/4-6陨石/…/28-30终关）
   isFinalWave(wave) { return wave >= 30; },
-  // 每波讨伐配额：平民基准每3波+1（波1-3=3 … 波28-29=12），波与波之间肉眼可见地涨；
+  // 每波讨伐配额：平民基准每3波+1（波1-3=5 → 氪佬×1.5=8/卡奴5/读狗×0.6=3 … 波28-29=13），波与波之间肉眼可见地涨；
   // 数量再按各自难度系数（spawnMult）调整——氪佬怪多五成/读狗少而凶；祸福相依：事收益翻倍的代价是每波多杀一只
   waveQuota(wave) {
     const md = CONFIG.ROGUE.MODES[this.run && this.run.mode];
-    const base = (2 + Math.ceil(wave / 3)) * ((md && md.spawnMult) || 1);
+    const base = (4 + Math.ceil(wave / 3)) * ((md && md.spawnMult) || 1);
     return Math.max(1, Math.round(base) + (Origins.has(this.run, 'huofu') ? 1 : 0));
   },
   waveSpeedMult(wave) { return 1 + 0.02 * (wave - 1); },   // 波次提速：平民基准每波+2%（波30≈1.6倍），全难度同一条线（难度差走 mobMult 属性差）
@@ -238,10 +238,10 @@ const Rogue = {
     const gm = (1 + (Equip.stats(r).gainPct || 0) / 100) * Origins.gainMult(r)
       * (1 + 0.2 * Talents.count(r, 15))                          // 贪狼：击杀功德+20%/层
       * (this.count(r, 51) ? [1.05, 1.12, 1.22, 1.35, 1.5][this.gstage(r, 51)] : 1)   // 聚财（成长）
-      * (1 - (Equip.stats(r).yaoGain || 0) / 100);                // 妖铸反噬：功德-%
+      * (1 - (Equip.stats(r).yaoGain || 0) / 100);                // 妖咒反噬：功德-%
     r.merit += Math.round((reward.merit ?? CONFIG.ROGUE.MERIT_PER_KILL) * gm);
     let sl = (reward.shenli ?? CONFIG.ROGUE.SHENLI_PER_KILL);
-    sl = Math.max(0, sl - (Equip.stats(r).yaoShenli || 0));    // 妖铸反噬：每杀灵力-
+    sl = Math.max(0, sl - (Equip.stats(r).yaoShenli || 0));    // 妖咒反噬：每杀灵力-
     if (Events.has(r, 'xueji')) sl *= 0.5;                    // 血祭：灵力获取减半（换击杀回血）
     if (Math.random() < 0.3 * Talents.count(r, 18)) sl += 1;   // 灵掠：30%概率+1灵力
     r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + sl);
@@ -355,6 +355,10 @@ const Rogue = {
     return { exit, win, paid, base, keep, raw: r.merit };
   },
 
+  equipList(r) {                                      // 结算屏的装备宝物清单（按槽位序，空槽不列）
+    return Object.keys(Equip.SLOTS).filter(s => r.equip && r.equip[s]).map(s => ({ slot: s, it: r.equip[s] }));
+  },
+
   finishRun(exit) {
     const r = this.run;
     const win = r.won === true;
@@ -370,7 +374,8 @@ const Rogue = {
     }
     return {
       win, exit, settle,
-      layer: r.layer, lv: r.lv, kills: r.kills,
+      layer: r.layer, wave: r.wave, lv: r.lv, kills: r.kills,
+      equip: this.equipList(r),
       origin: r.origin ? Origins.byId(r.origin) : null,
       newCodex: Codex.drainNew(),                  // 本局新录图鉴（结算屏展示）
       talents: Object.entries(r.talents).map(([id, n]) => ({ t: Talents.byId(+id), n })),

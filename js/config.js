@@ -159,7 +159,7 @@ const CONFIG = {
       normal: { name: '平民', mobMult: 1,  spawnMult: 1,   tag: '中等', hearts: 1,  desc: '梭哈是一种智慧', deathLine: '你永远赚不到认知以外的钱' },
       whale:  { name: '氪佬', mobMult: 0.5, spawnMult: 1.5, tag: '简单', hearts: 10, desc: '有钱就是可以为所欲为', deathLine: '无非氪得不够多罢了' },
       loan:   { name: '卡奴', mobMult: 2,  spawnMult: 1,   tag: '困难', hearts: 3,  desc: '风浪越大鱼越贵', deathLine: '不要慌，是技术性调整' },
-      lever:  { name: '读狗', mobMult: 10, spawnMult: 0.6, tag: '地狱', rewardMult: 3, hearts: 20, empty: true, desc: '老实修仙，很枯燥吧？', deathLine: '天台风好大，我好冷' },   // 杠杆透支：亮20颗空心的心，实际0心，一碰就死
+      lever:  { name: '读狗', mobMult: 10, spawnMult: 0.6, tag: '地狱', rewardMult: 3, hearts: 20, empty: true, atkMult: 2.5, desc: '老实修仙，很枯燥吧？', deathLine: '天台风好大，我好冷', deathLines: ['天台风好大，我好冷', '不是修仙害了你，是这个乱世害了你啊。', '事到如今，最对不起的就是家人'] },   // 杠杆透支：亮20颗空心的心，实际0心，一碰就死；失败标题三选一随机；刀补2.5×=妖物10×血但刀也快2.5倍（等效4×，开局再送一件随机宝物）
     },
     AD_GIFT: { merit: 120 },              // 看广告新手礼包：功德+回春丹+护身符+妖物0.8倍
     LOAN: { merit: 400, atkPct: 15, speedPct: 10, drainPct: 1 },   // 网贷：开局功德+攻速buff，利息按心计（v9：约20秒一颗）

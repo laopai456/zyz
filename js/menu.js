@@ -782,17 +782,180 @@ const MenuUI = {
     ctx.restore();
   },
 
+  // 氪佬谢幕：金光天柱里戴着光环缓缓上浮，云往下掠——死了也是上天堂
+  _heavenScene(ctx, t) {
+    const W = CONFIG.LOGICAL_W, H = CONFIG.LOGICAL_H;
+    ctx.save();
+    ctx.fillStyle = '#0a0d18'; ctx.fillRect(0, 0, W, H);
+    const warm = ctx.createLinearGradient(0, 0, 0, H);   // 上暖下暗：天堂在上
+    warm.addColorStop(0, 'rgba(255,209,102,0.30)');
+    warm.addColorStop(0.5, 'rgba(255,209,102,0.10)');
+    warm.addColorStop(1, 'rgba(6,8,16,0)');
+    ctx.fillStyle = warm; ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 4; i++) {                        // 天光斜柱，缓缓摆
+      const rx = 40 + i * 84 + Math.sin(t / 900 + i) * 10;
+      ctx.fillStyle = 'rgba(255,214,120,0.07)';
+      ctx.beginPath(); ctx.moveTo(rx, 0); ctx.lineTo(rx + 26, 0); ctx.lineTo(rx + 96, H); ctx.lineTo(rx + 56, H); ctx.fill();
+    }
+    for (let i = 0; i < 7; i++) {                        // 云往下掠=人在升（两层视差）
+      const layer = i % 2, sp = layer ? 34 : 20;
+      const cy = ((t / 1000 * sp + i * 167) % (H + 120)) - 60;
+      const cx = 30 + (i * 71) % (W - 90);
+      ctx.fillStyle = layer ? 'rgba(200,210,240,0.13)' : 'rgba(200,210,240,0.08)';
+      ctx.beginPath(); ctx.ellipse(cx, cy, 44 - layer * 12, 12 - layer * 3, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    for (let i = 0; i < 10; i++) {                       // 金屑上飘
+      const py = H - ((t / 10 + i * 97) % (H + 60));
+      const px = 24 + (i * 89) % (W - 48);
+      ctx.fillStyle = 'rgba(255,214,102,0.4)';
+      ctx.fillRect(px, py, 2, 2);
+    }
+    const spr = Pixel.sprites['taoist'];
+    const cyc = (t / 10) % (H + 200);                    // 缓缓升天，出画即换下一个
+    const y = H + 80 - cyc;
+    const x = 180 + Math.sin(t / 500) * 10;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.sin(t / 700) * 0.12);
+    Pixel.drawSprite(ctx, spr, 0, 0, 1.9, 0);
+    ctx.restore();
+    ctx.save();                                          // 头顶光环
+    ctx.translate(x, y - 34);
+    ctx.strokeStyle = 'rgba(255,214,102,0.75)'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+    ctx.restore();
+  },
+
+  // 卡奴谢幕：星空下的水面，人缓缓下沉，气泡上冒，越沉越暗——网贷的尽头是海底
+  _seaScene(ctx, t) {
+    const W = CONFIG.LOGICAL_W, H = CONFIG.LOGICAL_H;
+    ctx.save();
+    ctx.fillStyle = '#0a0d18'; ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 14; i++) {                       // 岸上夜空的疏星
+      ctx.fillStyle = 'rgba(200,210,240,0.25)';
+      ctx.fillRect((i * 61) % (W - 20) + 10, (i * 47) % 130 + 8, 2, 2);
+    }
+    const WL = 190 + Math.sin(t / 800) * 6;              // 水面线（轻涌）
+    const sea = ctx.createLinearGradient(0, WL, 0, H);
+    sea.addColorStop(0, 'rgba(30,80,105,0.85)');
+    sea.addColorStop(0.45, 'rgba(16,45,66,0.94)');
+    sea.addColorStop(1, 'rgba(3,8,14,1)');
+    ctx.fillStyle = sea; ctx.fillRect(0, WL, W, H - WL);
+    ctx.strokeStyle = 'rgba(140,210,230,0.5)'; ctx.lineWidth = 2;   // 水面高光波
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 8) {
+      const wy = WL + Math.sin(x / 34 + t / 300) * 3;
+      if (x === 0) ctx.moveTo(x, wy); else ctx.lineTo(x, wy);
+    }
+    ctx.stroke();
+    for (let i = 0; i < 9; i++) {                        // 气泡上冒，出水就散
+      const by = H - ((t / 9 + i * 143) % (H - WL + 80));
+      const bx2 = 30 + (i * 67) % (W - 60) + Math.sin(t / 400 + i) * 4;
+      if (by > WL + 12) {
+        ctx.strokeStyle = 'rgba(190,230,240,0.35)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(bx2, by, 2 + (i % 3), 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+    const spr = Pixel.sprites['taoist'];
+    const cyc = (t / 11) % (H + 160);                    // 无力下沉：苦海无涯
+    const y = WL - 30 + cyc;
+    const x = 180 + Math.sin(t / 650) * 8;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.sin(t / 600) * 0.2);
+    Pixel.drawSprite(ctx, spr, 0, 0, 1.9, 0);
+    ctx.restore();
+    const g = ctx.createLinearGradient(0, H - 200, 0, H);  // 深处渐黑：不见底
+    g.addColorStop(0, 'rgba(3,8,14,0)'); g.addColorStop(1, 'rgba(2,5,10,0.98)');
+    ctx.fillStyle = g; ctx.fillRect(0, H - 200, W, 200);
+    ctx.restore();
+  },
+
+  // 读狗专属坠楼：天台边上站一拍，然后纵身一跃——是跳的，不是掉的（4.2秒一循环，跳完下一个读狗又上来了）
+  _leapScene(ctx, t) {
+    const W = CONFIG.LOGICAL_W, H = CONFIG.LOGICAL_H;
+    ctx.save();
+    ctx.fillStyle = '#0a0d18'; ctx.fillRect(0, 0, W, H);
+    // 远景楼群剪影（几乎不动，垫层次）
+    ctx.fillStyle = '#101524';
+    [[0, 300, 60, 340], [66, 380, 44, 260], [252, 330, 52, 310], [310, 410, 50, 230]].forEach(([x, y, w2, h2]) => ctx.fillRect(x, y, w2, h2));
+    // 两排近楼立面：窗往上滚=人在坠
+    const spd = t / 1000 * 210;
+    for (const bx of [14, 268]) {
+      const bw = 78;
+      ctx.fillStyle = '#141a2e'; ctx.fillRect(bx - 8, 0, bw + 16, H);
+      const off = spd % 46;
+      for (let fy = -46 + off; fy < H; fy += 46) {
+        ctx.fillStyle = '#1c2440'; ctx.fillRect(bx, fy, bw, 32);
+        for (let wx = 0; wx < 4; wx++) {
+          const row = Math.floor((fy - off) / 46) + wx + (bx > 100 ? 1 : 0);
+          ctx.fillStyle = (row * 7) % 5 === 0 ? 'rgba(255,214,102,0.5)' : 'rgba(90,100,140,0.22)';
+          ctx.fillRect(bx + 8 + wx * 17, fy + 8, 11, 15);
+        }
+      }
+    }
+    // 天台：楼顶板 + 女儿墙 + 缺口边缘（画面顶端固定，风线掠过）
+    ctx.fillStyle = '#232b4c'; ctx.fillRect(60, 62, 240, 12);          // 楼顶板
+    ctx.fillStyle = '#2c3760'; ctx.fillRect(60, 50, 240, 14);          // 女儿墙
+    ctx.fillStyle = '#3a4878'; ctx.fillRect(150, 48, 84, 3);           // 缺口边沿高光（一跃的位置）
+    ctx.fillStyle = '#1a2138'; ctx.fillRect(150, 62, 84, 12);          // 缺口（矮一截，人从这里出去）
+    ctx.strokeStyle = 'rgba(180,195,235,0.16)'; ctx.lineWidth = 1;
+    for (let i = 0; i < 8; i++) {                      // 风速线
+      const lx = 40 + ((i * 53 + Math.floor(t / 90)) % (W - 80));
+      const ly = (t / 3 + i * 137) % (H + 80) - 40;
+      ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx, ly + 46); ctx.stroke();
+    }
+    // 小人三幕：立（1.15s，风里轻晃）→ 跃（0.35s 前抛弧线）→ 坠（加速下落，越掉越小）
+    const CYC = 4.4, ph = (t / 1000) % CYC;
+    const EX = 192, EY = 42;                            // 缺口边沿站位/脚底基准
+    let x = EX, y = EY, scale = 2.2, rot = 0;
+    if (ph < 1.15) {                                    // 第一幕：立于边缘，衣袂在风里
+      y = EY + Math.sin(t / 170) * 1.6;
+      rot = Math.sin(t / 260) * 0.06;
+    } else {
+      const ft = ph - 1.15;
+      if (ft < 0.35) {                                  // 第二幕：一跃——先上前抛，过沿即坠
+        const k = ft / 0.35;
+        x = EX + 26 * k;
+        y = EY - 30 * Math.sin(k * Math.PI) + 10 * k * k;
+        rot = 0.1 * k;
+      } else {                                          // 第三幕：自由落体，翻滚着远去
+        const tt = ft - 0.35;
+        x = EX + 26 + Math.sin(ft / 160) * 12;
+        y = EY - 10 + 60 * tt + 300 * tt * tt;
+        scale = Math.max(0.45, 2.2 - (y / H) * 1.6);
+        rot = Math.min(0.55, tt * 0.5);
+      }
+    }
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    Pixel.drawSprite(ctx, Pixel.sprites['taoist'], 0, 0, scale, 0);
+    ctx.restore();
+    const g = ctx.createLinearGradient(0, H - 160, 0, H);   // 底部渐黑：不见底
+    g.addColorStop(0, 'rgba(6,8,16,0)'); g.addColorStop(1, 'rgba(6,8,16,0.96)');
+    ctx.fillStyle = g; ctx.fillRect(0, H - 160, W, 160);
+    ctx.restore();
+  },
+
   drawSettle(ctx) {
     UI.begin();
     const S = Main.settle, W = CONFIG.LOGICAL_W;
-    const falling = !S.win && !S.cashout;             // 力尽身陨：小人坠楼，一直掉
-    if (falling) this._fallScene(ctx, performance.now());
+    const falling = !S.win && !S.cashout;             // 力尽身陨：各档谢幕演出按难度分流
+    if (falling) {
+      const md = Rogue.run ? Rogue.run.mode : null;
+      if (md === 'lever') this._leapScene(ctx, performance.now());          // 读狗：天台一跃——是跳的，不是掉的
+      else if (md === 'whale') this._heavenScene(ctx, performance.now());   // 氪佬：死了也是上天堂
+      else if (md === 'loan') this._seaScene(ctx, performance.now());       // 卡奴：沉沦苦海
+      else this._fallScene(ctx, performance.now());                         // 平民：什么也没变，就是失败
+    }
     ctx.fillStyle = `rgba(6,8,16,${falling ? 0.5 : 0.82})`; ctx.fillRect(0, 0, W, CONFIG.LOGICAL_H);
-    const w = 300, h = 380, x = (W - w) / 2, y = 120;
+    const w = 300, h = 400, x = (W - w) / 2, y = 120;
     UI.panel(ctx, x, y, w, h, { border: S.win ? '#4a9a6a' : S.cashout ? '#9a8a4a' : '#9a4a5a', corner: S.win ? '#66cc88' : S.cashout ? '#e8d9a0' : '#ff8a9a' });
     ctx.textAlign = 'center';
-    const dl = !S.win && !S.cashout && Rogue.run && CONFIG.ROGUE.MODES[Rogue.run.mode]
-      ? CONFIG.ROGUE.MODES[Rogue.run.mode].deathLine : null;
+    const md = !S.win && !S.cashout && Rogue.run ? CONFIG.ROGUE.MODES[Rogue.run.mode] : null;
+    const dl = md ? (S._dl || (S._dl = U.pick(md.deathLines || [md.deathLine]))) : null;   // 失败标题按档随机抽，钉在本屏结算对象上（每帧重画不闪换）
     ctx.font = dl ? 'bold 19px "Microsoft YaHei", sans-serif' : 'bold 26px "Microsoft YaHei", sans-serif';
     ctx.save();
     ctx.shadowColor = S.win ? 'rgba(46,204,113,0.5)' : S.cashout ? 'rgba(232,217,160,0.4)' : 'rgba(255,107,129,0.5)'; ctx.shadowBlur = 12;
@@ -802,8 +965,7 @@ const MenuUI = {
     // 梗行：赌狗黑话只管调味，账目在下面面向老实人
     const st = S.settle || {};
     ctx.font = 'bold 13px "Microsoft YaHei", sans-serif';
-    if (S.retry) { ctx.fillStyle = '#7de89a'; ctx.fillText('新手保护期 · 庄家放水首死不收', W / 2, y + 72); }
-    else if (S.cashout) { ctx.fillStyle = '#e8d9a0'; ctx.fillText('老实修炼，很枯燥吧？', W / 2, y + 72); }
+    if (S.cashout) { ctx.fillStyle = '#e8d9a0'; ctx.fillText('老实修炼，很枯燥吧？', W / 2, y + 72); }
     else if (S.win) { ctx.fillStyle = '#ffe66d'; ctx.fillText('十局九输？你就是那十分之一', W / 2, y + 72); }
     ctx.font = '13px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#c9cede';
     const lines = [];
@@ -813,14 +975,17 @@ const MenuUI = {
       else if (S.cashout) lines.push(`收山奖+${st.base} · 净剩带走+${st.keep} → 共 ${st.paid}`);
       else lines.push(`应收 ${st.base + st.keep} · 力尽折半 → 入账 ${st.paid}`);
     } else lines.push(`本局功德 +${S.merit != null ? S.merit : 0}（已入账）`);
-    lines.push(`倒在了第 ${S.layer} 层 · Lv.${S.lv} · 斩妖 ${S.kills}`);
+    lines.push(`倒在了第 ${S.layer} 层 · 第 ${S.wave != null ? S.wave : '?'} 波 · Lv.${S.lv} · 斩妖 ${S.kills}`);
     if (!S.win && !S.retry && st.paid != null) {
       if (st.paid <= 10) lines.push('这是一个从零到负数的故事');            // 拟股喵喵开场白：负债人生
       else if (st.paid < 80) lines.push('本局战绩：关灯吃面');
-      if (S.layer <= 3) lines.push('谁家孩子天天哭，哪个上桌天天输');
-      else if (S.layer <= 5) lines.push('不是妖物害了你，是这乱世害了你啊');
-      else if (S.layer <= 6) lines.push('事到如今，最对不起的就是家人……');
+      const lever = Rogue.run && Rogue.run.mode === 'lever';               // 读狗：失败标题池自带味，行内不再叠层嘲讽
       if (Rogue.run && Rogue.run._layerBet) lines.push('问你赢了输了——你说悟了');
+      if (!lever) {
+        if (S.layer <= 3) lines.push('谁家孩子天天哭，哪个上桌天天输');
+        else if (S.layer <= 5) lines.push('不是妖物害了你，是这乱世害了你啊');
+        else if (S.layer <= 6) lines.push('事到如今，最对不起的就是家人……');
+      }
     }
     if (S.cashout && S.layer < 5) lines.push('庄家嘀咕：格局小了');
     if (S.win) lines.push('伟大，无需多言');
@@ -830,33 +995,39 @@ const MenuUI = {
       ctx.font = '12px "Microsoft YaHei", sans-serif';
       S.talents.slice(0, 5).forEach((e, i) => {
         ctx.fillStyle = '#a8b3d8';
-        ctx.fillText(`${e.t.name} ×${e.n}`, W / 2 - 60, y + 200 + i * 19);
+        ctx.fillText(`${e.t.name} ×${e.n}`, W / 2 - 60, y + 234 + i * 19);
         ctx.textAlign = 'left';
         ctx.fillStyle = '#6f7590';
-        ctx.fillText(e.t.desc, x + 120, y + 200 + i * 19);
+        ctx.fillText(e.t.desc, x + 120, y + 234 + i * 19);
         ctx.textAlign = 'center';
       });
     } else {
-      ctx.fillStyle = '#6f7590'; ctx.fillText('（无）', W / 2, y + 200);
+      ctx.fillStyle = '#6f7590'; ctx.fillText('（无）', W / 2, y + 234);
     }
+    // 装备宝物清单（死时穿在身上的才算「获得的」）
+    ctx.font = '12px "Microsoft YaHei", sans-serif';
+    ctx.fillStyle = '#ffd166';
+    ctx.fillText(S.equip && S.equip.length
+      ? '装备宝物：' + S.equip.map(e => `${Equip.SLOTS[e.slot] || e.slot}·${e.it.name}`).join('、')
+      : '装备宝物：（无）', W / 2, y + 316, w - 20);
     // 功法 / 剩余道具
     ctx.font = '12px "Microsoft YaHei", sans-serif';
     if (S.gongfa && S.gongfa.length) {
       ctx.fillStyle = '#c8a2ff';
-      ctx.fillText('功法：' + S.gongfa.join('、'), W / 2, y + 296, w - 20);
+      ctx.fillText('功法：' + S.gongfa.join('、'), W / 2, y + 330, w - 20);
     }
     if (S.items && S.items.length) {
       ctx.fillStyle = '#ffd166';
-      ctx.fillText('行囊余：' + S.items.join('、'), W / 2, y + 310, w - 20);
+      ctx.fillText('行囊余：' + S.items.join('、'), W / 2, y + 344, w - 20);
     }
     if (S.newCodex && S.newCodex.length) {            // 死亡即进展：本局新录图鉴
       ctx.fillStyle = '#c8a2ff';
       const more = S.newCodex.length > 3 ? ` 等${S.newCodex.length}条` : '';
-      ctx.fillText('图鉴新录：' + S.newCodex.slice(0, 3).map(e => e.name).join('、') + more, W / 2, y + 324, w - 20);
+      ctx.fillText('图鉴新录：' + S.newCodex.slice(0, 3).map(e => e.name).join('、') + more, W / 2, y + 358, w - 20);
     }
     if (S.retry) {
-      UI.button(ctx, x + 24, y + h - 46, 124, 36, '重打此房', { id: 'retryRoom', color: '#1f6f43', border: '#7fce9e' });
-      UI.button(ctx, x + 156, y + h - 46, 124, 36, '返回山门', { id: 'toMenu', color: '#4a4480' });
+      UI.button(ctx, x + 24, y + h - 46, 124, 36, '我命由我不由天', { id: 'retryRoom', color: '#1f6f43', border: '#7fce9e', size: 12 });
+      UI.button(ctx, x + 156, y + h - 46, 124, 36, '认命', { id: 'toMenu', color: '#4a4480' });
     } else {
       UI.button(ctx, x + 80, y + h - 46, w - 160, 36, '返回山门', { id: 'toMenu', color: '#4a4480' });
     }
