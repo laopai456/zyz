@@ -915,7 +915,30 @@ const MenuUI = {
       else this._walkScene(ctx, st);                                    // 平民：夜路走路回家
     }
     ctx.fillStyle = `rgba(6,8,16,${falling ? 0.5 : 0.82})`; ctx.fillRect(0, 0, W, CONFIG.LOGICAL_H);
-    const w = 300, h = 400, x = (W - w) / 2, y = 120;
+    const w = 300, x = (W - w) / 2, y = 120;
+    const st = S.settle || {};
+    // 梗行先攒好：面板要多高、梗行有没有富余，都得先知道账
+    const flavor = [];
+    if (S.win) flavor.push('伟大，无需多言');
+    if (S.cashout && S.layer < 5) flavor.push('庄家嘀咕：格局小了');
+    if (!S.win && !S.retry && st.paid != null) {
+      if (st.paid <= 10) flavor.push('这是一个从零到负数的故事');            // 拟股喵喵开场白：负债人生
+      else if (st.paid < 80) flavor.push('本局战绩：关灯吃面');
+      const lever = Rogue.run && Rogue.run.mode === 'lever';               // 读狗：失败标题池自带味，行内不再叠层嘲讽
+      if (Rogue.run && Rogue.run._waveBet) flavor.push('问你赢了输了——你说悟了');
+      if (!lever) {
+        if (S.layer <= 3) flavor.push('谁家孩子天天哭，哪个上桌天天输');
+        else if (S.layer <= 5) flavor.push('不是妖物害了你，是这乱世害了你啊');
+        else if (S.layer <= 6) flavor.push('事到如今，最对不起的就是家人……');
+      }
+    }
+    const nTal = S.talents.length, nEq = S.equip ? S.equip.length : 0;
+    const nMisc = (S.gongfa && S.gongfa.length ? 1 : 0) + (S.items && S.items.length ? 1 : 0) + (S.newCodex && S.newCodex.length ? 1 : 0);
+    const contentH = (S.retry || st.paid == null ? 21 : 42) + flavor.length * 18     // 正账 + 梗行
+      + 18 + (nTal ? Math.min(nTal, 5) * 17 + (nTal > 5 ? 15 : 0) : 15)              // 心法节
+      + 18 + (nEq ? Math.min(nEq, 4) * 16 + (nEq > 4 ? 15 : 0) : 15)                 // 装备节
+      + nMisc * 16;
+    const h = Math.max(300, Math.min(400, 96 + contentH + 58));   // 面板随内容伸缩：空屏不空转，满屏截断兜底
     UI.panel(ctx, x, y, w, h, { border: S.win ? '#4a9a6a' : S.cashout ? '#9a8a4a' : '#9a4a5a', corner: S.win ? '#66cc88' : S.cashout ? '#e8d9a0' : '#ff8a9a' });
     ctx.textAlign = 'center';
     const md = !S.win && !S.cashout && Rogue.run ? CONFIG.ROGUE.MODES[Rogue.run.mode] : null;
@@ -926,70 +949,65 @@ const MenuUI = {
     ctx.fillStyle = S.win ? '#2ecc71' : S.cashout ? '#e8d9a0' : '#ff6b81';
     ctx.fillText(S.win ? '大的要来了' : S.cashout ? '问你赢了输了，你说悟了' : dl || '力 尽 身 陨', W / 2, y + 46);
     ctx.restore();
-    // 梗行：赌狗黑话只管调味，账目在下面面向老实人
-    const st = S.settle || {};
     ctx.font = 'bold 13px "Microsoft YaHei", sans-serif';
     if (S.cashout) { ctx.fillStyle = '#e8d9a0'; ctx.fillText('老实修炼，很枯燥吧？', W / 2, y + 72); }
     else if (S.win) { ctx.fillStyle = '#ffe66d'; ctx.fillText('十局九输？你就是那十分之一', W / 2, y + 72); }
-    ctx.font = '13px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#c9cede';
-    const lines = [];
+    ctx.font = '13px "Microsoft YaHei", sans-serif';
+    // 流式排版：内容从上往下排，按钮区让位——装不下先砍梗行、再截清单，宝物再多也不挤爆
+    let cy = y + 96;
+    const BOT = y + h - 58;                                            // 按钮区顶再留一口呼吸
+    const F12 = '12px "Microsoft YaHei", sans-serif', F12B = 'bold 12px "Microsoft YaHei", sans-serif';
+    const line = (t, color = '#c9cede', font = '13px "Microsoft YaHei", sans-serif', lh = 21) => {
+      if (cy > BOT) return;                                            // 挤不下的行直接省略，绝不压到按钮上
+      ctx.font = font; ctx.fillStyle = color;
+      ctx.fillText(t, W / 2, cy, w - 24);
+      cy += lh;
+    };
     if (S.retry) {
-      lines.push('本局功德 +0');   // 两个按钮各干什么，按钮底下有小字，不在这里绕圈
+      line('本局功德 +0');   // 两个按钮各干什么，按钮底下有小字，不在这里绕圈
     }
     else if (st.paid != null) {
-      if (S.win) lines.push(`头奖+150 · 收手奖+${st.base} · 净剩+${st.keep} → 共 ${st.paid}`);
-      else if (S.cashout) lines.push(`收手奖+${st.base} · 净剩带走+${st.keep} → 共 ${st.paid}`);
-      else lines.push(`应收 ${st.base + st.keep} · 力尽折半 → 入账 ${st.paid}`);
-    } else lines.push(`本局功德 +${S.merit != null ? S.merit : 0}（已入账）`);
-    lines.push(`${S.death ? '倒在了' : '走到了'}第 ${S.layer} 层 · 第 ${S.wave != null ? S.wave : '?'} 波 · Lv.${S.lv} · 斩妖 ${S.kills}`);   // 活着收手/通关不说「倒在」（盲测赵姐：我人没死怎么就倒了）
-    if (!S.win && !S.retry && st.paid != null) {
-      if (st.paid <= 10) lines.push('这是一个从零到负数的故事');            // 拟股喵喵开场白：负债人生
-      else if (st.paid < 80) lines.push('本局战绩：关灯吃面');
-      const lever = Rogue.run && Rogue.run.mode === 'lever';               // 读狗：失败标题池自带味，行内不再叠层嘲讽
-      if (Rogue.run && Rogue.run._waveBet) lines.push('问你赢了输了——你说悟了');
-      if (!lever) {
-        if (S.layer <= 3) lines.push('谁家孩子天天哭，哪个上桌天天输');
-        else if (S.layer <= 5) lines.push('不是妖物害了你，是这乱世害了你啊');
-        else if (S.layer <= 6) lines.push('事到如今，最对不起的就是家人……');
-      }
-    }
-    if (S.cashout && S.layer < 5) lines.push('庄家嘀咕：格局小了');
-    if (S.win) lines.push('伟大，无需多言');
-    lines.push('本局心法：');
-    lines.forEach((t, i) => ctx.fillText(t, W / 2, y + 96 + i * 22));
+      if (S.win) line(`头奖+150 · 收手奖+${st.base} · 净剩+${st.keep} → 共 ${st.paid}`);
+      else if (S.cashout) line(`收手奖+${st.base} · 净剩带走+${st.keep} → 共 ${st.paid}`);
+      else line(`应收 ${st.base + st.keep} · 力尽折半 → 入账 ${st.paid}`);
+    } else line(`本局功德 +${S.merit != null ? S.merit : 0}（已入账）`);
+    line(`${S.death ? '倒在了' : '走到了'}第 ${S.layer} 层 · 第 ${S.wave != null ? S.wave : '?'} 波 · Lv.${S.lv} · 斩妖 ${S.kills}`);   // 活着收手/通关不说「倒在」（盲测赵姐：我人没死怎么就倒了）
+    // 梗行（上面已攒好）：给心法/装备两节留足位置，有富余才上，装不下从尾砍
+    const reserve = 18 + Math.min(nTal, 5) * 17 + 18 + 18 + Math.min(nEq, 4) * 16 + 15;
+    while (flavor.length && cy + reserve > BOT) flavor.pop();
+    flavor.forEach(t => line(t, '#8a94c4', '13px "Microsoft YaHei", sans-serif', 18));
+    // 本局心法（两列：名+词条）
+    line('本局心法：', '#8a94c4', F12B, 18);
     if (S.talents.length) {
-      ctx.font = '12px "Microsoft YaHei", sans-serif';
-      S.talents.slice(0, 5).forEach((e, i) => {
-        ctx.fillStyle = '#a8b3d8';
-        ctx.fillText(`${e.t.name} ×${e.n}`, W / 2 - 60, y + 234 + i * 19);
+      S.talents.slice(0, 5).forEach(e => {
+        if (cy > BOT) return;
+        ctx.font = F12; ctx.fillStyle = '#a8b3d8';
+        ctx.fillText(`${e.t.name} ×${e.n}`, W / 2 - 64, cy, 104);
         ctx.textAlign = 'left';
         ctx.fillStyle = '#6f7590';
-        ctx.fillText(e.t.desc, x + 120, y + 234 + i * 19);
+        ctx.fillText(e.t.desc, x + 116, cy, w - 136);
         ctx.textAlign = 'center';
+        cy += 17;
       });
-    } else {
-      ctx.fillStyle = '#6f7590'; ctx.fillText('（无）', W / 2, y + 234);
-    }
-    // 装备宝物清单（死时穿在身上的才算「获得的」）
-    ctx.font = '12px "Microsoft YaHei", sans-serif';
-    ctx.fillStyle = '#ffd166';
-    ctx.fillText(S.equip && S.equip.length
-      ? '装备宝物：' + S.equip.map(e => `${Equip.SLOTS[e.slot] || e.slot}·${e.it.name}`).join('、')
-      : '装备宝物：（无）', W / 2, y + 316, w - 20);
-    // 功法 / 剩余道具
-    ctx.font = '12px "Microsoft YaHei", sans-serif';
+      if (S.talents.length > 5) line(`……等 ${S.talents.length - 5} 条`, '#6f7590', F12, 15);
+    } else line('（无）', '#6f7590', F12, 15);
+    // 装备宝物（死时穿在身上的才算「获得的」）：一件一行，多则截断报数
+    line('装备宝物：', '#ffd166', F12B, 18);
+    if (S.equip && S.equip.length) {
+      S.equip.slice(0, 4).forEach(e => line(`${Equip.SLOTS[e.slot] || e.slot}·${e.it.name}`, '#ffd166', F12, 16));
+      if (S.equip.length > 4) line(`……等 ${S.equip.length - 4} 件`, '#6f7590', F12, 15);
+    } else line('（无）', '#6f7590', F12, 15);
+    // 功法 / 剩余道具 / 新录图鉴：有位置就上
     if (S.gongfa && S.gongfa.length) {
-      ctx.fillStyle = '#c8a2ff';
-      ctx.fillText('功法：' + S.gongfa.join('、'), W / 2, y + 330, w - 20);
+      const g = S.gongfa.slice(0, 2).join('、') + (S.gongfa.length > 2 ? ` 等${S.gongfa.length}门` : '');
+      line('功法：' + g, '#c8a2ff', F12, 16);
     }
     if (S.items && S.items.length) {
-      ctx.fillStyle = '#ffd166';
-      ctx.fillText('行囊余：' + S.items.join('、'), W / 2, y + 344, w - 20);
+      line('行囊余：' + S.items.slice(0, 3).join('、') + (S.items.length > 3 ? ` 等${S.items.length}件` : ''), '#ffd166', F12, 16);
     }
     if (S.newCodex && S.newCodex.length) {            // 死亡即进展：本局新录图鉴
-      ctx.fillStyle = '#c8a2ff';
       const more = S.newCodex.length > 3 ? ` 等${S.newCodex.length}条` : '';
-      ctx.fillText('图鉴新录：' + S.newCodex.slice(0, 3).map(e => e.name).join('、') + more, W / 2, y + 358, w - 20);
+      line('图鉴新录：' + S.newCodex.slice(0, 3).map(e => e.name).join('、') + more, '#c8a2ff', F12, 16);
     }
     if (S.retry) {
       UI.button(ctx, x + 24, y + h - 46, 124, 36, '我命由我不由天', { id: 'retryRoom', color: '#1f6f43', border: '#7fce9e', size: 12 });
