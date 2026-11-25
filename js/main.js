@@ -45,6 +45,7 @@ const Main = {
     window.addEventListener('pointerdown', () => Sfx.ensure());
     window.addEventListener('keydown', () => Sfx.ensure());
     this.canvas.addEventListener('pointerdown', e => {
+      this._kick();                                   // 主循环停摆时（窗口被遮挡 rAF 停发/后台定时器节流）先补一帧：点按要读新按钮表
       try { this.canvas.setPointerCapture(e.pointerId); } catch (err) { /* 合成指针可忽略 */ }
       const { x, y } = pt(e);
       if (this.scene === 'battle') this.battle.onDown(x, y);
@@ -90,8 +91,9 @@ const Main = {
     });
     this.canvas.addEventListener('pointerup', e => {
       const { x, y } = pt(e);
+      const roomGesture = this.scene === 'room' && this.room && this._pd && e.pointerId === this._pid;
       if (this.scene === 'battle') this.battle.onUp(x, y);
-      else if (this.scene === 'room' && this.room && this._pd && e.pointerId === this._pid) {
+      else if (roomGesture) {
         if (!this._held) {                                  // 翻滚已在滑动中触发：松手只补点按
           if (!this._swiped) this.room.onTap(x, y);
         }
@@ -106,12 +108,18 @@ const Main = {
       else if (this.scene === 'codex') MenuUI.clickCodex(x, y);
       else if (this.scene === 'enlighten') MenuUI.clickEnlighten(x, y);
       else if (this.scene === 'settle') MenuUI.clickSettle(x, y);
-      this._lastPtrUp = performance.now();
+      // 只有真被指针管道消费的 up 才盖 _lastPtrUp：手势校验没过的 up（丢手势/换 id）不能压住 click 兜底，
+      // 否则两条管道全哑（试玩「单点必死、乱点偶尔过」的另一条腿）
+      if (this.scene !== 'room' || roomGesture) {
+        this._lastPtrUp = performance.now();
+        this._kick();                                 // 补一帧：点按结果立刻上屏（主循环停摆时屏幕不再钉死在旧帧）
+      }
     });
     // click 兜底管道：部分合成环境/个别 WebView 只发 click 不发配对指针事件（或 pointerId 对不上），
     // room 分支会因 _pd/pointerId 校验被吞。600ms 内出现过真指针抬起的不重复处理。
     this.canvas.addEventListener('click', e => {
       const { x, y } = pt(e);
+      this._kick();                                   // 纯 click 环境（无配对指针事件）同样先补一帧再命中
       if (performance.now() - (this._lastPtrUp || 0) < 600) return;
       if (this.scene === 'room' && this.room) { this.room.onTap(x, y); return; }
       if (this.scene === 'menu') MenuUI.clickMenu(x, y);
@@ -154,6 +162,13 @@ const Main = {
     const s = Math.min(window.innerWidth / CONFIG.LOGICAL_W, window.innerHeight / CONFIG.LOGICAL_H);
     this.canvas.style.width = `${CONFIG.LOGICAL_W * s}px`;
     this.canvas.style.height = `${CONFIG.LOGICAL_H * s}px`;
+  },
+
+  // 输入驱动补帧：窗口被遮挡时 Chrome 停发 rAF（可见态遮挡检测）、后台标签页把定时器节流到 1s~1次/分钟，
+  // 主循环停摆期间画布与 UI.btns 钉在旧帧，而指针事件照常送达——点按读旧按钮表+结果不上屏＝「弹窗按钮点不动」。
+  // 手势前后各补一帧（循环正常时 _lastFrameAt 新鲜，这里直接跳过，零开销）：读新按钮表 + 结果立刻画出来。
+  _kick() {
+    if (performance.now() - this._lastFrameAt > 200) this._loop(performance.now());
   },
 
   // ---- Run 流转 ----

@@ -1831,7 +1831,7 @@ class RoomScene {
     } else if (roll < T[3] && !Origins.has(r, 'kongshou')) {   // 补给：功德+随机装备（空手：补给改判无事）
       const merit = Math.round(22 + r.layer * 3) * (Origins.has(r, 'zhaocaijin') ? 2 : 1);   // 招财进宝：补给功德翻倍
       this.state = 'chest'; Sfx.play('chest');
-      this.modal = { kind: 'chest', merit, equip: Equip.roll(r.layer + (Origins.has(r, 'zhaocaijin') ? 4 : 1)), title: '波间补给' };
+      this.modal = { kind: 'chest', merit, equip: Equip.roll(r.layer + (Origins.has(r, 'zhaocaijin') ? 4 : 1)), title: '波间补给', _meritPending: true };
     } else {
       if (Origins.has(r, 'shiyi')) {                  // 拾遗：空手也有拾获
         const g = Math.round(8 * Talents.evMult(r));
@@ -1943,6 +1943,11 @@ class RoomScene {
   // 宝箱收下：有装备则转入装备抉择弹窗，否则直接开门
   _chestOk() {
     const M = this.modal, r = Rogue.run;
+    if (M && M._meritPending) {                       // 波间补给：领取时才真实入账（弹窗只报数不进账的活bug；走统一收支口，读狗局吃×3倍率与波间保底同口径）
+      Rogue.gainMerit(r, M.merit);
+      r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + CONFIG.ROGUE.CHEST.shenli);
+      M._meritPending = false;
+    }
     if (M && M.equip) { this.modal = { kind: 'equip', item: M.equip }; return; }
     this.modal = null; this.state = 'clear'; this._openDoors(Rogue.rollDoors());
   }

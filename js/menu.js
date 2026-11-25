@@ -227,8 +227,18 @@ const MenuUI = {
 
     // 3_Resource 香火条已下架（开屏更素净）；连点标题5次唤试炼场的工程彩蛋保留
     UI.button(ctx, 84, 60, 192, 48, '', { id: 'devzone', invisible: true });
+    const hasMidrun = !!(d.midrun && d.midrun.run);   // 续玩快照在盘上：标题亮「继续上局」入口（刷新/误退不丢局）
+    if (hasMidrun) {
+      const m = d.midrun;
+      const tag = m.room && m.room.type === 'doors' ? `第${m.layer}关已清 · 选门续行` : `重打第${m.layer}关`;
+      UI.button(ctx, 84, 192, 192, 34, '继续上局', { id: 'resume', color: '#3d4770', border: '#8a94c8', size: 13 });
+      ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8A92B0';
+      ctx.textAlign = 'center';
+      ctx.fillText(tag, 180, 238);
+      ctx.textAlign = 'left';
+    }
     if (d.dev)
-      UI.button(ctx, 80, 200, 200, 30, '试炼场（调试）', { id: 'trial', color: '#5a4a2a', border: '#d9b45a', size: 12 });
+      UI.button(ctx, 80, hasMidrun ? 246 : 200, 200, 30, '试炼场（调试）', { id: 'trial', color: '#5a4a2a', border: '#d9b45a', size: 12 });
 
     // 4_Character 角色组：背身柔金圆晕（从深蓝底里托出来）+ 脚下金晕 + 弹性落位 + 2.2s 呼吸浮动
     const ck = fin(0.6, 1.45);
@@ -289,6 +299,7 @@ const MenuUI = {
     if (!bid) return;
     Sfx.play('click');
     if (bid === 'start') this.openDiff('taoist');     // 开读 → 押多大 → 命格 → 进本（道士单职业，择角页下架）
+    else if (bid === 'resume') Main.resumeRun();      // 继续上局：按快照回房（刷新/误退后的唯一回家路）
     else if (bid === 'trial') this.openTrial();
     else if (bid === 'devzone') {                     // 连点5次（3秒内）唤出/收起试炼场
       const now = performance.now();
