@@ -934,8 +934,9 @@ const MenuUI = {
     }
     const nTal = S.talents.length, nEq = S.equip ? S.equip.length : 0;
     const nMisc = (S.gongfa && S.gongfa.length ? 1 : 0) + (S.items && S.items.length ? 1 : 0) + (S.newCodex && S.newCodex.length ? 1 : 0);
+    const talH = nTal > 5 ? Math.ceil(nTal / 4) * 16 : nTal ? nTal * 17 : 15;   // 超过5条打包写×数字（用户定），否则屏幕装不下
     const contentH = (S.retry || st.paid == null ? 21 : 42) + flavor.length * 18     // 正账 + 梗行
-      + 18 + (nTal ? Math.min(nTal, 5) * 17 + (nTal > 5 ? 15 : 0) : 15)              // 心法节
+      + 18 + talH                                                                    // 心法节
       + 18 + (nEq ? Math.min(nEq, 4) * 16 + (nEq > 4 ? 15 : 0) : 15)                 // 装备节
       + nMisc * 16;
     const h = Math.max(300, Math.min(400, 96 + contentH + 58));   // 面板随内容伸缩：空屏不空转，满屏截断兜底
@@ -973,13 +974,17 @@ const MenuUI = {
     } else line(`本局功德 +${S.merit != null ? S.merit : 0}（已入账）`);
     line(`${S.death ? '倒在了' : '走到了'}第 ${S.layer} 层 · 第 ${S.wave != null ? S.wave : '?'} 波 · Lv.${S.lv} · 斩妖 ${S.kills}`);   // 活着收手/通关不说「倒在」（盲测赵姐：我人没死怎么就倒了）
     // 梗行（上面已攒好）：给心法/装备两节留足位置，有富余才上，装不下从尾砍
-    const reserve = 18 + Math.min(nTal, 5) * 17 + 18 + 18 + Math.min(nEq, 4) * 16 + 15;
+    const reserve = 18 + talH + 18 + 18 + Math.min(nEq, 4) * 16 + 15;
     while (flavor.length && cy + reserve > BOT) flavor.pop();
     flavor.forEach(t => line(t, '#8a94c4', '13px "Microsoft YaHei", sans-serif', 18));
-    // 本局心法（两列：名+词条）
+    // 本局心法：5条以内两列细排（名+词条）；超过5条直接「名×数字」打包，一行塞4个
     line('本局心法：', '#8a94c4', F12B, 18);
-    if (S.talents.length) {
-      S.talents.slice(0, 5).forEach(e => {
+    if (nTal > 5) {
+      for (let i = 0; i < nTal; i += 4) {
+        line(S.talents.slice(i, i + 4).map(e => `${e.t.name}×${e.n}`).join('、'), '#a8b3d8', F12, 16);
+      }
+    } else if (nTal) {
+      S.talents.forEach(e => {
         if (cy > BOT) return;
         ctx.font = F12; ctx.fillStyle = '#a8b3d8';
         ctx.fillText(`${e.t.name} ×${e.n}`, W / 2 - 64, cy, 104);
@@ -989,7 +994,6 @@ const MenuUI = {
         ctx.textAlign = 'center';
         cy += 17;
       });
-      if (S.talents.length > 5) line(`……等 ${S.talents.length - 5} 条`, '#6f7590', F12, 15);
     } else line('（无）', '#6f7590', F12, 15);
     // 装备宝物（死时穿在身上的才算「获得的」）：一件一行，多则截断报数
     line('装备宝物：', '#ffd166', F12B, 18);
