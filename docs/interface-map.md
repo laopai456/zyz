@@ -95,12 +95,12 @@ config → utils → audio → pixel → assets → moblook → save → origins
 - 条目 id：atk_swordsman/atk_taoist/atk_tianshi/atk_monk/atk_monk_hit、skill_*、gui_*(鬼宠)、school_*、sig_*。调用全部来自 room.js。
 
 ### room（js/room.js）
-- `new RoomScene(cfg)`(6)，cfg 由 `Rogue.enterRoom` 产出：`{type: combat|boss|event|chest|lair, layer, quota?, mobs?, boss?, bossIdx?, ev?, evId?, guard?, paid?}` 或续档 `{type:'doors', doors}`/`{type:'layerend'}`。
-- **state 取值**：`fight`(战斗)、`clear`(清场/关间卡)、`event`(事件)、`chest`(宝箱)、`talent`(升级三选一 :547)、`layer`(层末弹窗)、`branch`(转职弹窗)、`waveask`(每5波收手询问 :1767)、`gift`(读狗开局馈赠特写台)、`dead`；暂停列表 room.js:372（含遗留 'elite'/'equip' 无赋值点）。
+- `new RoomScene(cfg)`(6)，cfg 由 `Rogue.enterRoom` 产出：`{type: combat|boss|event|chest, layer, quota?, mobs?, boss?, bossIdx?, ev?, evId?}` 或续档 `{type:'doors', doors}`/`{type:'layerend'}`（B案后妖穴/守宝门已删，'layerend' 仅旧档兜底分支）。
+- **state 取值**：`fight`(战斗)、`clear`(清场/关间卡)、`event`(事件)、`chest`(宝箱)、`talent`(升级三选一 :547)、`layer`(层末弹窗·旧层流兜底)、`branch`(转职弹窗)、`waveask`(总台：每5波+闸波9/15/21/27 :1753)、`gift`(读狗开局馈赠特写台)、`dead`；暂停列表 room.js:378（含遗留 'elite'/'equip' 无赋值点）。
 - 关键公开方法：`update(dt)`(345)、`clampPoint`(553)、`onTap`(1141)、`onSwipe`(1172 快滑翻滚)、`onClick`(1941)、`draw`(2105)、`_drawModal`(2635)；内部流转 `_onRoomCleared`(1693)、`_bossCleared`(1726)、`_waveClear/_waveDrop/_waveNext`(1753/1783/1810)、`_growthCheck`(1847)、`_openDoors`(1863 → cards 关间卡)、`_enterCard`(1887)、`_autoModal`(1896)、`_chestOk`(1908)、`_pickBranch`(1915)、`_hurtPlayer`(1570)、`_killMob`(1640)、`_nextWave`(239 补波：同屏上限 spawnCap+波/5，序章 layer≤2 同屏≤3)。
 - 对 Main 暴露的字段：`cfg,state,idle,modal,banner,invuln,walkTo,px,py`。
 - **对 Main 的回调**：`onRunDeath`(:390,1637)、`onRunWin`(:1738,1921,1932)、`startNextLayer`(:1832,1922…)、`cashOut`(:1973,2065)、`jumpToLayer`(:1982)、`onDoorEnter`(:1892)、`saveMidrun`(:1866)。
-- **挂机红线**：`_autoTick`(1187) 只代杂活（AUTO_KINDS=['chest','equip'] room.js:376）；技能三选一/奇遇/层末/闸口/waveask 必须玩家手点。
+- **挂机红线**：`_autoTick`(1195) 只代杂活（AUTO_KINDS=['chest','equip'] room.js:385）；技能三选一/奇遇/层末/闸口/waveask 总台（深入/过闸/押血/押下一波/重抽/收手）必须玩家手点。
 
 ### menu（js/menu.js）
 - 状态：`PAL`(7)、`_draft`、`_trial`、`_diffCls/_adCls`、`_codexPage`、`_toastText/_toastUntil`、`_press/_mx/_my`。
@@ -137,7 +137,7 @@ config → utils → audio → pixel → assets → moblook → save → origins
 | `branch1`/`branch2` | `nextLayer` | `b1_{fu|gui}`、`b2_{longhu|tianshi|beiming|jiangshi|zhiren|yanggui}` | room.js:1732,1736,1746-1747,1872-1873 | `_pickBranch` :1915 |
 | `layer` | `nextLayer`、`gate{index,toll}`(闸口)、`bet`、`msg` | `ly_go`、`ly_pledge`、`ly_bet`、`ly_cash`、`ly_redraw` | room.js:1749,1875 | room.js:2025-2075 |
 | `redraw` | `picks`(Origins.draw3)、`nextLayer` | `rd{0..2}`(invisible) | room.js:2071 | room.js:2076 |
-| `waveask` | `opts`=[3件 Equip.roll 货摆台面] | `cd_{0..2}`(带走=收手)、`wa_go`(接着浪) | room.js:1768（仅波5/10/15/20/25） | room.js:1964-1979 |
+| `waveask` | `opts`=[2-4件 Equip.roll 货摆台面]、`full`(总台/孤注小台)、`gate{index,wave,toll}`(仅波9/15/21/27)、`gatePaid` | 总台：`cd_{0..3}`(带走=收手)、`wa_go`(继续深入)、`wa_cash`(收手离场)、`wa_pay`(交钱过闸)、`wa_pledge`(押血抵半)、`wa_bet`(押下一波)、`wa_redraw`(香火重抽)；孤注小台：`cd_*`+`wa_go`(接着浪) | room.js:2874（full 分支四区） | room.js:1991-2058 |
 | `gift` | `item`(读狗开局馈赠装备，已自动上身) | `gift_ok`(收下=开打) | room.js:125（构造器，_leverGift 时） | room.js onClick gift 分支 |
 | `equip` | `item`、`_keepDoors` | `eq_put`、`eq_drop` | room.js:1910 | room.js:2001-2013 |
 | `bag` | 无（读 r.items） | `use{i}`、`bagClose` | room.js:2100 | room.js:2011；底栏 `bagBtn` |

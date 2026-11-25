@@ -25,9 +25,10 @@ const Rogue = {
       layerState: null, doors: [],
       ambushMerit: 0, _tidieLayer: 0,            // 禁忌·替死：本层已发动标记
       shield: 0,                                 // 金钟罩：和尚念咒叠盾（先吃盾再掉血）
-      yaoqi: 0,                                  // 妖气：层末选「深入」+1，奖励倍率 +0.1/层（贪欲温度计）
+      yaoqi: 0,                                  // 妖气：总台选「继续深入」+1，波间保底倍率 +0.1/点（贪欲温度计）
       _pledgeLeft: CONFIG.ROGUE.PLEDGE_MAX,      // 押血抵半：每局限用次数
-      _layerBet: 0,                              // 押层注：目标层号（该层结算 ×2）
+      _waveBet: 0,                               // 押波注：目标波号（该波波间保底 ×2；终关波30不算兑现）
+      _sancaiLeft: 5,                            // 禁忌·梭哈：总台深入后功德散一半，每局最多5次
       branch1: null, branch2: null,              // 转职：10层一转(fu符修/gui鬼仙)、30层二转流派
       _guiSouls: 0,                              // 养鬼：击杀积魂（放鬼爆发）
     };
@@ -93,13 +94,7 @@ const Rogue = {
     if (type === 'boss') return { type, label: '妖王', clue: '庄家在此', risk: 3 };
     if (type === 'combat') return { type, label: '讨伐', clue: `讨伐×${C0.killQuota}`, risk: C0.killQuota >= 8 ? 2 : 1 };
     if (type === 'chest') {
-      const gchance = Math.min(R.GUARD.cap, R.GUARD.base + R.GUARD.per * (r.yaoqi || 0));
-      if (Math.random() < R.LAIR_CHANCE) {           // 掷成妖穴：押血赌箱×2
-        const cost = 1;                               // v9：妖穴押血=押 1 颗心（赢=双倍箱）
-        return { type: 'lair', label: '妖穴', clue: `${CL.lair} · 押${cost}血`, risk: 3, stake: cost };
-      }
-      const guard = Origins.has(r, 'cangbao') || Math.random() < gchance;   // 藏宝鼠：口口宝箱必有守宝妖（牌面照写概率）
-      return { type: 'chest', label: '宝箱', clue: `藏宝${R.CHEST.meritMin}~${R.CHEST.meritMax}` + (guard ? ` · 守宝${Math.round(gchance * 10)}成` : ''), risk: guard ? 2 : 1, guard };
+      return { type: 'chest', label: '宝箱', clue: `藏宝${R.CHEST.meritMin}~${R.CHEST.meritMax}`, risk: 1 };
     }
     if (type === 'event') {
       const ev = Events.random(r);
@@ -111,7 +106,7 @@ const Rogue = {
 
   enterRoom(type, door) {
     const r = this.run, ls = r.layerState;
-    ls.remaining[type === 'lair' ? 'chest' : type]--;    // 妖穴占用宝箱槽位（不新增层构成，防 NaN 卡层）
+    ls.remaining[type]--;
     if (type === 'combat') ls.combatCleared++;
     r.doors = [];
     const C = CONFIG.layerCfg(r.layer);
@@ -142,12 +137,7 @@ const Rogue = {
       const ev = door && door.evId ? Events.byId(door.evId) : Events.random(r);
       return { type: 'event', layer: r.layer, ev, evId: ev.id };
     }
-    if (type === 'chest') return { type: 'chest', layer: r.layer, guard: !!(door && door.guard) };
-    if (type === 'lair') {                           // 妖穴：门口先押血（签字的账），精英守箱，胜=箱×2
-      const variant = U.pick(C.mobPool);
-      const paid = this.stakeHp(r, (door && door.stake) || 0);
-      return { type: 'lair', layer: r.layer, mobs: [{ variant, skin: this._skin(variant), elite: true, miniboss: true, lair: true }], paid };
-    }
+    if (type === 'chest') return { type: 'chest', layer: r.layer };
     return { type: 'combat', layer: r.layer, mobs: [{ variant: 'green', elite: false }] };
   },
 
@@ -226,10 +216,27 @@ const Rogue = {
     return true;
   },
   yaoMult(r) { return 1 + CONFIG.ROGUE.YAO_PER * Math.min(r.yaoqi || 0, CONFIG.ROGUE.YAO_CAP); },
-  // 闸口：清完这几层想进下一层，先交买路钱（付不起可押血抵半，再不行只能收山=到头）；杠杆档闸费同倍放大
+  // 闸口：清完这几波想继续深入，先交买路钱（付不起可押血抵半，再不行只能收手=到头）；波键读 TOLL_WAVES，杠杆档闸费同倍放大
   gateFor(r) {
-    const gi = CONFIG.ROGUE.TOLL_LAYERS.indexOf(r.layer);
-    return gi >= 0 ? { index: gi, toll: Math.round(CONFIG.ROGUE.TOLL[gi] * this.leverMult(r)) } : null;
+    const gi = CONFIG.ROGUE.TOLL_WAVES.indexOf(r.wave);
+    return gi >= 0 ? { index: gi, wave: r.wave, toll: Math.round(CONFIG.ROGUE.TOLL[gi] * this.leverMult(r)) } : null;
+  },
+
+  // ---- 终关妖王=玩家自己的镜像，名叫「赢家」（拍板 M1/M2） ----
+  // 同职业精灵放大一号（玩家1.3 → 妖王2.0），血量乘区补上 final×1.3（旧路径 bossIdx 兜底吃不到）
+  spawnMirrorBoss(r) {
+    const B = CONFIG.ROGUE.BOSS, C = CONFIG.layerCfg(r.layer), mm = r.mobMult || 1;
+    const hp = Math.round(B.hp * C.hpMult * 0.6 * 1.3 * mm * (Origins.has(r, 'yaoluan') ? 0.8 : 1));   // 妖乱：妖王血-20%
+    return {
+      variant: 'boss', boss: true, mirror: true, bossName: '赢家', bossSlot: r.cls,   // bossSlot=职业精灵键，room 绘制直接取 Pixel.sprites[cls]
+      hp, maxHp: hp,
+      atk: Math.round(B.atk * C.atkMult * 1.3 * mm),
+      speed: (B.speed + C.speedAdd) * this.waveSpeedMult(r.wave),
+      scale: 2.0, drop: 0, atkInt: 1.8, range: 30,
+      ranged: null, shootT: 0, x: 0, y: 0, flash: 0, atkTimer: 1, wanderT: 0, tx: 0, ty: 0,
+      home: null, summonStage: 0, miniboss: false, affix: null,
+      bossPhase: 1, pat: null, patCd: 2.5, charge: null,
+    };
   },
 
   gainKill(reward = {}) {
@@ -240,7 +247,9 @@ const Rogue = {
       * (1 + 0.2 * Talents.count(r, 15))                          // 贪狼：击杀功德+20%/层
       * (Talents.count(r, 51) ? [1.05, 1.12, 1.22, 1.35, 1.5][Talents.gstage(r, 51)] : 1)   // 聚财（成长）
       * (1 - (Equip.stats(r).yaoGain || 0) / 100);                // 妖咒反噬：功德-%
-    r.merit += Math.round((reward.merit ?? CONFIG.ROGUE.MERIT_PER_KILL) * gm);
+    const before = r.merit;
+    this.gainMerit(r, (reward.merit ?? CONFIG.ROGUE.MERIT_PER_KILL) * gm);   // 击杀功德走统一收支口：读狗×3 全局生效
+    if (reward.merit != null) reward.merit = r.merit - before;               // 击杀浮字按实入账显示
     if (Origins.has(r, 'kongshou')) r.merit += 1;               // 空手：波间不掉补给，卖力气的钱
     let sl = (reward.shenli ?? CONFIG.ROGUE.SHENLI_PER_KILL);
     sl = Math.max(0, sl - (Equip.stats(r).yaoShenli || 0));    // 妖咒反噬：每杀灵力-
@@ -294,20 +303,6 @@ const Rogue = {
   },
 
   // ---- 层与结算 ----
-  // 普通层平定结算：回满 + 层末奖励（4×妖气倍率，押层注命中则×2）
-  layerEnd() {
-    const r = this.run;
-    r.hp = Talents.maxHp(r);
-    let mult = this.yaoMult(r);
-    let bet = false;
-    if (r._layerBet === r.layer) { mult *= 2; r._layerBet = 0; bet = true; }   // 上层末押的注，这层兑现
-    const merit = Math.round(4 * mult);
-    this.gainMerit(r, merit);
-    const shenli = 2 + Math.floor((r.yaoqi || 0) / 5);
-    r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + shenli);
-    return { nextLayer: r.layer + 1, gate: this.gateFor(r), bet, msg: `第${r.layer}层平定！+${merit}功德 +${shenli}灵力` };
-  },
-
   onBossCleared() {
     const r = this.run, C = CONFIG.layerCfg(r.layer);
     r.hp = Talents.maxHp(r);
@@ -318,33 +313,29 @@ const Rogue = {
       r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + shenli);
       return { nextLayer: r.layer + 1, gate: this.gateFor(r), msg: `守关妖伏诛！+${merit}功德 +${shenli}灵力` };
     }
-    let mult = this.yaoMult(r);
-    let bet = false;
-    if (r._layerBet === r.layer) { mult *= 2; r._layerBet = 0; bet = true; }
+    const mult = this.yaoMult(r);                    // 终关波30不兑现押注（押波注只在波间保底结算，删旧终关×2判定）
     const rew = {
       merit: Math.round(CONFIG.ROGUE.BOSS.reward.merit * mult),
       shenli: CONFIG.ROGUE.BOSS.reward.shenli + Math.floor((r.yaoqi || 0) / 5),
     };
     const DL = CONFIG.diffOf(r);
-    if (r.layer >= DL.layers) {                      // 终极妖王 → 通关（终关固定压轴：堕天魔王，对得起头奖局）
+    if (r.layer >= DL.layers) {                      // 终关妖王=玩家镜像「赢家」→ 通关（图鉴解锁「赢家」，旧三名退役）
       this.gainMerit(r, Math.round(rew.merit * (Origins.has(r, 'shoulu') ? 1.5 : 1)));   // 守路：撑到终关，妖王奖励+50%
-      const fb = CONFIG.ROGUE.BOSS_LIST[CONFIG.ROGUE.BOSS_LIST.length - 1];
-      Codex.unlock(fb.slot);
       Codex.unlock('win_final');
-      return { win: true, bet, msg: `${fb.name}授首！+${rew.merit}功德` };
+      return { win: true, bet: false, msg: `赢家授首！+${rew.merit}功德` };
     }
     this.gainMerit(r, rew.merit);
     r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + rew.shenli);
     const boss = CONFIG.ROGUE.BOSS_LIST[Math.max(0, Math.round(r.layer / CONFIG.ROGUE.BOSS_EVERY) - 1)];
     const rec = boss && Codex.unlock(boss.slot);     // 遇到即录：图鉴死亡亦留痕
     return {
-      nextLayer: r.layer + 1, gate: this.gateFor(r), bet,
+      nextLayer: r.layer + 1, gate: this.gateFor(r), bet: false,
       msg: `${boss ? boss.name : '妖王'}伏诛！+${rew.merit}功德 +${rew.shenli}灵力` +
            (rec ? `（图鉴已录「${boss.name}」）` : ''),
     };
   },
 
-  // ---- v8 结算帽：入账 = 收山奖(按走到第几层) + min(净剩×0.4, 120)；死亡整式对半；通关加头奖；杠杆档全式×3 ----
+  // ---- v8 结算帽：入账 = 收手奖(按走到第几关) + min(净剩×0.4, 120)；死亡整式对半；通关加头奖；杠杆档全式×3 ----
   settleExit(exit) {
     const r = this.run, R = CONFIG.ROGUE;
     const lm = this.leverMult(r);
@@ -370,7 +361,7 @@ const Rogue = {
       Save.data.midrun = null;                       // 局终了：续玩档作废
       Save.addMerit(settle.paid);
       Save.recordLayer(win ? CONFIG.diffOf(r).layers : r.layer);
-      if (exit === 'death') Save.data._lossStreak = (Save.data._lossStreak || 0) + 1;   // 跨局连败垂怜计数（收山/通关清零）
+      if (exit === 'death') Save.data._lossStreak = (Save.data._lossStreak || 0) + 1;   // 跨局连败垂怜计数（收手/通关清零）
       else Save.data._lossStreak = 0;
       Save.flush();
     }

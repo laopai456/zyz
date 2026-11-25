@@ -987,8 +987,8 @@ const MenuUI = {
     const lines = [];
     if (S.retry) lines.push('本局功德 +0（重打此房后照常结算）');
     else if (st.paid != null) {
-      if (S.win) lines.push(`头奖+150 · 收山奖+${st.base} · 净剩+${st.keep} → 共 ${st.paid}`);
-      else if (S.cashout) lines.push(`收山奖+${st.base} · 净剩带走+${st.keep} → 共 ${st.paid}`);
+      if (S.win) lines.push(`头奖+150 · 收手奖+${st.base} · 净剩+${st.keep} → 共 ${st.paid}`);
+      else if (S.cashout) lines.push(`收手奖+${st.base} · 净剩带走+${st.keep} → 共 ${st.paid}`);
       else lines.push(`应收 ${st.base + st.keep} · 力尽折半 → 入账 ${st.paid}`);
     } else lines.push(`本局功德 +${S.merit != null ? S.merit : 0}（已入账）`);
     lines.push(`倒在了第 ${S.layer} 层 · 第 ${S.wave != null ? S.wave : '?'} 波 · Lv.${S.lv} · 斩妖 ${S.kills}`);
@@ -996,7 +996,7 @@ const MenuUI = {
       if (st.paid <= 10) lines.push('这是一个从零到负数的故事');            // 拟股喵喵开场白：负债人生
       else if (st.paid < 80) lines.push('本局战绩：关灯吃面');
       const lever = Rogue.run && Rogue.run.mode === 'lever';               // 读狗：失败标题池自带味，行内不再叠层嘲讽
-      if (Rogue.run && Rogue.run._layerBet) lines.push('问你赢了输了——你说悟了');
+      if (Rogue.run && Rogue.run._waveBet) lines.push('问你赢了输了——你说悟了');
       if (!lever) {
         if (S.layer <= 3) lines.push('谁家孩子天天哭，哪个上桌天天输');
         else if (S.layer <= 5) lines.push('不是妖物害了你，是这乱世害了你啊');

@@ -269,7 +269,7 @@ const Main = {
       : null;
     if (roomClone && roomClone.evId == null && roomCfg && roomCfg.ev) roomClone.evId = roomCfg.ev.id;
     Save.data.midrun = {
-      v: 8,                                        // 快照版本：v8 赌桌层字段（妖气/押血额度）不入旧档，续玩作废不跨版崩溃
+      v: 9,                                        // 快照版本：v9 赌桌总台字段（押波注 _waveBet 等）不入旧档，续玩作废不跨版崩溃
       cls: r.cls, diff: r.diff, layer: r.layer,
       run: JSON.parse(JSON.stringify(r)),          // 深拷贝定格：房内奖励不随 flush 渗进快照
       room: roomClone,                             // 房间配置也定格：精英标记等运行时改动不许渗进快照
@@ -282,12 +282,12 @@ const Main = {
 
   resumeRun() {
     const m = Save.data.midrun;
-    if (!m || !m.run || m.v !== 8) { Save.data.midrun = null; Save.flush(); return; }   // 旧版快照（30层时代）作废重开
+    if (!m || !m.run || m.v !== 9) { Save.data.midrun = null; Save.flush(); return; }   // 旧版快照（v8 赌桌层时代）作废重开
     if (!CONFIG.DIFFS[m.run.diff]) m.run.diff = 'fanjian';   // 旧档/异常档兜底
     const r0 = m.run;
     if (r0.yaoqi == null) r0.yaoqi = 0;                      // v8 字段兜底（防手改档缺字段）
     if (r0._pledgeLeft == null) r0._pledgeLeft = CONFIG.ROGUE.PLEDGE_MAX;
-    if (r0._layerBet == null) r0._layerBet = 0;
+    if (r0._waveBet == null) r0._waveBet = 0;                // v9 押波注字段守卫（防手改档缺字段）
     Rogue.run = m.run;
     this.room = m.room
       ? m.room.type === 'layerend'
@@ -300,7 +300,7 @@ const Main = {
     this.scene = 'room';
   },
 
-  // 收山：层末主动结算离场——「见好就收」的体面出口，也是「付不起=到头」的终点站
+  // 收手：层末主动结算离场——「见好就收」的体面出口，也是「付不起=到头」的终点站
   cashOut() {
     const res = Rogue.finishRun('cashout');
     this.settle = { ...res, cashout: true };
@@ -310,8 +310,8 @@ const Main = {
   startNextLayer(layer) {
     Rogue._enterLayer(layer);
     this.startRoom('combat');
-    if (this.room && Rogue.run._layerBet === layer)
-      this.room.banner = { text: '会赢的（押注局）', t: 2.5 };
+    if (this.room && Rogue.run._waveBet === Rogue.run.wave)
+      this.room.banner = { text: '会赢的（押注局）', t: 2.5 };   // 押波注命中横幅（跨关进房；同关推波由 room._waveNext 喊）
   },
 
   // 奇遇跳层：直达目标层（落地2秒无敌缓冲，高处妖物依然致命）

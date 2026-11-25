@@ -84,7 +84,7 @@ const Origins = {
     { id: 'shiyi',      name: '路上捡钱', tier: 4, desc: '空手也有拾获：无事波折功德 +8', unlock: 800 },
     { id: 'yingming',   name: '命硬', tier: 4, desc: '挨打后无敌更久（连招容错）', unlock: 800 },
     { id: 'qinggong',   name: '轻功', tier: 4, desc: '翻滚滑得更远（+30%）', unlock: 800 },
-    { id: 'qianzhuang', name: '落袋为安', tier: 4, desc: '收山多带一成净剩', unlock: 800 },
+    { id: 'qianzhuang', name: '落袋为安', tier: 4, desc: '收手多带一成净剩', unlock: 800 },
     { id: 'yaotanmi',   name: '妖谭常客', tier: 4, desc: '怪谈更容易找上门', unlock: 800 },
     { id: 'shuangdan',  name: '师门厚礼', tier: 4, desc: '开局师门多给一颗回春丹', unlock: 800 },
     { id: 'wendang',    name: '先礼后兵', tier: 4, desc: '每层第一波不出精英', unlock: 800 },

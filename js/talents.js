@@ -112,7 +112,7 @@ const Talents = {
     { id: 63, name: '天命所归', desc: '天道亲女儿，妖物绕行', tier: 4, max: 99, junk: 'pie' },   // 画饼：金阶卡面，无事发生
     { id: 64, name: '功德圆满', desc: '功德如山 · +88', tier: 4, max: 99, junk: 'pie' },         // 画饼：实发+8
     { id: 65, name: '富甲一方', desc: '财源滚滚来', tier: 4, max: 99, junk: 'pie' },             // 画饼：实发+3
-    { id: 66, name: '赌上全部', desc: '攻 +40%，心只剩 1', tier: 3, max: 99, junk: 'edge' },
+    { id: 66, name: '押上全部', desc: '攻 +40%，心只剩 1', tier: 3, max: 99, junk: 'edge' },
     { id: 67, name: '破釜沉舟', desc: '受伤 +25%，攻 +25%', tier: 3, max: 99, junk: 'edge' },
     { id: 68, name: '借东风', desc: '移速 +30%，冷却 +30%', tier: 3, max: 99, junk: 'edge' },
     // ---- 反制系（v9.1 词缀妖控场压力的对策位） ----
@@ -226,7 +226,7 @@ const Talents = {
   atkMult(run)      {
     let m = (1 + 0.10 * this.stack(run, 1)) * (Events.has(run, 'chiyang') ? 1.12 : 1) * (1 + (Equip.stats(run).atkPct || 0) / 100) * Origins.atkMult(run);
     if (this.count(run, 61)) m *= 1.01;                         // 微磨（垃圾）
-    if (this.count(run, 66)) m *= 1.4;                          // 赌上全部（双刃）
+    if (this.count(run, 66)) m *= 1.4;                          // 押上全部（双刃）
     if (this.count(run, 67)) m *= 1.25;                         // 破釜沉舟（双刃）
     if (this.count(run, 48)) m *= [1.03, 1.07, 1.13, 1.2, 1.3][this.gstage(run, 48)];   // 狂刀（成长）
     return m;
@@ -308,7 +308,7 @@ const Talents = {
     if (id === 62) run.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, run.shenli + 3);   // 小憩（垃圾·明弱）
     if (id === 64) run.merit += 8;                    // 功德圆满（画饼：卡面写88，实发8）
     if (id === 65) run.merit += 3;                    // 富甲一方（画饼：实发3）
-    if (id === 66) run.hp = 1;                        // 赌上全部（双刃）：梭哈到只剩1心
+    if (id === 66) run.hp = 1;                        // 押上全部（双刃）：梭哈到只剩1心
   },
   maxHp(run) {
     const eq = Equip.stats(run);

@@ -14,7 +14,7 @@ const Save = {
       unlockedTalents: this.BASE_TALENTS.slice(),
       unlockedOrigins: [], codex: [],
       daily: { date: '', amount: 0 },            // 今日香火：挂机累积，午夜清零
-      _lossStreak: 0,                            // 跨局连败计数（连败垂怜用；收山/通关清零）
+      _lossStreak: 0,                            // 跨局连败计数（连败垂怜用；收手/通关清零）
       midrun: null,                              // 局内存档（继续上局；局终了/新开局作废）
     };
   },

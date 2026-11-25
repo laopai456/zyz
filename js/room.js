@@ -78,17 +78,6 @@ class RoomScene {
       Sfx.play('event');
       const ev = (cfg.evId && Events.byId(cfg.evId)) || cfg.ev || Events.random(Rogue.run);   // 快照只存 id（JSON 会丢函数），按 id 回灌
       this.modal = { kind: 'event', ev };
-    } else if (type === 'lair') {                     // 妖穴：押血已在门口收讫，精英守箱，清场=箱×2
-      this.state = 'fight';
-      this.lairRoom = true;
-      this.quota = 0; this.roomKills = 0;
-      this._spawnMobs(cfg.mobs || []);
-    } else if (type === 'chest' && cfg.guard) {       // 守宝妖看门：先打赢看门的，清场=箱×2
-      this.state = 'fight';
-      this.guardChest = true;
-      this.quota = 0; this.roomKills = 0;
-      const v = U.pick(CONFIG.layerCfg(cfg.layer).mobPool);
-      this._spawnMobs([{ variant: v, skin: Rogue._skin(v), elite: false, miniboss: true }]);
     } else if (type === 'chest') {
       this.state = 'chest';
       Sfx.play('chest');
@@ -151,11 +140,9 @@ class RoomScene {
       }
     }
 
-    {   // 赌桌梗浮字：上一扇门留下的嘲讽 / 妖气里程碑（换房不丢）；妖穴/守宝/新妖首秀各有一句开场白
+    {   // 赌桌梗浮字：上一扇门留下的嘲讽 / 妖气里程碑（换房不丢）；新妖首秀有一句开场白
       const rr = Rogue.run;
       if (rr._taunt) { this.float(rr._taunt, '#c8a2ff', 180, this.mapY + 120, 13); rr._taunt = null; }
-      if (this.lairRoom) this.float('涨了赚箱，跌了拿血抵 · 稳赚不赔', '#ff9f6b', 180, this.mapY + 96, 11);
-      if (this.guardChest) this.float('赢钱才是最恐怖的', '#ff9f6b', 180, this.mapY + 96, 11);
       if ((cfg.mobs || []).some(m => m.debut)) this.float('插针了 · 新妖首秀，看清再贴脸', '#ff9f6b', 180, this.mapY + 74, 11);
     }
 
@@ -304,25 +291,34 @@ class RoomScene {
   }
 
   _spawnBoss() {
-    const B = CONFIG.ROGUE.BOSS, C = CONFIG.layerCfg(this.cfg.layer);
-    const info = CONFIG.ROGUE.BOSS_LIST[(this.cfg.bossIdx || 1) - 1] || { slot: 'boss_05', name: '妖王' };
-    const finalMult = info.final ? 1.3 : 1;          // 99 终极妖王额外加压
-    const mm = Rogue.run.mobMult || 1;               // 模式倍率同步到妖王
-    this.mobs.push({
-      variant: 'boss', boss: true, bossName: info.name, bossSlot: info.slot,
-      hp: Math.round(B.hp * C.hpMult * 0.6 * finalMult * mm * (Origins.has(Rogue.run, 'yaoluan') ? 0.8 : 1)),
-      maxHp: Math.round(B.hp * C.hpMult * 0.6 * finalMult * mm * (Origins.has(Rogue.run, 'yaoluan') ? 0.8 : 1)),   // 妖乱：妖王血-20%
-      atk: Math.round(B.atk * C.atkMult * finalMult * mm),
-      speed: (B.speed + C.speedAdd) * (this.waveMode ? Rogue.waveSpeedMult(Rogue.run.wave) : 1),
-      scale: B.scale, drop: 0, atkInt: 1.8, range: 30,
-      ranged: null, shootT: 0, x: CONFIG.ROOM.COLS * CONFIG.ROOM.TILE / 2,
-      y: this.mapY + 120, flash: 0, atkTimer: 1, wanderT: 0, tx: 0, ty: 0,
-      home: { x: CONFIG.ROOM.COLS * CONFIG.ROOM.TILE / 2, y: this.mapY + 120 },
-      summonStage: 0, miniboss: false, affix: null,
-      bossPhase: 1, pat: null, patCd: 2.5, charge: null,
-    });
+    const r = Rogue.run;
+    let m;
+    if (this.waveMode && Rogue.isFinalWave(r.wave)) {
+      // 波30终关：妖王=玩家自己的镜像「赢家」（职业精灵放大一号，final×1.3 血量乘区在 rogue 侧补上）
+      m = Rogue.spawnMirrorBoss(r);
+    } else {
+      const B = CONFIG.ROGUE.BOSS, C = CONFIG.layerCfg(this.cfg.layer);
+      const info = CONFIG.ROGUE.BOSS_LIST[(this.cfg.bossIdx || 1) - 1] || { slot: 'boss_05', name: '妖王' };
+      const finalMult = info.final ? 1.3 : 1;        // 99 终极妖王额外加压（旧层流路径）
+      const mm = r.mobMult || 1;                     // 模式倍率同步到妖王
+      m = {
+        variant: 'boss', boss: true, bossName: info.name, bossSlot: info.slot,
+        hp: Math.round(B.hp * C.hpMult * 0.6 * finalMult * mm * (Origins.has(r, 'yaoluan') ? 0.8 : 1)),
+        maxHp: Math.round(B.hp * C.hpMult * 0.6 * finalMult * mm * (Origins.has(r, 'yaoluan') ? 0.8 : 1)),   // 妖乱：妖王血-20%
+        atk: Math.round(B.atk * C.atkMult * finalMult * mm),
+        speed: (B.speed + C.speedAdd) * (this.waveMode ? Rogue.waveSpeedMult(r.wave) : 1),
+        scale: B.scale, drop: 0, atkInt: 1.8, range: 30,
+        ranged: null, shootT: 0, x: 0, y: 0, flash: 0, atkTimer: 1, wanderT: 0, tx: 0, ty: 0,
+        home: null, summonStage: 0, miniboss: false, affix: null,
+        bossPhase: 1, pat: null, patCd: 2.5, charge: null,
+      };
+    }
+    m.x = CONFIG.ROOM.COLS * CONFIG.ROOM.TILE / 2;
+    m.y = this.mapY + 120;
+    m.home = { x: m.x, y: m.y };
+    this.mobs.push(m);
     this.mobsLeft = 1;
-    this.banner = { text: `妖王 · ${info.name} 出阵`, t: 2.5 };
+    this.banner = { text: `妖王 · ${m.bossName} 出阵`, t: 2.5 };
     this.float('最可怕的东西：超长前摇和零帧起手', '#ff9f6b', 180, this.mapY + 60, 11);
     this.bossIntro = 1.1;                            // 出场黑幕+名帖（打击感三件套）
   }
@@ -1715,19 +1711,6 @@ class RoomScene {
       r.merit += this.cfg.ambushMerit;
       this.float(`伏击平定 +${this.cfg.ambushMerit}功德`, '#ffd166', this.px, this.py - 44, 13);
     }
-    if (this.lairRoom || this.guardChest) {          // 妖穴/守宝：清场开箱×2（押血的彩头到手）
-      const lair = this.lairRoom;
-      this.lairRoom = false; this.guardChest = false;
-      this.state = 'chest';
-      Sfx.play('chest');
-      const rew = Rogue.openChest(2);
-      const winLine = r._firstGambleWin ? '你就是怕我好起来' : '输钱皆因赢钱起';
-      r._firstGambleWin = true;
-      this.float(`庄家酸了：「${winLine}」`, '#c8a2ff', 180, this.mapY + 90, 12);
-      this.modal = { kind: 'chest', merit: rew.merit, equip: Equip.roll(r.layer + 2),
-                     title: lair ? '妖穴得手 · 箱×2' : '守宝妖伏诛 · 箱×2' };
-      return;
-    }
     // 清房奇遇：30% 弹出文字事件，抉择后再开门（首层封顶——序章不搞弹窗游行）
     if (this.cfg.layer >= 2 && Math.random() < 0.3) {
       this.state = 'event';
@@ -1767,26 +1750,31 @@ class RoomScene {
   }
 
   // ---- 30波波间循环 ----
-  _waveClear() {                                      // 清波：保底奖励 + 每5波问一次收手（决策红线：必须手点）
+  _waveClear() {                                      // 清波：保底奖励（妖气倍率+押中×2）+ 每5波/闸波开总台（决策红线：必须手点）
     const r = Rogue.run;
-    const base = Math.round((12 + r.layer * 2) * (1 + 0.3 * Talents.count(r, 13)));   // 稳手（借壳）：波间奖励+30%/层
+    let mult = Rogue.yaoMult(r);                      // 深入妖气：波间保底倍率上浮（+0.1/点）
+    let betHit = false;
+    if (r._waveBet === r.wave) { mult *= 2; r._waveBet = 0; betHit = true; }   // 上一台押的注，这波兑现（终关波30没有波间结算=不算兑现）
+    const base = Math.round((12 + r.layer * 2) * (1 + 0.3 * Talents.count(r, 13)) * mult);   // 稳手（借壳）：波间奖励+30%/层
     r.merit += base;
     r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 2);
     this.float(`波间奖励 · 功德+${base} 灵力+2`, '#ffd166', 180, this.mapY + 120, 12);
+    if (betHit) this.float('押注命中 · 本波收获已×2', '#ff9f6b', 180, this.mapY + 144, 12);
     if (Origins.has(r, 'tianyan')) {                  // 天眼通：清波先知下一波掉什么（不得闲的不空手在预掷时同样生效）
       let roll = Math.random();
       const T = this._dropTable();
       if (roll >= T[3] && Origins.has(r, 'budexian')) roll = Math.random() * 0.65;
       r._dropAhead = roll;
-      this.float(`下波 · ${this._dropLabel(roll)}`, this._dropColor(roll), 180, this.mapY + 140, 12);
+      this.float(`下波 · ${this._dropLabel(roll)}`, this._dropColor(roll), 180, this.mapY + 168, 12);
     }
-    const askWave = r.wave % 5 === 0 || Origins.has(r, 'guzhu');       // 孤注：每波都开收手口（台上两件）；常规每5波（5/10/15/20/25）
+    const full = r.wave % 5 === 0 || (CONFIG.ROGUE.TOLL_WAVES || []).includes(r.wave);   // 总台：每5波（5/10/15/20/25）+闸波（9/15/21/27）
+    const askWave = full || Origins.has(r, 'guzhu');       // 孤注：每波都开台（只挑宝不问深入，M5 口径）
     if (askWave) {
       this.state = 'waveask';
       const n = Origins.has(r, 'shuangtiao') ? 4 : Origins.has(r, 'guzhu') ? 2 : 3;   // 双挑四件 / 孤注两件 / 常规三件
       const opts = [];
       for (let i = 0; i < n; i++) opts.push(Equip.roll(r.layer + 2));
-      this.modal = { kind: 'waveask', opts };
+      this.modal = { kind: 'waveask', opts, full, gate: full ? Rogue.gateFor(r) : null, gatePaid: false };
     } else this._waveDrop();                          // 非问波不截停：直接掷波间掉落接着浪
   }
 
@@ -1864,6 +1852,10 @@ class RoomScene {
         if (Origins.has(r, 'shunfeng')) r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 1);   // 顺风局：层末灵力+1
         this.float('关末结息 · 心回满', '#7de89a', 180, this.mapY + 120, 12);
       }
+      // 转职关口挂波流：关4末（波12清完）一转 / 关8末（波24清完）二转；跳层漏掉的在终关补出（_bossCleared 兜底保留）
+      const B = CONFIG.BRANCH, L2 = CONFIG.diffOf(r).branch2;
+      if (!r.branch1 && this.stage >= B.L1) { this.state = 'branch'; this.modal = { kind: 'branch1', nextLayer: st }; return; }
+      if (r.branch1 && !r.branch2 && this.stage >= L2) { this.state = 'branch'; this.modal = { kind: 'branch2', nextLayer: st }; return; }
       this.stage = st;
       Main.startNextLayer(st);
       return;
@@ -1875,6 +1867,7 @@ class RoomScene {
     this.spawnT = 1.0;
     this._stageInit(st);
     this._waveBanner();
+    if (r._waveBet === r.wave) this.banner = { text: '会赢的（押注局）', t: 2.5 };   // 押中横幅：同关推波也喊一嗓子（跨关由 startNextLayer 喊）
     this._growthCheck();                              // 同关内蜕变：横幅在关卡横幅之后（跨关的由构造器报）
     this.state = 'fight';
     this._nextWave(CONFIG.layerCfg(this.cfg.layer));  // 直接撒第一窝怪（序章补波门槛会在 roomKills=0 时锁死，不能靠它开波）
@@ -1900,18 +1893,7 @@ class RoomScene {
     if (this.waveMode) { this._waveNext(); return; }
     // 续玩落盘：开门态存门牌快照（刷新重进不重掷——门牌永远不失信）
     if (typeof Main !== 'undefined' && Main.saveMidrun)
-      Main.saveMidrun(types.length ? { type: 'doors', layer: Rogue.run.layer, doors: types.slice() }
-                                  : { type: 'layerend', layer: Rogue.run.layer });
-    if (!types.length) {                              // 层末无门 → 直接过层弹窗（妖王只在妖王层）
-      const res = Rogue.layerEnd();
-      const r = Rogue.run, B = CONFIG.BRANCH, L2 = CONFIG.diffOf(r).branch2;
-      if (!r.branch1 && res.nextLayer >= B.L1) { this.state = 'branch'; this.modal = { kind: 'branch1', nextLayer: res.nextLayer }; return; }
-      if (r.branch1 && !r.branch2 && res.nextLayer >= L2) { this.state = 'branch'; this.modal = { kind: 'branch2', nextLayer: res.nextLayer }; return; }
-      this.state = 'layer';
-      this.modal = { kind: 'layer', nextLayer: res.nextLayer, gate: res.gate, bet: res.bet, msg: res.msg };
-      return;
-    }
-    this.doors = [];
+      Main.saveMidrun({ type: 'doors', layer: Rogue.run.layer, doors: types.slice() });
     this.cards = types;
     this._cardPicked = false;
     this._cardT = 0;
@@ -2007,15 +1989,65 @@ class RoomScene {
       return;
     }
     if (this.modal && this.modal.kind === 'waveask') {
-      if (bid === 'wa_go') { this.modal = null; this._waveDrop(); }
-      else if (bid.startsWith('cd_')) {               // 挑一件=收手：localStorage+会话双写（跨刷新存活），下局开局自动上身，上完即清
-        const it = this.modal.opts[+bid.slice(3)];
+      const M = this.modal, gate = M.gate;
+      if (bid.startsWith('cd_')) {                    // 挑一件=收手：localStorage+会话双写（跨刷新存活），下局开局自动上身，上完即清
+        const it = M.opts[+bid.slice(3)];
         if (it) {
           Save.data._carry = it;
           try { localStorage.setItem('zyz_carry', JSON.stringify(it)); } catch (e) { /* 隐身模式等写不进就算了 */ }
         }
         this.modal = null;
         Main.cashOut();
+      } else if (bid === 'wa_go') {                   // 继续深入：妖气+1（闸波未过闸时按钮禁用，这里再挡一道）
+        if (gate && !M.gatePaid) return;
+        r.yaoqi = Math.min(CONFIG.ROGUE.YAO_CAP, (r.yaoqi || 0) + 1);
+        const mk = r.yaoqi >= 5 ? '警告无效' : r.yaoqi >= 4 ? '警告两次' : r.yaoqi >= 3 ? '警告一次' : r.yaoqi >= 2 ? '大的要来了' : null;   // 提示门槛适配最多深入8次（数值不变）
+        if (mk && !r['_yaoMk' + r.yaoqi]) { r['_yaoMk' + r.yaoqi] = true; r._taunt = mk; }
+        if (Origins.has(r, 'sancai') && r.merit > 0) {   // 禁忌·梭哈：深入后功德散一半（每局最多5次；事件奇遇收益翻倍照旧）
+          if (r._sancaiLeft == null) r._sancaiLeft = 5;
+          if (r._sancaiLeft > 0) {
+            r._sancaiLeft--;
+            const half = Math.ceil(r.merit / 2);
+            r.merit -= half;
+            this.float(`禁忌·梭哈 · 功德散一半 -${half}`, '#ff6b81', 180, 320, 13);
+          }
+        }
+        this.modal = null;
+        this._waveDrop();
+      } else if (bid === 'wa_pay') {                  // 交钱过闸：闸口波专用，付清后本台上「继续深入」解锁
+        if (!gate || M.gatePaid || !Rogue.spendMerit(r, gate.toll)) return;
+        M.gatePaid = true;
+        this.float(`交了买路钱 -${gate.toll}（功德没丢，庄家替你存着）`, '#ffd166', 180, 300, 13);
+      } else if (bid === 'wa_pledge') {               // 押血抵半：付一成半上限血，闸费对折（每局限2次）
+        if (!gate || M.gatePaid || r._pledgeLeft <= 0) return;
+        const cost = Math.max(1, Math.round(Talents.maxHp(r) * CONFIG.ROGUE.PLEDGE_PCT));
+        const toll = Math.ceil(gate.toll / 2);
+        if (r.hp <= cost + 1) { this.float('血不够押的 · 收手吧', '#ff9f9f', 180, 300, 12); return; }
+        if (r.merit < toll) { this.float('押了血也凑不齐半价 · 收手吧', '#ff9f9f', 180, 300, 12); return; }
+        r.hp -= cost;
+        r._pledgeLeft--;
+        Rogue.spendMerit(r, toll);
+        M.gatePaid = true;
+        const cry = r._pledgeLeft === 0 ? '别人恐惧我贪婪 · 血-' + cost + ' 功德-' + toll + '，过闸'
+                                        : '梭哈是一种智慧 · 血-' + cost + ' 功德-' + toll + '，过闸';
+        this.float(cry, '#ff9f6b', 180, 300, 13);
+      } else if (bid === 'wa_bet') {                  // 押下一波：扣1心，下一波的波间保底×2（终关波30没有波间结算=不算兑现）
+        const next = r.wave + 1;
+        if (r._waveBet === next || r.hp <= 1) return;
+        r.hp -= 1;
+        r._waveBet = next;
+        this.float(`押下一波 · 心-1 · 第${next}波奖励×2`, '#ff9f6b', 180, 300, 12);
+      } else if (bid === 'wa_cash') {                 // 收手离场：带走净剩结算（挑宝区也可带走一件带给下一局）
+        this.modal = null;
+        Main.cashOut();
+      } else if (bid === 'wa_redraw') {               // 香火重抽：关≥6 且本局没用过；闸波台禁用（不能拿重玩躲买路钱）
+        if (gate || r.originRerolled || r.layer < CONFIG.diffOf(r).redrawAt) return;
+        if (Save.spendDaily(CONFIG.ROGUE.XIANG_REROLL_COST)) {
+          r.originRerolled = true;
+          Sfx.play('event');
+          this._waveModal = M;                        // 选完命格回总台继续挑（台面状态原样保留）
+          this.modal = { kind: 'redraw', picks: Origins.draw3(r), waveBack: true };
+        }
       }
       return;
     }
@@ -2092,7 +2124,7 @@ class RoomScene {
       if (bid === 'ly_go') {                            // 深入 / 缴买路钱过闸
         const next = M.nextLayer, gate = M.gate;
         if (gate) {
-          if (!Rogue.spendMerit(r, gate.toll)) { this.float('功德不够 · 押血抵半或收山', '#ff9f9f', 180, 300, 13); return; }
+          if (!Rogue.spendMerit(r, gate.toll)) { this.float('功德不够 · 押血抵半或收手', '#ff9f9f', 180, 300, 13); return; }
           this.float(`交了买路钱 -${gate.toll}（功德没丢，庄家替你存着）`, '#ffd166', 180, 300, 13);
         } else {
           r.yaoqi = Math.min(CONFIG.ROGUE.YAO_CAP, (r.yaoqi || 0) + 1);   // 深入=贪一刀：妖气+1（守宝妖概率同步上浮）
@@ -2106,8 +2138,8 @@ class RoomScene {
         if (!gate || r._pledgeLeft <= 0) return;
         const cost = Math.max(1, Math.round(Talents.maxHp(r) * CONFIG.ROGUE.PLEDGE_PCT));
         const toll = Math.ceil(gate.toll / 2);
-        if (r.hp <= cost + 1) { this.float('血不够押的 · 收山吧', '#ff9f9f', 180, 300, 12); return; }
-        if (r.merit < toll) { this.float('押了血也凑不齐半价 · 收山吧', '#ff9f9f', 180, 300, 12); return; }
+        if (r.hp <= cost + 1) { this.float('血不够押的 · 收手吧', '#ff9f9f', 180, 300, 12); return; }
+        if (r.merit < toll) { this.float('押了血也凑不齐半价 · 收手吧', '#ff9f9f', 180, 300, 12); return; }
         r.hp -= cost;
         r._pledgeLeft--;
         Rogue.spendMerit(r, toll);
@@ -2125,7 +2157,7 @@ class RoomScene {
         this.float(`搏一搏，单车变摩托 · 押上 ${cost} 血，下层收获×2`, '#ff9f6b', 180, 300, 12);
         this.modal = null;
         Main.startNextLayer(next);
-      } else if (bid === 'ly_cash') {                   // 收山：带走净剩结算离场（体面的到头）
+      } else if (bid === 'ly_cash') {                   // 收手：带走净剩结算离场（体面的到头）
         this.modal = null;
         Main.cashOut();
       } else if (bid === 'ly_redraw') {                 // 命格重玩：按档过 redrawAt 层一次，香火100，重抽三选一（闸口层不开放——不能拿重玩躲买路钱）
@@ -2141,10 +2173,18 @@ class RoomScene {
     if (this.modal && this.modal.kind === 'redraw' && bid && bid.startsWith('rd')) {
       const o = this.modal.picks[+bid.slice(2)];
       if (o) {
-        const r = Rogue.run, next = this.modal.nextLayer;
+        const r = Rogue.run;
         Origins.choose(r, o.id);                       // 更替命格（被动钩子即时适应）
         r.hp = Math.min(r.hp, Talents.maxHp(r));
         r._taunt = '我太想进步了';                     // 命格重玩=花钱进步
+        if (this.modal.waveBack) {                     // 总台香火重抽：选完回总台接着挑（不消耗波次推进）
+          const ask = this._waveModal || null;
+          this._waveModal = null;
+          this.modal = ask;
+          this.banner = { text: `命格更替 · ${o.name}`, t: 2.5 };
+          return;
+        }
+        const next = this.modal.nextLayer;
         this.modal = null;
         Main.startNextLayer(next);
         if (Main.room) Main.room.banner = { text: `命格更替 · ${o.name}`, t: 2.5 };
@@ -2193,8 +2233,8 @@ class RoomScene {
       : `功德 ${r.merit}`, W - 10, 20);
     ctx.fillStyle = '#c8a2ff'; ctx.fillText(`灵力 ${r.shenli}/${CONFIG.ROGUE.SHENLI_CAP}`, W - 10, 38);
     ctx.fillStyle = '#7de89a'; ctx.fillText(`战力 ${Equip.power(r)}`, W - 10, 56);
-    ctx.fillStyle = (r.yaoqi || 0) >= 10 ? '#ff6b81' : '#ff9f6b';
-    ctx.fillText((r.yaoqi || 0) >= 10 ? `妖气 ${r.yaoqi} · 上头灰飞烟灭`
+    ctx.fillStyle = (r.yaoqi || 0) >= 5 ? '#ff6b81' : '#ff9f6b';   // 红字阈值适配波流（最多深入8次）：≥5 就上头警告
+    ctx.fillText((r.yaoqi || 0) >= 5 ? `妖气 ${r.yaoqi} · 上头灰飞烟灭`
       : (r.yaoqi || 0) === 0 ? '妖气 0 · 好修士时期'
       : `妖气 ${r.yaoqi} · 奖励×${Rogue.yaoMult(r).toFixed(1)}`, W - 10, 74);   // 贪欲温度计：常驻看得见
     if (r.mode === 'loan') {                          // 网贷还息提示
@@ -2832,26 +2872,82 @@ class RoomScene {
       UI.button(ctx, x + 100, y + h - 56, w - 200, 38, '收下', { id: 'gift_ok', color: '#1f6f43', border: '#7fce9e' });
       ctx.textAlign = 'left';
     } else if (M.kind === 'waveask') {
-      const n = M.opts.length;                        // 双挑四件/孤注两件/常规三件：面板高度跟件数走
-      const w = 320, h = 96 + n * 78 + 68, x = (W - w) / 2, y = Math.max(50, (CONFIG.LOGICAL_H - h) / 2 - 14);
-      UI.panel(ctx, x, y, w, h, { border: '#9a8a4a', corner: '#e8d9a0', color1: '#181c32' });
+      const r = Rogue.run;
+      if (!M.full) {                                  // 孤注小台（每波开台的非总台波）：只挑宝不问深入，沿旧版台面
+        const n = M.opts.length;
+        const w = 320, h = 96 + n * 78 + 68, x = (W - w) / 2, y = Math.max(50, (CONFIG.LOGICAL_H - h) / 2 - 14);
+        UI.panel(ctx, x, y, w, h, { border: '#9a8a4a', corner: '#e8d9a0', color1: '#181c32' });
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 17px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#e8d9a0';
+        ctx.fillText(`第 ${r.wave} 波清完 · 要不要收手？`, W / 2, y + 40);
+        ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#9aa8dd';
+        ctx.fillText('收手=结算离场 · 可挑一件宝物带给下一局', W / 2, y + 62);
+        ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#d9b45a';
+        ctx.fillText('外面都是成龙 · 挑一件=收手', W / 2, y + 86);
+        M.opts.forEach((it, i) => {                   // 货摆台面：看清再决定走不走
+          const oy = y + 96 + i * 78;
+          ctx.fillStyle = Equip.TIER_COLOR[it.tier] || '#e6eaf4';
+          ctx.font = 'bold 13px "Microsoft YaHei", sans-serif';
+          ctx.fillText(`${it.name} · ${Equip.SLOTS[it.slot] || it.slot}`, W / 2, oy + 13);
+          ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f9bd4';
+          ctx.fillText(Equip.affixText(it), W / 2, oy + 31, w - 40);
+          UI.button(ctx, x + 40, oy + 38, w - 80, 30, '带走它', { id: 'cd_' + i, size: 12, color: '#7a4a2a', border: '#d9b45a' });
+        });
+        UI.button(ctx, x + 70, y + 96 + n * 78 + 14, w - 140, 38, '你甘心吗', { id: 'wa_go', color: '#3d6a54', border: '#7fce9e', size: 12 });
+        ctx.textAlign = 'left';
+        return;
+      }
+      // ---- 总台四区：挑宝 / 去留 / 闸口（仅波9/15/21/27）/ 押注（+香火重抽）。文案照设计案逐字稿 ----
+      const gate = M.gate;
+      const canRedraw = !gate && !r.originRerolled && r.layer >= CONFIG.diffOf(r).redrawAt;
+      const n = M.opts.length, w = 340, x = (W - w) / 2;
+      const h = 64 + n * 56 + 58 + (gate ? 76 : 0) + 48 + (canRedraw ? 48 : 0) + 12;
+      const y = Math.max(24, (CONFIG.LOGICAL_H - h) / 2 - 8);
+      UI.panel(ctx, x, y, w, h, { border: gate && !M.gatePaid ? '#9a4a5a' : '#9a8a4a', corner: '#e8d9a0', color1: '#181c32' });
       ctx.textAlign = 'center';
       ctx.font = 'bold 17px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#e8d9a0';
-      ctx.fillText(`第 ${Rogue.run.wave} 波清完 · 要不要收手？`, W / 2, y + 40);
+      ctx.fillText(`第 ${r.wave} 波清完了`, W / 2, y + 28);
       ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#9aa8dd';
-      ctx.fillText('收手=结算离场 · 可挑一件宝物带给下一局', W / 2, y + 62);
-      ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#d9b45a';
-      ctx.fillText('外面都是成龙 · 挑一件=收手', W / 2, y + 86);
-      M.opts.forEach((it, i) => {                     // 货摆台面：看清再决定走不走
-        const oy = y + 96 + i * 78;
+      ctx.fillText('挑一件带走然后收手离场，或者继续深入。', W / 2, y + 48);
+      let cy = y + 62;
+      M.opts.forEach((it, i) => {                     // 挑宝区：货摆台面，带走=收手（带去下一局）
         ctx.fillStyle = Equip.TIER_COLOR[it.tier] || '#e6eaf4';
         ctx.font = 'bold 13px "Microsoft YaHei", sans-serif';
-        ctx.fillText(`${it.name} · ${Equip.SLOTS[it.slot] || it.slot}`, W / 2, oy + 13);
+        ctx.fillText(`${it.name} · ${Equip.SLOTS[it.slot] || it.slot}`, W / 2, cy + 12);
         ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f9bd4';
-        ctx.fillText(Equip.affixText(it), W / 2, oy + 31, w - 40);
-        UI.button(ctx, x + 40, oy + 38, w - 80, 30, '带走它', { id: 'cd_' + i, size: 12, color: '#7a4a2a', border: '#d9b45a' });
+        ctx.fillText(Equip.affixText(it), W / 2, cy + 27, w - 40);
+        UI.button(ctx, x + 90, cy + 32, w - 180, 24, '带走它', { id: 'cd_' + i, size: 11, color: '#7a4a2a', border: '#d9b45a' });
+        cy += 56;
       });
-      UI.button(ctx, x + 70, y + 96 + n * 78 + 14, w - 140, 38, '你甘心吗', { id: 'wa_go', color: '#3d6a54', border: '#7fce9e', size: 12 });
+      UI.button(ctx, x + 12, cy + 4, 154, 34, '继续深入', { id: 'wa_go', enabled: !(gate && !M.gatePaid), color: '#1f6f43', border: '#7fce9e', size: 13 });
+      UI.button(ctx, x + w - 166, cy + 4, 154, 34, '收手离场', { id: 'wa_cash', color: '#4a4480', size: 13 });
+      ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';
+      ctx.fillText('妖气 +1：之后每波的奖励倍率上浮，但这局也会更凶。', x + 89, cy + 50, 160);
+      ctx.fillText('带走净剩的四成（最多120），再挑一件宝物带给下一局。', x + w - 89, cy + 50, 160);
+      cy += 58;
+      if (gate) {                                     // 闸口区：付不起可押血抵半，再不行只能收手
+        ctx.font = 'bold 12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ff6b81';
+        ctx.fillText('前面有闸口', W / 2, cy + 12);
+        const pledgeCost = Math.max(1, Math.round(Talents.maxHp(r) * CONFIG.ROGUE.PLEDGE_PCT));
+        const canPledge = !M.gatePaid && r._pledgeLeft > 0 && r.hp > pledgeCost + 1 && r.merit >= Math.ceil(gate.toll / 2);
+        ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#c9b291';
+        ctx.fillText(`交 ${gate.toll} 功德过闸（90/180/360/660，读狗局×3）。`, W / 2, cy + 26, w - 36);
+        UI.button(ctx, x + 12, cy + 32, 154, 28, M.gatePaid ? '已过闸' : '交钱过闸', { id: 'wa_pay', enabled: !M.gatePaid && r.merit >= gate.toll, color: '#1f6f43', size: 12 });
+        UI.button(ctx, x + w - 166, cy + 32, 154, 28, '押血抵半', { id: 'wa_pledge', enabled: canPledge, color: '#6d4a2f', border: '#ff9f6b', size: 12 });
+        ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';
+        ctx.fillText('扣一成半上限的血，闸费减半。每局限两次。', W / 2, cy + 70, w - 36);
+        cy += 76;
+      }
+      const betOn = r._waveBet === r.wave + 1;        // 押注区：扣1心，下一波的波间保底×2（终关波30不算兑现）
+      UI.button(ctx, x + 90, cy + 2, w - 180, 28, betOn ? '已押下一波' : '押下一波', { id: 'wa_bet', enabled: r.hp > 1 && !betOn, size: 12, color: '#6d4a2f', border: '#ff9f6b' });
+      ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';
+      ctx.fillText(betOn ? `已押第 ${r.wave + 1} 波 · 清完奖励×2` : '扣 1 心，下一波清完时的奖励翻倍。', W / 2, cy + 40, w - 36);
+      cy += 48;
+      if (canRedraw) {                                // 香火重抽：关≥6（波16起）每局一次；闸波台禁用（不能拿重玩躲买路钱）
+        const afford = Save.data.daily.amount >= CONFIG.ROGUE.XIANG_REROLL_COST;
+        UI.button(ctx, x + 90, cy + 2, w - 180, 26, '香火重抽', { id: 'wa_redraw', enabled: afford, size: 12, color: '#5a4326', border: '#d9b45a' });
+        ctx.fillText('花100香火重抽一次开局命格。过了第6关才能用。', W / 2, cy + 38, w - 36);
+      }
       ctx.textAlign = 'left';
     } else if (M.kind === 'chest') {
       const w = 300, h = M.equip ? 210 : 170, x = (W - w) / 2, y = 220;
@@ -2935,15 +3031,15 @@ class RoomScene {
         UI.button(ctx, bx2, y + h - 108, bw, bh, `押血抵半`, { id: 'ly_pledge', enabled: r._pledgeLeft > 0, color: '#6d4a2f', border: '#ff9f6b' });
         ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';
         ctx.fillText('梭哈是一种智慧', bx2 + bw / 2, y + h - 62);
-        UI.button(ctx, bx1, y + h - 52, bw, bh, '收山离场', { id: 'ly_cash', color: '#4a4480' });
+        UI.button(ctx, bx1, y + h - 52, bw, bh, '收手离场', { id: 'ly_cash', color: '#4a4480' });
       } else {
         UI.button(ctx, bx1, y + h - 108, bw, bh, '深 入', { id: 'ly_go', color: '#1f6f43' });
         const betCost = CONFIG.ROGUE.LAYER_BET.base + CONFIG.ROGUE.LAYER_BET.per * M.nextLayer;
         UI.button(ctx, bx2, y + h - 108, bw, bh, `押层注 · ${betCost}血`, { id: 'ly_bet', enabled: r.hp > betCost + 2, size: 12, color: '#6d4a2f', border: '#ff9f6b' });
         ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';
-        ctx.fillText((r.yaoqi || 0) >= 10 ? '小玩怡情 · 上头灰飞烟灭' : '别人恐惧我贪婪', bx1 + bw / 2, y + h - 62);
+        ctx.fillText((r.yaoqi || 0) >= 5 ? '小玩怡情 · 上头灰飞烟灭' : '别人恐惧我贪婪', bx1 + bw / 2, y + h - 62);
         ctx.fillText('打工一辈子还在打工，梭哈一把住皇宫', bx2 + bw / 2, y + h - 62);
-        UI.button(ctx, bx1, y + h - 52, bw, bh, '收山结算', { id: 'ly_cash', color: '#4a4480' });
+        UI.button(ctx, bx1, y + h - 52, bw, bh, '收手结算', { id: 'ly_cash', color: '#4a4480' });
         if (canRedraw) {
           const afford = Save.data.daily.amount >= CONFIG.ROGUE.XIANG_REROLL_COST;
           UI.button(ctx, bx2, y + h - 52, bw, bh, '重玩·香火100', { id: 'ly_redraw', enabled: afford, size: 11, color: '#5a4326', border: '#d9b45a' });
@@ -2967,7 +3063,8 @@ class RoomScene {
         ctx.fillText(o.name, x + w / 2, y + 54);
         ctx.font = '12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#a8b3d8';
         let line = '', ln = 0;
-        for (const ch of o.desc) {
+        const vd = Origins.view(o, Rogue.run).desc || '';   // 成长命格无 desc 字段（descs 分阶）——按当前阶段取文案，修绘制崩溃
+        for (const ch of vd) {
           line += ch;
           if (line.length >= 7) { ctx.fillText(line, x + w / 2, y + 88 + ln * 18); line = ''; ln++; }
         }
