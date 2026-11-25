@@ -62,6 +62,35 @@ const Origins = {
       names: ['疾影', '疾风', '疾雷', '罡风图', '禁忌·罡风'],
       descs: ['移动速度 +4%', '移动速度 +8%', '移动速度 +13%', '移动速度 +19%', '移动速度 +26%'],
       thresholds: [4, 10, 18, 26] },
+    // ---- v9.4 规则命格批：禁忌管「你要付什么代价」，金命管「世界给你什么方便」——条条挂活钩，鸡肋与苛刻自便 ----
+    { id: 'taozhai',    name: '禁忌·招灾', tier: 5, desc: '每波妖物都带词缀，功德获取 +40%', unlock: 1500 },
+    { id: 'xueqi',      name: '禁忌·卖命', tier: 5, desc: '翻滚无敌帧翻倍，翻滚冷却 +60%', unlock: 1500 },
+    { id: 'yaoluan',    name: '禁忌·捅妖窝', tier: 5, desc: '精英出没翻倍，终关妖王血 -20%', unlock: 1500 },
+    { id: 'sancai',     name: '禁忌·梭哈', tier: 5, desc: '每层结束功德散一半，事件奇遇收益翻倍', unlock: 1500 },
+    { id: 'kongshou',   name: '禁忌·苦修', tier: 5, desc: '波间不再掉补给，击杀功德 +1', unlock: 1500 },
+    { id: 'tanpiao',    name: '禁忌·貔貅', tier: 5, desc: '行囊扩至六格，满囊折功德只有 +5', unlock: 1500 },
+    { id: 'guzhu',      name: '禁忌·手痒', tier: 5, desc: '每波都能收手，但台上只有两件挑', unlock: 1500 },
+    { id: 'ximing',     name: '禁忌·怕死', tier: 5, desc: '翻滚冷却 -40%，挨打后无敌帧减半', unlock: 1500 },
+    { id: 'huyufu',     name: '玉符随行', tier: 4, desc: '开局行囊自带一枚护身符', unlock: 800 },
+    { id: 'shunfeng',   name: '旗开得胜', tier: 4, desc: '每层第一波少杀 2 只，层末灵力 +1', unlock: 800 },
+    { id: 'shuangtiao', name: '挑花眼', tier: 4, desc: '收手挑宝变四选一', unlock: 800 },
+    { id: 'zhaocaijin', name: '开箱有喜', tier: 4, desc: '波间补给功德翻倍，附带装备品阶更亮', unlock: 800 },
+    { id: 'jubao',      name: '聚宝盆', tier: 4, desc: '奇遇功德翻倍', unlock: 800 },
+    { id: 'yaoxiang',   name: '药力浑厚', tier: 4, desc: '行囊里的回血丹药效力 +50%', unlock: 800 },
+    { id: 'sanjia',     name: '回头客', tier: 4, desc: '妖商心情好，买丹送一颗', unlock: 800 },
+    { id: 'jianduo',    name: '长见识', tier: 4, desc: '每件事处理完，功德 +5', unlock: 800 },
+    { id: 'touzhu',     name: '灵台清明', tier: 4, desc: '每层开始灵力 +3', unlock: 800 },
+    { id: 'xueer',      name: '悟性过人', tier: 4, desc: '升级三选一变四选一', unlock: 800 },
+    { id: 'shiyi',      name: '路上捡钱', tier: 4, desc: '空手也有拾获：无事波折功德 +8', unlock: 800 },
+    { id: 'yingming',   name: '命硬', tier: 4, desc: '挨打后无敌更久（连招容错）', unlock: 800 },
+    { id: 'qinggong',   name: '轻功', tier: 4, desc: '翻滚滑得更远（+30%）', unlock: 800 },
+    { id: 'qianzhuang', name: '落袋为安', tier: 4, desc: '收山多带一成净剩', unlock: 800 },
+    { id: 'yaotanmi',   name: '妖谭常客', tier: 4, desc: '怪谈更容易找上门', unlock: 800 },
+    { id: 'shuangdan',  name: '师门厚礼', tier: 4, desc: '开局师门多给一颗回春丹', unlock: 800 },
+    { id: 'wendang',    name: '先礼后兵', tier: 4, desc: '每层第一波不出精英', unlock: 800 },
+    { id: 'taotie',     name: '饕餮', tier: 4, desc: '服食任何道具，附带灵力 +1', unlock: 800 },
+    { id: 'chiyi',      name: '妖怯场', tier: 4, desc: '每波开头三秒，妖物慢半拍', unlock: 800 },
+    { id: 'shoulu',     name: '熬出头', tier: 4, desc: '撑到终关，妖王奖励 +50%', unlock: 800 },
   ],
 
   byId(id) { return this.DATA.find(o => o.id === id); },
@@ -98,13 +127,16 @@ const Origins = {
     if (this.has(r, 'xuejingG')) return [2, 4, 8, 14, 24][this.gstage(r, 'xuejingG')];
     return this.has(r, 'shashen') ? 6 : 0;
   },
-  layerShenli(r){ return this.has(r, 'jingli') ? 2 : 0; },
+  layerShenli(r){ return (this.has(r, 'jingli') ? 2 : 0) + (this.has(r, 'touzhu') ? 3 : 0); },
   cdMult(r)     { return this.has(r, 'jianzhong') ? 0.9 : this.has(r, 'xianlin') ? 0.85 : 1; },
   gainMult(r)   {
-    if (this.has(r, 'fuzhongG')) return [1.05, 1.12, 1.2, 1.3, 1.45][this.gstage(r, 'fuzhongG')];
-    return this.has(r, 'gongde') ? 1.2 : 1;
+    let g = 1;
+    if (this.has(r, 'fuzhongG')) g *= [1.05, 1.12, 1.2, 1.3, 1.45][this.gstage(r, 'fuzhongG')];
+    if (this.has(r, 'gongde')) g *= 1.2;
+    if (this.has(r, 'taozhai')) g *= 1.4;                    // 讨债：词缀必带的辛苦钱
+    return g;
   },
-  bagCap(r)     { return this.has(r, 'yaodao') ? 4 : 3; },
+  bagCap(r)     { return this.has(r, 'tanpiao') ? 6 : this.has(r, 'yaodao') ? 4 : 3; },
 
   // 层开始钩子（不堕轮回回血），由 Rogue._enterLayer 调
   onLayerStart(r) {
@@ -121,8 +153,12 @@ const Origins = {
     const mode = r && r.mode;
     if (mode === 'whale' || mode === 'lever') {
       const tier = mode === 'whale' ? 4 : 5;
-      const picks = this.DATA.filter(o => o.tier === tier).sort(() => Math.random() - 0.5).slice(0, 3);
-      for (let i = picks.length; i < 3; i++) {       // 池子不足时往高档补位（防御性：当前金3红3正好够）
+      const picks = this.DATA.filter(o => o.tier === tier).sort(() => Math.random() - 0.5).slice(0, mode === 'lever' ? 2 : 3);
+      if (mode === 'lever') {                        // 读狗：红池就3张，三红=局局同款——两红保底+一金凑变化（红池扩容后再回三红）
+        const golds = this.DATA.filter(o => o.tier === 4).sort(() => Math.random() - 0.5);
+        if (golds.length) picks.push(golds[0]);
+      }
+      for (let i = picks.length; i < 3; i++) {       // 池子不足时往高档补位（防御性）
         const rest = this.DATA.filter(o => !picks.includes(o)).sort((a, b) => b.tier - a.tier);
         if (!rest.length) break;
         picks.push(rest[0]);
@@ -161,5 +197,7 @@ const Origins = {
       r.items.push('huichun');
       r._pillGiven = true;
     }
+    if (this.has(r, 'huyufu') && !(r.items || []).includes('hufu')) r.items.push('hufu');   // 护身玉符：开局一枚护身符
+    if (this.has(r, 'shuangdan')) r.items.push('huichun');                                   // 双丹：师门多给一颗
   },
 };

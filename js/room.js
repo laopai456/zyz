@@ -114,8 +114,10 @@ class RoomScene {
         Rogue.run._tempFresh = false;
       }
       // 精英定额：前2层不出精英（新手温和），之后每房必现 1 只，按档阈值 +1（凡间24层 / 修罗30·48层 / 地狱25·60层）
-      this.eliteBudget = cfg.layer < 3 ? 0
-        : 1 + CONFIG.diffOf(Rogue.run).curve.elite.filter(t => cfg.layer >= t).length;
+      // 仙·稳当：每层第一波不出精英；禁忌·妖乱：精英定额翻倍
+      const firstWave = (Rogue.run.wave - 1) % 3 === 0;
+      this.eliteBudget = cfg.layer < 3 || (firstWave && Origins.has(Rogue.run, 'wendang')) ? 0
+        : (1 + CONFIG.diffOf(Rogue.run).curve.elite.filter(t => cfg.layer >= t).length) * (Origins.has(Rogue.run, 'yaoluan') ? 2 : 1);
       this._tagEliteList(cfg.mobs || []);
       this._tagBuffList(cfg.mobs || [], true);        // 词缀妖：每波保底1只本关新词缀（首秀）
       this._buffTagged = true;
@@ -124,12 +126,15 @@ class RoomScene {
         this.banner = { text: '上局宝物已上身', t: 2.5 };
         Rogue.run._carried = false;
       }
-      if (Rogue.run._leverGift) {                     // 读狗开局宝物已上身：报个到
-        this.banner = { text: '开局宝物已上身', t: 2.5 };
+      if (Rogue.run._leverGift) {                     // 读狗开局馈赠：上台面特写（banner 一闪而过不明显）
+        this.state = 'gift';
+        this.modal = { kind: 'gift', item: Rogue.run._leverGiftItem };
         Rogue.run._leverGift = false;
+        Rogue.run._leverGiftItem = null;
       }
-      if (Rogue.isFinalWave(Rogue.run.wave)) {        // 第30波=终关妖王（续玩落在这波也直接开打）
-        this.state = 'fight'; this.quota = 0; this.roomKills = 0; this.bossWave = true;
+      if (Rogue.isFinalWave(Rogue.run.wave)) {        // 第30波=终关妖王（续玩落在这波也直接开打；馈赠台还开着就别抢台）
+        if (this.state !== 'gift') this.state = 'fight';
+        this.quota = 0; this.roomKills = 0; this.bossWave = true;
         this._spawnBoss();
       }
       if (cfg.ambushMerit) this.ambushMerit = cfg.ambushMerit;
@@ -245,13 +250,14 @@ class RoomScene {
 
   // 补波：从层曲线生成一批，落点避开玩家，带召唤圈提示
   _nextWave(C) {
+    if (Origins.has(Rogue.run, 'chiyi')) this._graceT = 3;   // 迟疑：新窝落地，妖物愣三秒
     const remain = this.quota - this.roomKills;
     const capBase = C.spawnCap + (this.waveMode ? Math.floor((Rogue.run.wave - 1) / 5) : 0);   // 同屏上限随波放宽（波30=+5）
     const cap = this.cfg.layer <= 2 ? Math.min(capBase, 3) : capBase;   // 序章同屏≤3（与补波门槛一致，波次永不破序章温和）
     const n = Math.max(1, Math.min(C.waveSize, cap - this.mobs.length, remain));
     const list = Rogue.spawnWave(this.cfg.layer, n);
     this._tagEliteList(list);
-    this._tagBuffList(list, !this._buffTagged);       // 补波窝只补随机词缀，保底首秀每波只认第一窝
+    this._tagBuffList(list, !this._buffTagged || Origins.has(Rogue.run, 'taozhai'));   // 讨债：每波必带词缀；常规只保底首秀窝
     this._buffTagged = true;
     const sp = this._spawnPoints().filter(p => U.dist(p.x, p.y, this.px, this.py) > 80);
     const pool = sp.length ? sp : this._spawnPoints();
@@ -304,8 +310,8 @@ class RoomScene {
     const mm = Rogue.run.mobMult || 1;               // 模式倍率同步到妖王
     this.mobs.push({
       variant: 'boss', boss: true, bossName: info.name, bossSlot: info.slot,
-      hp: Math.round(B.hp * C.hpMult * 0.6 * finalMult * mm),
-      maxHp: Math.round(B.hp * C.hpMult * 0.6 * finalMult * mm),
+      hp: Math.round(B.hp * C.hpMult * 0.6 * finalMult * mm * (Origins.has(Rogue.run, 'yaoluan') ? 0.8 : 1)),
+      maxHp: Math.round(B.hp * C.hpMult * 0.6 * finalMult * mm * (Origins.has(Rogue.run, 'yaoluan') ? 0.8 : 1)),   // 妖乱：妖王血-20%
       atk: Math.round(B.atk * C.atkMult * finalMult * mm),
       speed: (B.speed + C.speedAdd) * (this.waveMode ? Rogue.waveSpeedMult(Rogue.run.wave) : 1),
       scale: B.scale, drop: 0, atkInt: 1.8, range: 30,
@@ -373,7 +379,7 @@ class RoomScene {
     this.floats = this.floats.filter(f => !f.dead);
 
     // 冻结战局：常规弹窗态之外，行囊/遭遇奇遇/开门态赠装打开时世界同样暂停（看卡不该挨打）
-      const paused = ['event', 'chest', 'talent', 'layer', 'elite', 'equip', 'branch', 'waveask'].includes(this.state) ||
+      const paused = ['event', 'chest', 'talent', 'layer', 'elite', 'equip', 'branch', 'waveask', 'gift'].includes(this.state) ||
       (this.modal && (this.modal.kind === 'bag' || this.modal._keepDoors ||
         (this.modal.kind === 'event' && this.modal.encounter)));
     if (paused) {
@@ -449,6 +455,7 @@ class RoomScene {
     if (this.swingT > 0) this.swingT = Math.max(0, this.swingT - dt);
     this.atkTimer -= dt; this.skillCd = Math.max(0, this.skillCd - dt);
     this._dashCd = Math.max(0, this._dashCd - dt);
+    if (this._graceT > 0) this._graceT -= dt;         // 迟疑：波开头三秒妖物慢半拍的计时
     if (this.frozen > 0) { this.frozen -= dt; this.walkTo = null; }   // 冰冻：移动锁（解除前走不动）
     if (this.holdT > 0) { this.holdT -= dt; this.walkTo = null; if (this.holdT <= 0) this.holdKind = null; }   // 石化：移动锁
     if (this.slowT > 0) this.slowT -= dt;
@@ -549,7 +556,12 @@ class RoomScene {
     if ((this.state === 'fight' || this.state === 'clear') && r.pendingPicks > 0 && !this.modal) {
       this._talentBack = this.state;
       this.state = 'talent';
-      this.modal = { kind: 'talent', picks: Talents.draw3(r) };
+      const picks = Talents.draw3(r);
+      if (Origins.has(r, 'xueer')) {                  // 学而不厌：四选一（防重取一张补位）
+        const extra = Talents.draw3(r).find(o => !picks.some(p => p.id === o.id));
+        if (extra) picks.push(extra);
+      }
+      this.modal = { kind: 'talent', picks };
     }
   }
 
@@ -1181,9 +1193,9 @@ class RoomScene {
     if (this._dashCd > 0) { this.float('翻滚回气中…', '#9aa0b5', this.px, this.py - 40, 11); return; }
     const l = Math.hypot(dx, dy) || 1;
     this._dashDir = { x: dx / l, y: dy / l };
-    this._dashT = 0.16;
-    this._dashCd = CONFIG.PLAYER.DASH_CD;
-    this.invuln = Math.max(this.invuln, CONFIG.PLAYER.DASH_IFRAME);
+    this._dashT = 0.16 * (Origins.has(Rogue.run, 'qinggong') ? 1.3 : 1);   // 轻功：滑得更远
+    this._dashCd = CONFIG.PLAYER.DASH_CD * (Origins.has(Rogue.run, 'xueqi') ? 1.6 : Origins.has(Rogue.run, 'ximing') ? 0.6 : 1);   // 血契冷却+60% / 惜命冷却-40%
+    this.invuln = Math.max(this.invuln, CONFIG.PLAYER.DASH_IFRAME * (Origins.has(Rogue.run, 'xueqi') ? 2 : 1));   // 血契：无敌帧翻倍
     this.face = Math.abs(dx) > 4 ? (dx > 0 ? 1 : -1) : this.face;
     this._swingFx(Math.atan2(dy, dx));
   }
@@ -1347,7 +1359,7 @@ class RoomScene {
   }
 
   _moveToward(m, dt, sign = 1) {
-    const cf = (m.chill ? m.chill.mult : 1) * this._weakMult(m) * this._weiya();   // 玄冰减速/虚弱符/威压生效
+    const cf = (m.chill ? m.chill.mult : 1) * this._weakMult(m) * this._weiya() * (this._graceT > 0 ? 0.5 : 1);   // 玄冰减速/虚弱符/威压生效；迟疑：波开头三秒慢半拍
     this._movePoint(m, this.px, this.py, m.speed * cf * dt * sign);
   }
   _weiya() { return Origins.has(Rogue.run, 'weiya') ? 0.9 : 1; }   // 威压：煞气压场，全场妖物移速-10%
@@ -1368,7 +1380,7 @@ class RoomScene {
         m.windup = null;
         if (d <= m.range + 14) {
           this._hurtPlayer(m.atk, m);
-          if (m.behavior === 'freezer' && !this.frozen) {
+          if (m.behavior === 'freezer' && !this.frozen && !this._ccFree()) {
             const rc = Rogue.run;
             if (Talents.goldenStance(rc) && rc._gStanceWave !== rc.wave) {
               rc._gStanceWave = rc.wave;
@@ -1571,9 +1583,14 @@ class RoomScene {
     }
   }
 
+  _ccFree() {                                         // 清心符免控窗：1.5秒内词缀CC/冰冻咬全部无效
+    const rc = Rogue.run;
+    return !!rc && (rc._ccFreeUntil || 0) > performance.now() / 1000;
+  }
+
   _hurtPlayer(atk, src) {
     if (this.invuln > 0) return;
-    this.invuln = 0.7;                                // v9：受击无敌帧放宽（走位游戏的读帧容错）
+    this.invuln = 0.7 * (Origins.has(Rogue.run, 'yingming') ? 1.7 : Origins.has(Rogue.run, 'ximing') ? 0.5 : 1);   // 硬命容错 / 惜命破绽大
     this.playerFlash = 1;
     this.shake = 5;
     this.hurtFx = 0.8;
@@ -1585,7 +1602,7 @@ class RoomScene {
       this.float('盾挡下一心', '#6ab4f0', this.px, this.py - 34);
       this.shake = 2;
     } else this.float('-1 心', '#ff6b81', this.px, this.py - 26);
-    if (src && src.buff && Rogue.run.hp > 0) {        // 词缀CC：减速/石化妖咬中的附加效果（金身/净符/抗性/不坏金身层层减免）
+    if (src && src.buff && Rogue.run.hp > 0 && !this._ccFree()) {   // 词缀CC：减速/石化妖咬中的附加效果（金身/净符/抗性/不坏金身层层减免；免控窗内直接无效）
       const A = CONFIG.ROGUE.MOB_AFFIX[src.buff];
       const rc = Rogue.run;
       if (Talents.goldenStance(rc) && rc._gStanceWave !== rc.wave) {
@@ -1767,14 +1784,21 @@ class RoomScene {
       r._dropAhead = roll;
       this.float(`下波 · ${this._dropLabel(roll)}`, this._dropColor(roll), 180, this.mapY + 140, 12);
     }
-    if (r.wave % 5 === 0) {                           // 收手口每5波开一次（5/10/15/20/25）：可带走的货摆上台面供挑选
+    const askWave = r.wave % 5 === 0 || Origins.has(r, 'guzhu');       // 孤注：每波都开收手口（台上两件）；常规每5波（5/10/15/20/25）
+    if (askWave) {
       this.state = 'waveask';
-      this.modal = { kind: 'waveask', opts: [Equip.roll(r.layer + 2), Equip.roll(r.layer + 2), Equip.roll(r.layer + 2)] };
+      const n = Origins.has(r, 'shuangtiao') ? 4 : Origins.has(r, 'guzhu') ? 2 : 3;   // 双挑四件 / 孤注两件 / 常规三件
+      const opts = [];
+      for (let i = 0; i < n; i++) opts.push(Equip.roll(r.layer + 2));
+      this.modal = { kind: 'waveask', opts };
     } else this._waveDrop();                          // 非问波不截停：直接掷波间掉落接着浪
   }
 
   // 波间掉落表：默认 25事件/15怪谈/15奇遇/10补给/35直下；财星照命偏财（补给20/奇遇25/直下15）
-  _dropTable() { return Origins.has(Rogue.run, 'caixing') ? [0.25, 0.40, 0.65, 0.85] : [0.25, 0.40, 0.55, 0.65]; }
+  _dropTable() {
+    if (Origins.has(Rogue.run, 'yaotanmi')) return [0.20, 0.45, 0.58, 0.68];   // 妖谭迷：怪谈段位放宽
+    return Origins.has(Rogue.run, 'caixing') ? [0.25, 0.40, 0.65, 0.85] : [0.25, 0.40, 0.55, 0.65];
+  }
   _dropLabel(roll) {
     const T = this._dropTable();
     return roll < T[0] ? '事件' : roll < T[1] ? '怪谈' : roll < T[2] ? '奇遇' : roll < T[3] ? '补给' : '无事';
@@ -1798,15 +1822,21 @@ class RoomScene {
       this.state = 'event'; Sfx.play('event');
       this.modal = { kind: 'event', ev: Events.randomGuai(r) };
     } else if (roll < T[2]) {                         // 奇遇：功德+灵力小补给（事件系乘区：余烬/祸福/不得闲），浮字直落
-      const gain = Math.round((18 + r.layer * 2) * Talents.evMult(r));
+      const gain = Math.round((18 + r.layer * 2) * Talents.evMult(r) * (Origins.has(r, 'jubao') ? 2 : 1));   // 聚宝：奇遇翻倍
       r.merit += gain;
       r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 3);
       this.float(`奇遇 · 功德+${gain} 灵力+3`, '#ffd166', 180, this.mapY + 150, 13);
       this._waveNext();
-    } else if (roll < T[3]) {                         // 补给：功德+随机装备
+    } else if (roll < T[3] && !Origins.has(r, 'kongshou')) {   // 补给：功德+随机装备（空手：补给改判无事）
+      const merit = Math.round(22 + r.layer * 3) * (Origins.has(r, 'zhaocaijin') ? 2 : 1);   // 招财进宝：补给功德翻倍
       this.state = 'chest'; Sfx.play('chest');
-      this.modal = { kind: 'chest', merit: Math.round(22 + r.layer * 3), equip: Equip.roll(r.layer + 1), title: '波间补给' };
+      this.modal = { kind: 'chest', merit, equip: Equip.roll(r.layer + (Origins.has(r, 'zhaocaijin') ? 4 : 1)), title: '波间补给' };
     } else {
+      if (Origins.has(r, 'shiyi')) {                  // 拾遗：空手也有拾获
+        const g = Math.round(8 * Talents.evMult(r));
+        r.merit += g;
+        this.float(`拾遗 · 功德+${g}`, '#ffd166', 180, this.mapY + 150, 12);
+      }
       this._waveNext();
     }
   }
@@ -1830,6 +1860,7 @@ class RoomScene {
         this.float('杠杆透支 · 心回不来', '#ff6b81', 180, this.mapY + 120, 12);
       } else {
         r.hp = Talents.maxHp(r);
+        if (Origins.has(r, 'shunfeng')) r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 1);   // 顺风局：层末灵力+1
         this.float('关末结息 · 心回满', '#7de89a', 180, this.mapY + 120, 12);
       }
       this.stage = st;
@@ -1965,6 +1996,10 @@ class RoomScene {
       else { this.modal = null; this.state = this._talentBack || 'fight'; this._talentBack = null; }
       return;
     }
+    if (this.modal && this.modal.kind === 'gift') {
+      if (bid === 'gift_ok') { this.modal = null; this.state = 'fight'; }   // 馈赠早已上身：收下即开打
+      return;
+    }
     if (this.modal && this.modal.kind === 'waveask') {
       if (bid === 'wa_go') { this.modal = null; this._waveDrop(); }
       else if (bid.startsWith('cd_')) {               // 挑一件=收手：localStorage+会话双写（跨刷新存活），下局开局自动上身，上完即清
@@ -2015,7 +2050,27 @@ class RoomScene {
     if (this.modal && this.modal.kind === 'bag' && bid.startsWith('use')) {
       const idx = +bid.slice(3);
       const id = r.items[idx];
-      const text = id && Events.use(r, id);
+      const ROOM_FX = {                               // 战斗现场结算的三件（照护身符房间侧处理先例，Events.use 不掺战斗）
+        qingxinfu: () => {
+          this.frozen = 0; this.holdT = 0; this.holdKind = null; this.slowT = 0;
+          r._ccFreeUntil = performance.now() / 1000 + 1.5;
+          return '清心定神，控制尽解，1.5秒内免控。';
+        },
+        tianleifu: () => {
+          const dmg = Math.round(Talents.atk(r) * 3);
+          this.mobs.forEach(m => this._dealDamage(m, dmg, '天雷符'));
+          return `天雷洗地，全场妖物受 ${dmg} 伤害！`;
+        },
+        mihunxiang: () => {
+          this.mobs.forEach(m => { m.chill = { t: (m.boss || m.miniboss) ? 2 : 4, mult: 0.5 }; });
+          return '迷魂香散，全场妖物迟缓（妖王减半）。';
+        },
+      };
+      let text = null;
+      if (id && ROOM_FX[id]) {
+        text = ROOM_FX[id]();
+        r.items.splice(idx, 1);
+      } else text = id && Events.use(r, id);
       if (text) {
         Sfx.play('heal');
         this.float(text, '#a8e6cf', 180, 300, 12);
@@ -2753,8 +2808,24 @@ class RoomScene {
         UI.button(ctx, x + 90, y + 148 + M.ev.choices.length * 46 + 12, w - 180, 28, '掉头离开', { id: 'ev_leave', size: 11, color: '#2b3050' });
       }
       ctx.textAlign = 'left';
+    } else if (M.kind === 'gift') {                   // 读狗开局馈赠：宝物特写台（金框大字，看得清才记得住）
+      const w = 320, h = 260, x = (W - w) / 2, y = 150;
+      UI.panel(ctx, x, y, w, h, { border: '#9a8a4a', corner: '#ffd166', color1: '#181c32' });
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 17px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#e8d9a0';
+      ctx.fillText('开局馈赠', W / 2, y + 40);
+      const it = M.item;
+      if (it) {
+        ctx.font = 'bold 20px "Microsoft YaHei", sans-serif'; ctx.fillStyle = Equip.TIER_COLOR[it.tier] || '#e6eaf4';
+        ctx.fillText(`【${it.name}】`, W / 2, y + 84);
+        ctx.font = '12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#c9cede';
+        Equip.affixText(it).split('，').forEach((line, i) => ctx.fillText(line, W / 2, y + 118 + i * 20));
+      }
+      UI.button(ctx, x + 100, y + h - 56, w - 200, 38, '收下', { id: 'gift_ok', color: '#1f6f43', border: '#7fce9e' });
+      ctx.textAlign = 'left';
     } else if (M.kind === 'waveask') {
-      const w = 320, h = 400, x = (W - w) / 2, y = 118;
+      const n = M.opts.length;                        // 双挑四件/孤注两件/常规三件：面板高度跟件数走
+      const w = 320, h = 96 + n * 78 + 68, x = (W - w) / 2, y = Math.max(50, (CONFIG.LOGICAL_H - h) / 2 - 14);
       UI.panel(ctx, x, y, w, h, { border: '#9a8a4a', corner: '#e8d9a0', color1: '#181c32' });
       ctx.textAlign = 'center';
       ctx.font = 'bold 17px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#e8d9a0';
@@ -2763,7 +2834,7 @@ class RoomScene {
       ctx.fillText('收手=结算离场 · 可挑一件宝物带给下一局', W / 2, y + 62);
       ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#d9b45a';
       ctx.fillText('外面都是成龙 · 挑一件=收手', W / 2, y + 86);
-      M.opts.forEach((it, i) => {                     // 货摆台面：看清三件再决定走不走
+      M.opts.forEach((it, i) => {                     // 货摆台面：看清再决定走不走
         const oy = y + 96 + i * 78;
         ctx.fillStyle = Equip.TIER_COLOR[it.tier] || '#e6eaf4';
         ctx.font = 'bold 13px "Microsoft YaHei", sans-serif';
@@ -2772,7 +2843,7 @@ class RoomScene {
         ctx.fillText(Equip.affixText(it), W / 2, oy + 31, w - 40);
         UI.button(ctx, x + 40, oy + 38, w - 80, 30, '带走它', { id: 'cd_' + i, size: 12, color: '#7a4a2a', border: '#d9b45a' });
       });
-      UI.button(ctx, x + 70, y + 336, w - 140, 38, '你甘心吗', { id: 'wa_go', color: '#3d6a54', border: '#7fce9e', size: 12 });
+      UI.button(ctx, x + 70, y + 96 + n * 78 + 14, w - 140, 38, '你甘心吗', { id: 'wa_go', color: '#3d6a54', border: '#7fce9e', size: 12 });
       ctx.textAlign = 'left';
     } else if (M.kind === 'chest') {
       const w = 300, h = M.equip ? 210 : 170, x = (W - w) / 2, y = 220;

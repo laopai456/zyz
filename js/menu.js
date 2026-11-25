@@ -872,7 +872,7 @@ const MenuUI = {
     ctx.restore();
   },
 
-  // 读狗专属坠楼：天台边上站一拍，然后纵身一跃——是跳的，不是掉的（4.2秒一循环，跳完下一个读狗又上来了）
+  // 读狗专属坠楼：天台那边静止站一会，自己走过去，踏空多走半步才坠——一次成行不循环，演完留空楼
   _leapScene(ctx, t) {
     const W = CONFIG.LOGICAL_W, H = CONFIG.LOGICAL_H;
     ctx.save();
@@ -906,33 +906,36 @@ const MenuUI = {
       const ly = (t / 3 + i * 137) % (H + 80) - 40;
       ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx, ly + 46); ctx.stroke();
     }
-    // 小人三幕：立（1.15s，风里轻晃）→ 跃（0.35s 前抛弧线）→ 坠（加速下落，越掉越小）
-    const CYC = 4.4, ph = (t / 1000) % CYC;
-    const EX = 192, EY = 42;                            // 缺口边沿站位/脚底基准
-    let x = EX, y = EY, scale = 2.2, rot = 0;
-    if (ph < 1.15) {                                    // 第一幕：立于边缘，衣袂在风里
-      y = EY + Math.sin(t / 170) * 1.6;
-      rot = Math.sin(t / 260) * 0.06;
-    } else {
-      const ft = ph - 1.15;
-      if (ft < 0.35) {                                  // 第二幕：一跃——先上前抛，过沿即坠
-        const k = ft / 0.35;
-        x = EX + 26 * k;
-        y = EY - 30 * Math.sin(k * Math.PI) + 10 * k * k;
-        rot = 0.1 * k;
-      } else {                                          // 第三幕：自由落体，翻滚着远去
-        const tt = ft - 0.35;
-        x = EX + 26 + Math.sin(ft / 160) * 12;
-        y = EY - 10 + 60 * tt + 300 * tt * tt;
-        scale = Math.max(0.45, 2.2 - (y / H) * 1.6);
-        rot = Math.min(0.55, tt * 0.5);
-      }
+    // 小人四幕：静止（1s）→ 走向缺口（1.5s）→ 踏空多走半步（0.35s）→ 坠（加速下落，越掉越小）；演完不再循环
+    const t0 = t / 1000;
+    const WALK0 = 1.0, WALK1 = 2.5, AIR1 = 2.85;
+    let x = 128, y = 42, scale = 2.2, rot = 0;
+    if (t0 < WALK0) {                                   // 第一幕：原地静止，只有衣袂在风里
+      y = 42 + Math.sin(t / 300) * 0.8;
+    } else if (t0 < WALK1) {                            // 第二幕：自己走过去，一步一颠
+      const k = (t0 - WALK0) / (WALK1 - WALK0);
+      x = 128 + (192 - 128) * k;
+      y = 42 + Math.abs(Math.sin(t0 * 14)) * 2;
+      rot = 0.05;
+    } else if (t0 < AIR1) {                             // 第三幕：踏空——多走了半步才想起来没有地板
+      const k = (t0 - WALK1) / (AIR1 - WALK1);
+      x = 192 + 26 * k;
+      y = 44 - 6 * Math.sin(k * Math.PI);
+      rot = 0.05 + 0.05 * k;
+    } else {                                            // 第四幕：坠，翻滚着远去
+      const tt = t0 - AIR1;
+      x = 218 + Math.sin(t0 * 6) * 10;
+      y = 36 + 60 * tt + 300 * tt * tt;
+      scale = Math.max(0.45, 2.2 - (y / H) * 1.6);
+      rot = Math.min(0.55, tt * 0.5);
     }
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(rot);
-    Pixel.drawSprite(ctx, Pixel.sprites['taoist'], 0, 0, scale, 0);
-    ctx.restore();
+    if (y <= H + 90) {                                  // 掉出画面就不再画人：只剩空楼和往上滚的窗
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      Pixel.drawSprite(ctx, Pixel.sprites['taoist'], 0, 0, scale, 0);
+      ctx.restore();
+    }
     const g = ctx.createLinearGradient(0, H - 160, 0, H);   // 底部渐黑：不见底
     g.addColorStop(0, 'rgba(6,8,16,0)'); g.addColorStop(1, 'rgba(6,8,16,0.96)');
     ctx.fillStyle = g; ctx.fillRect(0, H - 160, W, 160);
@@ -945,10 +948,12 @@ const MenuUI = {
     const falling = !S.win && !S.cashout;             // 力尽身陨：各档谢幕演出按难度分流
     if (falling) {
       const md = Rogue.run ? Rogue.run.mode : null;
-      if (md === 'lever') this._leapScene(ctx, performance.now());          // 读狗：天台一跃——是跳的，不是掉的
-      else if (md === 'whale') this._heavenScene(ctx, performance.now());   // 氪佬：死了也是上天堂
-      else if (md === 'loan') this._seaScene(ctx, performance.now());       // 卡奴：沉沦苦海
-      else this._fallScene(ctx, performance.now());                         // 平民：什么也没变，就是失败
+      if (!S._scT0) S._scT0 = performance.now();        // 演出时基钉在本局结算对象上：每死一次重演一遍
+      const st = performance.now() - S._scT0;
+      if (md === 'lever') this._leapScene(ctx, st);                     // 读狗：走过去踏空坠下——一次成行，不循环
+      else if (md === 'whale') this._heavenScene(ctx, st);              // 氪佬：死了也是上天堂
+      else if (md === 'loan') this._seaScene(ctx, st);                  // 卡奴：沉沦苦海
+      else this._fallScene(ctx, performance.now());                     // 平民：什么也没变，就是失败
     }
     ctx.fillStyle = `rgba(6,8,16,${falling ? 0.5 : 0.82})`; ctx.fillRect(0, 0, W, CONFIG.LOGICAL_H);
     const w = 300, h = 400, x = (W - w) / 2, y = 120;

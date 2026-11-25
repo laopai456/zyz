@@ -50,7 +50,8 @@ const Rogue = {
   waveQuota(wave) {
     const md = CONFIG.ROGUE.MODES[this.run && this.run.mode];
     const base = (4 + Math.ceil(wave / 3)) * ((md && md.spawnMult) || 1);
-    return Math.max(1, Math.round(base) + (Origins.has(this.run, 'huofu') ? 1 : 0));
+    const firstOfLayer = (wave - 1) % 3 === 0 && Origins.has(this.run, 'shunfeng') ? 2 : 0;   // 顺风局：每层第一波少杀2只
+    return Math.max(1, Math.round(base) - firstOfLayer + (Origins.has(this.run, 'huofu') ? 1 : 0));
   },
   waveSpeedMult(wave) { return 1 + 0.02 * (wave - 1); },   // 波次提速：平民基准每波+2%（波30≈1.6倍），全难度同一条线（难度差走 mobMult 属性差）
 
@@ -240,6 +241,7 @@ const Rogue = {
       * (this.count(r, 51) ? [1.05, 1.12, 1.22, 1.35, 1.5][this.gstage(r, 51)] : 1)   // 聚财（成长）
       * (1 - (Equip.stats(r).yaoGain || 0) / 100);                // 妖咒反噬：功德-%
     r.merit += Math.round((reward.merit ?? CONFIG.ROGUE.MERIT_PER_KILL) * gm);
+    if (Origins.has(r, 'kongshou')) r.merit += 1;               // 空手：波间不掉补给，卖力气的钱
     let sl = (reward.shenli ?? CONFIG.ROGUE.SHENLI_PER_KILL);
     sl = Math.max(0, sl - (Equip.stats(r).yaoShenli || 0));    // 妖咒反噬：每杀灵力-
     if (Events.has(r, 'xueji')) sl *= 0.5;                    // 血祭：灵力获取减半（换击杀回血）
@@ -325,7 +327,7 @@ const Rogue = {
     };
     const DL = CONFIG.diffOf(r);
     if (r.layer >= DL.layers) {                      // 终极妖王 → 通关（终关固定压轴：堕天魔王，对得起头奖局）
-      this.gainMerit(r, rew.merit);
+      this.gainMerit(r, Math.round(rew.merit * (Origins.has(r, 'shoulu') ? 1.5 : 1)));   // 守路：撑到终关，妖王奖励+50%
       const fb = CONFIG.ROGUE.BOSS_LIST[CONFIG.ROGUE.BOSS_LIST.length - 1];
       Codex.unlock(fb.slot);
       Codex.unlock('win_final');
@@ -347,7 +349,7 @@ const Rogue = {
     const r = this.run, R = CONFIG.ROGUE;
     const lm = this.leverMult(r);
     const base = (R.CASH_OUT_BASE[Math.min(r.layer, R.CASH_OUT_BASE.length - 1)] || 0) * lm;
-    const keep = Math.min(Math.round(Math.max(0, r.merit) * R.KEEP_RATE), R.KEEP_CAP * lm);
+    const keep = Math.min(Math.round(Math.max(0, r.merit) * R.KEEP_RATE * (Origins.has(r, 'qianzhuang') ? 1.1 : 1)), R.KEEP_CAP * lm);   // 钱庄：多带一成净剩
     let paid = base + keep;
     const win = exit === 'win';
     if (win) paid += CONFIG.ROGUE.BOSS.clearBonus * lm;

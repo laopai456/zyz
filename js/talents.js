@@ -240,6 +240,7 @@ const Talents = {
     if (run.mode === 'loan') m *= 1 + CONFIG.ROGUE.LOAN.speedPct / 100;   // 网贷：贷款买的脚力
     if (this.count(run, 21) > 0 && run._slaughterT && performance.now() - run._slaughterT < 1500) m *= 1.15;   // 杀阵
     if (this.count(run, 25) > 0 && run._zhuFengT && performance.now() - run._zhuFengT < 1500) m *= 1 + 0.25 * this.stack(run, 25);   // 逐风：击杀后1.5秒
+    if (run._shenxingLayer === run.layer) m *= 1.2;              // 神行符：本关+20%，跨关自动失效
     m *= 1 - (Equip.stats(run).yaoSpeed || 0) / 100;             // 妖咒反噬：移速-%
     if (this.count(run, 52)) m *= [1.03, 1.08, 1.14, 1.2, 1.28][this.gstage(run, 52)];   // 影足（成长）
     if (this.count(run, 68)) m *= 1.3;                          // 借东风（双刃）
@@ -273,6 +274,7 @@ const Talents = {
     let m = 1 + 0.2 * this.count(r, 12);
     if (Origins.has(r, 'huofu')) m *= 2;
     if (Origins.has(r, 'budexian')) m *= 0.5;
+    if (Origins.has(r, 'sancai')) m *= 2;                         // 散财：散掉一半身家，换事事翻倍
     return m;
   },
 
@@ -319,6 +321,7 @@ const Talents = {
     if (run.mode === 'loan') a *= 1 + CONFIG.ROGUE.LOAN.atkPct / 100;   // 网贷：贷款买的力气
     const md = CONFIG.ROGUE.MODES[run.mode];
     if (md && md.atkMult) a *= md.atkMult;            // 档位刀补（读狗2.5×：妖物10×血，刀跟着翻，技能/斩杀全 inherit）
+    if (run._zhuxingWave === run.wave) a *= 1.25;     // 壮行酒：本波+25%，跨波自动失效
     return Math.round(a);
   },
 };

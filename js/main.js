@@ -180,11 +180,13 @@ const Main = {
       do { eq = Equip.roll(1); } while (eq.tier > 1 && ++tries < 30);
       Equip.putOn(r, eq);
     }
-    if (mode === 'lever') {                        // 读狗：开局一件高级宝物（上品起步，自动装备，进房报到）
+    if (mode === 'lever') {                        // 读狗：开局一件高级宝物（上品起步，自动装备，进房报到）+ 行囊塞一颗洗髓丹（透支局用时折功德，想搏一条心的留着看）
       r._leverGift = true;
       let eq, tries = 0;
       do { eq = Equip.roll(12); } while (eq.tier < 3 && ++tries < 30);
       Equip.putOn(r, eq);
+      r._leverGiftItem = eq;                       // 特写台用：进房时上台面亮相
+      Events.add(r, 'xisuidan');
     }
     if (mode === 'loan') Rogue.gainMerit(r, CONFIG.ROGUE.LOAN.merit);   // 网贷：开局到手，拿血还息
     if (Save.data._carry || localStorage.getItem('zyz_carry')) {   // 上局收手挑的宝：本局开局自动上身（只保留一次，用完即清）

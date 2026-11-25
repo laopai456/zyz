@@ -56,12 +56,24 @@ const Events = {
     return `你硬修下【${this.GONGFA[id].name}】—— ${this.GONGFA[id].desc}。（对咯，就这么修）`;
   },
 
-  // ---- 道具 ----
+  // ---- 道具（w=随机池权重，缺省1；清心/天雷/迷魂三件战斗现场结算在 room.js，use 只管纯 run 结算） ----
   ITEMS: {
-    huichun: { name: '回春丹', desc: '回复50%气血' },
-    hufu:    { name: '护身符', desc: '致命伤免死并回30%（自动）' },
-    yaodan:  { name: '妖丹',   desc: '使用：功德+25' },
-    linglu:  { name: '灵露',   desc: '使用：灵力+5' },
+    huichun:    { name: '回春丹', desc: '回复50%气血', w: 3 },
+    hufu:       { name: '护身符', desc: '致命伤免死并回30%（自动）', w: 2 },
+    yaodan:     { name: '妖丹',   desc: '使用：功德+25', w: 2 },
+    linglu:     { name: '灵露',   desc: '使用：灵力+5', w: 3 },
+    jinchuang:  { name: '金疮药', desc: '回复30%气血（至少1点）', w: 2 },
+    dahuandan:  { name: '大还丹', desc: '回复全部气血', w: 1 },
+    gaoxiang:   { name: '高香',   desc: '使用：功德+60', w: 1 },
+    lingye:     { name: '灵液',   desc: '使用：灵力+8', w: 2 },
+    anshenxiang:{ name: '安神香', desc: '使用：妖气-2（倍率回落）', w: 2 },
+    jinzhongfu: { name: '金钟符', desc: '使用：护盾+2（通常挡两次受击）', w: 2 },
+    qingxinfu:  { name: '清心符', desc: '使用：解冰冻·石化·减速，1.5秒内免控', w: 2 },
+    tianleifu:  { name: '天雷符', desc: '使用：天雷洗地，全场妖物受3×攻伤害', w: 1 },
+    xisuidan:   { name: '洗髓丹', desc: '使用：心上限+1（本局）', w: 1 },
+    zhuxingjiu: { name: '壮行酒', desc: '使用：本波伤害+25%', w: 2 },
+    shenxingfu: { name: '神行符', desc: '使用：本关移速+20%', w: 2 },
+    mihunxiang: { name: '迷魂香', desc: '使用：全场妖物减速4秒（妖王减半）', w: 2 },
   },
   bagCap(r) { return Origins.bagCap(r); },                 // 行囊阔绰命格 → 4 格
   add(r, id) {
@@ -69,8 +81,10 @@ const Events = {
     r.items.push(id);
     return true;
   },
-  randItem(r, text) {                       // 得随机道具；满则折功德
-    const id = U.pick(Object.keys(this.ITEMS));
+  randItem(r, text) {                       // 得随机道具（按 w 加权）；满则折功德
+    const pool = [];
+    Object.keys(this.ITEMS).forEach(k => { for (let i = 0, n = this.ITEMS[k].w || 1; i < n; i++) pool.push(k); });
+    const id = U.pick(pool);
     if (this.add(r, id)) return `${text}得【${this.ITEMS[id].name}】。`;
     r.merit += Math.round(10 * Talents.evMult(r));
     return `${text}行囊已满，折作功德 +10。`;
@@ -79,8 +93,10 @@ const Events = {
     const i = r.items.indexOf(id);
     if (i < 0) return null;
     let text = '';
+    const hollow = CONFIG.ROGUE.MODES[r.mode].empty;     // 读狗杠杆透支：心是窟窿，回血/加心上限的都折功德
     if (id === 'huichun') {
-      const mh = Talents.maxHp(r), heal = Math.round(mh * 0.5 * (1 + 0.3 * Talents.count(r, 16)));   // 药匣
+      if (hollow) { r.merit += Math.round(15 * Talents.evMult(r)); r.items.splice(i, 1); return '空心回不了血，化成功德 +15。'; }
+      const mh = Talents.maxHp(r), heal = Math.max(1, Math.round(mh * 0.5 * (1 + 0.3 * Talents.count(r, 16)) * (Origins.has(r, 'yaoxiang') ? 1.5 : 1)));   // 药匣 + 仙·药香
       r.hp = Math.min(mh, r.hp + heal);
       text = `回春化雾，气血 +${heal}。`;
     } else if (id === 'yaodan') {
@@ -89,8 +105,41 @@ const Events = {
     } else if (id === 'linglu') {
       r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 5);
       text = '灵露入腹，灵力 +5。';
-    } else return null;
+    } else if (id === 'jinchuang') {
+      if (hollow) { r.merit += Math.round(10 * Talents.evMult(r)); r.items.splice(i, 1); return '空心回不了血，化成功德 +10。'; }
+      const mh = Talents.maxHp(r), heal = Math.max(1, Math.round(mh * 0.3 * (Origins.has(r, 'yaoxiang') ? 1.5 : 1)));   // 仙·药香
+      r.hp = Math.min(mh, r.hp + heal);
+      text = `金疮药止血，气血 +${heal}。`;
+    } else if (id === 'dahuandan') {
+      if (hollow) { r.merit += Math.round(15 * Talents.evMult(r)); r.items.splice(i, 1); return '空心回不了血，化成功德 +15。'; }
+      r.hp = Talents.maxHp(r);
+      text = '大还丹入腹，气血全满。';
+    } else if (id === 'gaoxiang') {
+      r.merit += Math.round(60 * Talents.evMult(r));
+      text = '高香一炷，功德 +60。';
+    } else if (id === 'lingye') {
+      r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 8);
+      text = '灵液入腹，灵力 +8。';
+    } else if (id === 'anshenxiang') {
+      r.yaoqi = Math.max(0, (r.yaoqi || 0) - 2);
+      text = '安神香一点，妖气 -2（收益倍率回落）。';
+    } else if (id === 'jinzhongfu') {
+      r.shield += 2;
+      text = '金钟罩体，护盾 +2。';
+    } else if (id === 'xisuidan') {
+      if (hollow) { r.merit += Math.round(15 * Talents.evMult(r)); r.items.splice(i, 1); return '透支之躯洗不动髓，化成功德 +15。'; }
+      r.maxHpBonus += 1;
+      r.hp = Math.min(Talents.maxHp(r), r.hp + 1);       // 照升级先例补一颗当前心
+      text = '洗髓伐毛，心上限 +1（本局）。';
+    } else if (id === 'zhuxingjiu') {
+      r._zhuxingWave = r.wave;                           // 本波有效，跨波自动失效（等值比较，无清理点）
+      text = '酒壮怂人胆，本波伤害 +25%。';
+    } else if (id === 'shenxingfu') {
+      r._shenxingLayer = r.layer;                        // 本关有效，跨关自动失效
+      text = '神行上路，本关移速 +20%。';
+    } else return null;                                  // 清心/天雷/迷魂在 room.js 战斗现场结算
     r.items.splice(i, 1);
+    if (Origins.has(r, 'taotie')) r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 1);   // 饕餮：吃什么都顺一口灵力
     return text;
   },
 
@@ -141,7 +190,9 @@ const Events = {
         { label: '花8功德买丹', fx: r => {
           if (r.merit < 8) return '功德不够，妖商把担子挑走了。';
           r.merit -= 8;
-          return Events.randItem(r, '一手交钱一手交货，');
+          let text = Events.randItem(r, '一手交钱一手交货，');
+          if (Origins.has(r, 'sanjia')) text += Events.randItem(r, '老主顾还送一件——');   // 货比三家：买一送一
+          return text;
         } },
         { label: '掀了它的摊子', fx: r => {
           const mh = Talents.maxHp(r), hurt = Math.round(mh * 0.2);
@@ -502,6 +553,8 @@ const Events = {
   },
 
   choose(r, ev, idx) {
-    return ev.choices[idx].fx(r);
+    const text = ev.choices[idx].fx(r);
+    if (Origins.has(r, 'jianduo')) { const g = Math.round(5 * Talents.evMult(r)); r.merit += g; return `${text}（见多识广，功德 +${g}）`; }   // 见多识广：事事长见识
+    return text;
   },
 };

@@ -62,8 +62,8 @@ config → utils → audio → pixel → assets → moblook → save → origins
 - `fresh()`(11)、`load()`(22，**直接 fresh，不读 localStorage**)、`rolloverDaily()`(32)、`gainDaily/spendDaily`(38/44)、`flush()`(52 空操作)、`reset()`(54 删 v1/v2 两个 key)、`addMerit`(60)、`recordLayer`(61)。
 
 ### origins（js/origins.js）
-- 状态：`DATA`(12，29 条命格，含 growth 阶梯，thresholds 4/10/18/26 波)、`SHIGU_DPS`(10)。
-- 关键函数：`byId`(67)、`has(r,id)`(68 查 r.origin/origin2)、`unlocked`(69)、`gstage(r,id)`(72)、`view(o,r)`(80)、修饰出口 `atkMult/cutMult/speedMult/hpFlat/vamp/layerShenli/cdMult/gainMult/bagCap`(87-107)、`onLayerStart(r)`(110)、`draw3(r)`(119)、`choose(r,id)`(154)。
+- 状态：`DATA`(12，57 条命格：六档常规 + 成长4条(thresholds 4/10/18/26波) + v9.4规则批28条(红8金20，鸡肋与苛刻自便))、`SHIGU_DPS`(10)。
+- 关键函数：`byId`(67)、`has(r,id)`(68 查 r.origin/origin2)、`unlocked`(69)、`gstage(r,id)`(72)、`view(o,r)`(80)、修饰出口 `atkMult/cutMult/speedMult/hpFlat/vamp/layerShenli/cdMult/gainMult/bagCap`(87-107)、`onLayerStart(r)`(110)、`draw3(r)`(119，氪佬三金；读狗两红一金——红13金24大池，扩容后回三红与否等拍板)、`choose(r,id)`(154)。
 
 ### codex（js/codex.js）
 - 状态：`SPECIAL`(7 win_final)、`BOSS_FLAVOR`(12)、`DATA`(35 build 生成)、`_runNew`(36)。
@@ -76,7 +76,7 @@ config → utils → audio → pixel → assets → moblook → save → origins
 - 调用方：room 90 处、rogue 23 处、equip.power(equip.js:119)、main(retryRoom 回满 main.js:327)、menu 参悟。
 
 ### events（js/events.js）
-- 状态：`GONGFA`(8 功法表)、`ITEMS`(60 道具表)、`POOL`(98 主事件池)、`GUAIPool`(408 妖谭池)、`CAT`(472 门牌分类 luck/risk/jump)。
+- 状态：`GONGFA`(8 功法表，26条：6基础+12奇功qj+8双刃shuang)、`ITEMS`(60 道具表：16件，w=随机池权重；清心/天雷/迷魂三件战斗结算在 room.js 行囊处理，use 只管纯 run 分支；读狗局回血/加心件折功德)、`POOL`(98 主事件池)、`GUAIPool`(408 妖谭池)、`CAT`(472 门牌分类 luck/risk/jump)。
 - 关键函数：`has(r,id)`(38)、`learn`(39)、`randGongfa`(42)、`randShuang`(51)、`bagCap`(66→Origins)、`add`(67)、`randItem`(72)、`use(r,id)`(78)、`byId(id)`(481)、`random(r)`(485)、`randomGuai(r)`(498)、`choose(r,ev,idx)`(504)。
 - 事件对象结构：`{ id, title, text, cat?, cond?(r), choices:[{label, fx(r)→结果文字}] }`（fx 含函数，midrun 快照只存 evId，进房按 id 回灌）。
 
@@ -96,7 +96,7 @@ config → utils → audio → pixel → assets → moblook → save → origins
 
 ### room（js/room.js）
 - `new RoomScene(cfg)`(6)，cfg 由 `Rogue.enterRoom` 产出：`{type: combat|boss|event|chest|lair, layer, quota?, mobs?, boss?, bossIdx?, ev?, evId?, guard?, paid?}` 或续档 `{type:'doors', doors}`/`{type:'layerend'}`。
-- **state 取值**：`fight`(战斗)、`clear`(清场/关间卡)、`event`(事件)、`chest`(宝箱)、`talent`(升级三选一 :547)、`layer`(层末弹窗)、`branch`(转职弹窗)、`waveask`(每5波收手询问 :1767)、`dead`；暂停列表 room.js:372（含遗留 'elite'/'equip' 无赋值点）。
+- **state 取值**：`fight`(战斗)、`clear`(清场/关间卡)、`event`(事件)、`chest`(宝箱)、`talent`(升级三选一 :547)、`layer`(层末弹窗)、`branch`(转职弹窗)、`waveask`(每5波收手询问 :1767)、`gift`(读狗开局馈赠特写台)、`dead`；暂停列表 room.js:372（含遗留 'elite'/'equip' 无赋值点）。
 - 关键公开方法：`update(dt)`(345)、`clampPoint`(553)、`onTap`(1141)、`onSwipe`(1172 快滑翻滚)、`onClick`(1941)、`draw`(2105)、`_drawModal`(2635)；内部流转 `_onRoomCleared`(1693)、`_bossCleared`(1726)、`_waveClear/_waveDrop/_waveNext`(1753/1783/1810)、`_growthCheck`(1847)、`_openDoors`(1863 → cards 关间卡)、`_enterCard`(1887)、`_autoModal`(1896)、`_chestOk`(1908)、`_pickBranch`(1915)、`_hurtPlayer`(1570)、`_killMob`(1640)、`_nextWave`(239 补波：同屏上限 spawnCap+波/5，序章 layer≤2 同屏≤3)。
 - 对 Main 暴露的字段：`cfg,state,idle,modal,banner,invuln,walkTo,px,py`。
 - **对 Main 的回调**：`onRunDeath`(:390,1637)、`onRunWin`(:1738,1921,1932)、`startNextLayer`(:1832,1922…)、`cashOut`(:1973,2065)、`jumpToLayer`(:1982)、`onDoorEnter`(:1892)、`saveMidrun`(:1866)。
@@ -138,6 +138,7 @@ config → utils → audio → pixel → assets → moblook → save → origins
 | `layer` | `nextLayer`、`gate{index,toll}`(闸口)、`bet`、`msg` | `ly_go`、`ly_pledge`、`ly_bet`、`ly_cash`、`ly_redraw` | room.js:1749,1875 | room.js:2025-2075 |
 | `redraw` | `picks`(Origins.draw3)、`nextLayer` | `rd{0..2}`(invisible) | room.js:2071 | room.js:2076 |
 | `waveask` | `opts`=[3件 Equip.roll 货摆台面] | `cd_{0..2}`(带走=收手)、`wa_go`(接着浪) | room.js:1768（仅波5/10/15/20/25） | room.js:1964-1979 |
+| `gift` | `item`(读狗开局馈赠装备，已自动上身) | `gift_ok`(收下=开打) | room.js:125（构造器，_leverGift 时） | room.js onClick gift 分支 |
 | `equip` | `item`、`_keepDoors` | `eq_put`、`eq_drop` | room.js:1910 | room.js:2001-2013 |
 | `bag` | 无（读 r.items） | `use{i}`、`bagClose` | room.js:2100 | room.js:2011；底栏 `bagBtn` |
 
@@ -187,7 +188,7 @@ config → utils → audio → pixel → assets → moblook → save → origins
 ## 7. 跨模块调用速查
 
 - **Main→Rogue**：startRun/enterRoom/_enterLayer/gainMerit/finishRun/equipList/rollDoors (main.js:161-338)。
-- **Main→Equip/Talents**：Equip.roll/putOn（氪佬三连抽/卡奴低端件/读狗高级件开局、carry main.js:169-186）、Talents.maxHp (:201,327)。
+- **Main→Equip/Talents**：Equip.roll/putOn（氪佬三连抽/卡奴低端件/读狗高级件+送洗髓丹开局、carry main.js:169-187）、Talents.maxHp (:201,327)。
 - **Rogue→**：Codex、Events、Origins、Talents、Equip、Save（行号见 §6 表）。
 - **Room→Main**：onRunDeath/onRunWin/startNextLayer/cashOut/jumpToLayer/onDoorEnter/saveMidrun（见 §2 room 行）。
 - **MenuUI→Main**：`Main.scene=`（menu.js:356,401,455,531,654,722,882）、`launchRun/launchTrial/startRoom/retryRoom/abandonRun`。
