@@ -451,6 +451,197 @@ const Events = {
         } },
       ],
     },
+    {
+      id: 'night_bazaar', cat: 'luck', title: '鬼市地摊',
+      text: '深夜的山坳里亮着一排灯笼，摊主个个低着头，钱袋都摆在摊面最显眼的地方。',
+      choices: [
+        { label: '以功德易物（-15）', fx: r => {
+          if (r.merit < 15) return '摊主们头也不抬，你连价都问不动。';
+          r.merit -= 15;
+          return Equip.gainOrMerit(r, r.layer, '钱货两讫，灯笼下递来一件：');
+        } },
+        { label: '只逛不买', fx: r => '看了三家，什么都没买。有个摊主悄悄冲你点了点头。' },
+      ],
+    },
+    {
+      id: 'ferry', cat: 'jump', title: '渡口船夫',
+      text: '河边泊着一条乌篷船，船夫披蓑戴笠：「过河还是赶路？我这船，快。」',
+      choices: [
+        { label: '付12功德，渡你一程', fx: r => {
+          if (r.merit < 12) return '船夫摇摇头，把篙插回了水里。';
+          r.merit -= 12;
+          r.pendingJump = Math.min(CONFIG.diffOf(r).layers, r.layer + 1);
+          return '船到岸时你多走了一关。回头，船已经进了雾里。';
+        } },
+        { label: '沿堤走', fx: r => {
+          r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 2);
+          return '堤上风大，吹得人清醒。灵力 +2。';
+        } },
+      ],
+    },
+    {
+      id: 'scarecrow', title: '田中稻草人',
+      text: '山坳里一小片田，田中稻草人穿着件真人的衣裳，袖口还在随风摆。',
+      choices: [
+        { label: '鞠躬还礼', fx: r => {
+          r.merit += Math.round(8 * Talents.evMult(r));
+          return '衣摆无风自动，像朝你还了一礼。功德 +8。';
+        } },
+        { label: '剥衣卖钱', fx: r => {
+          const mh = Talents.maxHp(r), hurt = Math.max(1, Math.round(mh * 0.1));
+          r.hp = Math.max(1, r.hp - hurt);
+          r.merit += Math.round(15 * Talents.evMult(r));
+          return `衣裳到手，田里所有稻草人的头一齐转了过来。功德 +15，气血 -${hurt}。`;
+        } },
+      ],
+    },
+    {
+      id: 'post_station', title: '荒驿站',
+      text: '荒废的驿站里灶膛居然是热的，柜台上压着半锭碎银和一行字：「替我看灶，别问为什么。」',
+      choices: [
+        { label: '替他看一夜灶', fx: r => {
+          const mh = Talents.maxHp(r), h = Math.max(1, Math.round(mh * 0.15));
+          r.hp = Math.min(mh, r.hp + h);
+          r.merit += Math.round(6 * Talents.evMult(r));
+          return `灶火烘了一夜，睡得出奇踏实。气血 +${h}，功德 +6。`;
+        } },
+        { label: '翻柜台账本', fx: r => {
+          r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 4);
+          return '账本记的全是过路人没敢问的事。灵力 +4。';
+        } },
+      ],
+    },
+    {
+      id: 'mountain_imp', title: '山魈搬家',
+      text: '一只矮小山魈扛着包袱赶路，见了你也不躲，只把包袱往身后藏了藏。',
+      choices: [
+        { label: '帮它扛一程', fx: r => {
+          r.merit += Math.round(10 * Talents.evMult(r));
+          return '它冲你咧嘴一笑，功德 +10。' + Events.randItem(r, '临别从包袱里摸出一件谢礼，');
+        } },
+        { label: '抢它的包袱', fx: r => {
+          const mh = Talents.maxHp(r), hurt = Math.max(1, Math.round(mh * 0.1));
+          r.hp = Math.max(1, r.hp - hurt);
+          return `山魈哭得像漏了气的风箱，包袱倒是沉（气血 -${hurt}）。` + Events.randItem(r, '翻到底有一件，');
+        } },
+      ],
+    },
+    {
+      id: 'hanging_coffin', cond: r => r.layer >= 4, title: '悬棺栈道',
+      text: '峭壁上一排悬棺，木桩朽了大半，栈道窄得只容侧身。',
+      choices: [
+        { label: '贴壁过，不动它们', fx: r => {
+          r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 3);
+          return '棺缝里漏下来的风，比山风凉得多。灵力 +3。';
+        } },
+        { label: '撬开一口', fx: r => {
+          if (Math.random() < 0.6) return Events.randItem(r, '棺中物保存完好，');
+          r.merit += Math.round(4 * Talents.evMult(r));
+          return '棺里空空，只有一层薄灰和半枚铜钱。功德 +4。';
+        } },
+      ],
+    },
+    {
+      id: 'shadow_play', cond: r => r.layer >= 3, title: '皮影戏班',
+      text: '幕布后有光影晃动，皮影演的是明日的你——被围、被咬、力尽。',
+      choices: [
+        { label: '赏12功德，请他们改改戏本', fx: r => {
+          if (r.merit < 12) return '幕布后传来一声叹息，戏照演。';
+          r.merit -= 12;
+          return '幕后的手顿了顿，皮影转身拱手，戏文换了折。' + Events.randGongfa(r);
+        } },
+        { label: '转身不看', fx: r => '没看见，就当不会发生。' },
+      ],
+    },
+    {
+      id: 'herb_witch', title: '药妇的秤',
+      text: '路旁卖药的老妇支着一杆小秤：「称称？我这秤，称得出你缺什么。」',
+      choices: [
+        { label: '买一束药草（-6）', fx: r => {
+          if (r.merit < 6) return '老妇把秤一收：「没钱就别病。」';
+          r.merit -= 6;
+          if (Events.add(r, 'jinchuang')) return '老妇递来一束捆好的药草，正是【金疮药】。';
+          r.merit += 6;
+          return '行囊塞不下，老妇又把药收了回去，功德还你。';
+        } },
+        { label: '让她称一称', fx: r => {
+          if (Math.random() < 0.5) {
+            const mh = Talents.maxHp(r), h = Math.max(1, Math.round(mh * 0.25));
+            r.hp = Math.min(mh, r.hp + h);
+            return `秤杆稳稳落下。她说：「虚的。」药汤一碗下肚，气血 +${h}。`;
+          }
+          return '秤杆翘了翘，她说：「你缺的不是药。」';
+        } },
+      ],
+    },
+    {
+      id: 'thunder_wood', cat: 'risk', cond: r => r.layer >= 3, title: '雷击木',
+      text: '一棵老树被雷劈开半边，焦黑的枝干里嵌着几颗发亮的果子。',
+      choices: [
+        { label: '捡雷果吃', fx: r => {
+          const mh = Talents.maxHp(r);
+          if (Math.random() < 0.5) {
+            r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 5);
+            return '雷气入腹，窍穴通明。灵力 +5。';
+          }
+          const hurt = Math.max(1, Math.round(mh * 0.05));
+          r.hp = Math.max(1, r.hp - hurt);
+          return `雷气还在果子里炸开（气血 -${hurt}）。嘴里却泛起一丝回甘。`;
+        } },
+        { label: '削片焦木佩身', fx: r => Equip.gainOrMerit(r, r.layer, '焦木削成一片小牌，贴身戴上——') },
+      ],
+    },
+    {
+      id: 'old_well', cat: 'risk', title: '古井',
+      text: '井台上绳痕深陷，井底隐约有水光，扔块石头下去，回声比预期慢半拍。',
+      choices: [
+        { label: '投5功德许愿', fx: r => {
+          if (r.merit < 5) return '井底连回声都懒得给你。';
+          r.merit -= 5;
+          if (Math.random() < 0.5) return Events.randItem(r, '井水晃了晃，浮上来一件，');
+          return '井水晃了晃，算是收下了。';
+        } },
+        { label: '捞井底的铜钱', fx: r => {
+          const mh = Talents.maxHp(r), hurt = Math.max(1, Math.round(mh * 0.1));
+          r.hp = Math.max(1, r.hp - hurt);
+          r.merit += Math.round(10 * Talents.evMult(r));
+          return `铜钱是沾了水的凉（气血 -${hurt}）。功德 +10。`;
+        } },
+      ],
+    },
+    {
+      id: 'night_watch', title: '守夜人',
+      text: '山口的哨棚里坐着个打盹的守夜人，火盆只剩一点红。',
+      choices: [
+        { label: '替他添把火', fx: r => {
+          r.merit += Math.round(8 * Talents.evMult(r));
+          return '他没醒，火苗替他点了点头。功德 +8。';
+        } },
+        { label: '问他借近路', fx: r => {
+          r.yaoqi = Math.min(CONFIG.ROGUE.YAO_CAP, (r.yaoqi || 0) + 1);
+          r.merit += Math.round(20 * Talents.evMult(r));
+          return '路是近了，你把不该惊动的东西也惊动了。功德 +20，妖气 +1（奖励倍率上浮）。';
+        } },
+      ],
+    },
+    {
+      id: 'beggar_poet', title: '乞诗翁',
+      text: '桥洞下坐着个衣衫褴褛的老者，正拿树枝在泥地上写诗，写了又抹，抹了又写。',
+      choices: [
+        { label: '蹲下读完', fx: r => {
+          r.merit += Math.round(8 * Talents.evMult(r));
+          return '最后一句被雨水泡烂了，你替他补上了。功德 +8。';
+        } },
+        { label: '舍10功德', fx: r => {
+          if (r.merit < 10) {
+            r.merit += Math.round(4 * Talents.evMult(r));
+            return '老者笑笑：「那你听完就走吧，也是缘。」功德 +4。';
+          }
+          r.merit -= 10;
+          return '老者从袖子里摸出个纸包——' + Events.randItem(r, '打开一看，');
+        } },
+      ],
+    },
   ],
 
 
@@ -514,6 +705,149 @@ const Events = {
       choices: [
         { label: '打赏叫好', fx: r => { r.merit += Math.round(15 * Talents.evMult(r)); return '你掷出一串铜钱。戏子朝你端端正正一拜，锣鼓声歇，功德 +15。'; } },
         { label: '听完这折戏', fx: r => { Events.add(r, 'huichun'); r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 3); return '戏到动人处你落下泪来。散场时手里多了枚【回春丹】，灵力 +3。'; } },
+      ],
+    },
+    {
+      id: 'guai_wedding', guai: true, title: '百鬼娶亲',
+      text: '山道上忽然亮起一长串红灯笼，唢呐声由远及近——迎亲的队伍没有一个人有脚。',
+      choices: [
+        { label: '退到道旁让路', fx: r => {
+          r.merit += Math.round(12 * Talents.evMult(r));
+          return '轿帘掀开一角，冲你抛了颗喜糖。沾了喜气，功德 +12。';
+        } },
+        { label: '混进队伍讨喜酒', fx: r => Events.randItem(r, '喜酒入喉是温的。队伍散进雾里，你手里多出个红纸包，') },
+      ],
+    },
+    {
+      id: 'guai_ink', guai: true, title: '砚中画像',
+      text: '荒学塾的砚台里，残墨自己洇开，画出了你的侧脸——比真实的你多了一道疤。',
+      choices: [
+        { label: '问它为何多画', fx: r => {
+          r.merit += Math.round(10 * Talents.evMult(r));
+          return '墨迹顿了顿，在画角题了两个字：防身。功德 +10。';
+        } },
+        { label: '把画收进怀里', fx: r => '墨像入怀的重量，像多背了一个人的命。' + Events.randGongfa(r) },
+      ],
+    },
+    {
+      id: 'guai_wellread', guai: true, title: '井底读书声',
+      text: '半夜路过枯井，井底传来朗朗读书声，一句一顿，像在等人应和。',
+      choices: [
+        { label: '应了下半句', fx: r => '井底静了片刻，飘上来一句：「孺子可教。」' + Events.randGongfa(r) },
+        { label: '拱手道别', fx: r => {
+          r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 3);
+          return '读书声停了，井水映出一轮好月。灵力 +3。';
+        } },
+      ],
+    },
+    {
+      id: 'guai_bridge', guai: true, title: '回头桥',
+      text: '一座独木桥横在雾里，桥头木牌歪歪扭扭：「过桥莫回头。」',
+      choices: [
+        { label: '径直走过去', fx: r => {
+          r.merit += Math.round(12 * Talents.evMult(r));
+          return '身后脚步声跟了一路，落桥那刻全散了。功德 +12。';
+        } },
+        { label: '偏要回头', fx: r => {
+          r.hp = Math.min(Talents.maxHp(r), r.hp + 1);
+          return '你回头看见的，是自己来时的路。眼泪掉下去，心口却热了。回了一颗心。';
+        } },
+      ],
+    },
+    {
+      id: 'guai_frost', guai: true, title: '霜花成字',
+      text: '破屋的窗棂上，霜花一夜之间结成了字，笔画端正，是个「归」字。',
+      choices: [
+        { label: '照着描一遍', fx: r => {
+          r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 4);
+          return '指尖过处霜花微融，一股暖意顺笔入了心神。灵力 +4。';
+        } },
+        { label: '呵气化开它', fx: r => {
+          r.merit += Math.round(8 * Talents.evMult(r));
+          return '霜字化成水痕，像谁替你叹了口气。功德 +8。';
+        } },
+      ],
+    },
+    {
+      id: 'guai_watchman', guai: true, title: '哑更夫',
+      text: '打更的梆子声在巷口响，更夫的嘴却一张一合不出声——他敲的不是更，是口信。',
+      choices: [
+        { label: '替他喊一嗓子', fx: r => {
+          r.merit += Math.round(10 * Talents.evMult(r));
+          return '你喊了声「天干物燥」，更夫深深一揖，梆子声轻快了。功德 +10。';
+        } },
+        { label: '陪他走一更', fx: r => {
+          r.hp = Math.min(Talents.maxHp(r), r.hp + 1);
+          return '一更走完，梆子声里你的脚步稳了很多。回了一颗心。';
+        } },
+      ],
+    },
+    {
+      id: 'guai_paper_bridge', guai: true, title: '铺满纸钱的桥',
+      text: '桥面撒满纸钱，桥头石墩上搁着个缺口碗，碗沿磨得发亮——过桥的都放一枚。',
+      choices: [
+        { label: '放一枚铜钱（-8功德）', fx: r => {
+          if (r.merit < 8) {
+            r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 2);
+            return '你摸了摸口袋，桥下的水声替你叹了口气。灵力 +2。';
+          }
+          r.merit -= 8;
+          r.hp = Math.min(Talents.maxHp(r), r.hp + 1);
+          return '走过桥，脚步轻得不像自己。回了一颗心。';
+        } },
+        { label: '蹚水绕过去', fx: r => {
+          r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 2);
+          return '鞋袜全湿，好在没惊动什么。灵力 +2。';
+        } },
+      ],
+    },
+    {
+      id: 'guai_monkey', guai: true, title: '知祸福的白猴',
+      text: '白猴守着一面「知祸福」幡，爪里攥把竹签，见了你就把签筒往你面前推了推。',
+      choices: [
+        { label: '抽一签（-5功德）', fx: r => {
+          if (r.merit < 5) return '白猴把签筒收了回去，撇了撇嘴。';
+          r.merit -= 5;
+          if (Math.random() < 0.6) return Events.randGongfa(r);
+          r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 4);
+          return '签文都写着好话，猴子的笑也像真笑。灵力 +4。';
+        } },
+        { label: '只看不抽', fx: r => {
+          r.merit += Math.round(4 * Talents.evMult(r));
+          return '白猴百无聊赖，翻了个跟斗给你看。功德 +4。';
+        } },
+      ],
+    },
+    {
+      id: 'guai_incense', guai: true, title: '树荫里的一炷香',
+      text: '大槐树下立着座无名香炉，香灰新旧层叠。树影在地上画了个圈，圈里凉快得很。',
+      choices: [
+        { label: '续一炷香（-6功德）', fx: r => {
+          if (r.merit < 6) return '香炉是旧的，你的口袋也是。';
+          r.merit -= 6;
+          r.yaoqi = Math.max(0, (r.yaoqi || 0) - 1);
+          return '树影圈里坐了片刻，身上的贪气淡了。妖气 -1（奖励倍率回落）。';
+        } },
+        { label: '圈外歇脚', fx: r => {
+          const mh = Talents.maxHp(r), h = Math.max(1, Math.round(mh * 0.1));
+          r.hp = Math.min(mh, r.hp + h);
+          return `圈外也有荫，只是没那么凉快。气血 +${h}。`;
+        } },
+      ],
+    },
+    {
+      id: 'guai_shadow', guai: true, title: '长出一截的影子',
+      text: '灯下你的影子比外人多出一截，多出的那截在朝你摆手。',
+      choices: [
+        { label: '当没看见', fx: r => {
+          r.merit -= 8;
+          return '影子安静下来。你觉得兜里轻了，摸出来的铜钱少了几枚。功德 -8。';
+        } },
+        { label: '回头问它要什么（-10功德）', fx: r => {
+          if (r.merit < 10) return '影子摆了摆手，像在说算了。';
+          r.merit -= 10;
+          return Events.randItem(r, '影子指了指你身后。你把带不动的行李留下，它递上来——');
+        } },
       ],
     },
   ],
