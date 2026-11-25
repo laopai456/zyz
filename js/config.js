@@ -159,10 +159,10 @@ const CONFIG = {
       normal: { name: '平民', mobMult: 1,  spawnMult: 1,   tag: '中等', hearts: 1,  desc: '梭哈是一种智慧', deathLine: '你永远赚不到认知以外的钱' },
       whale:  { name: '氪佬', mobMult: 0.5, spawnMult: 1.5, tag: '简单', hearts: 10, desc: '有钱就是可以为所欲为', deathLine: '无非氪得不够多罢了' },
       loan:   { name: '卡奴', mobMult: 2,  spawnMult: 1,   tag: '困难', hearts: 3,  desc: '风浪越大鱼越贵', deathLine: '不要慌，是技术性调整' },
-      lever:  { name: '读狗', mobMult: 10, spawnMult: 0.6, tag: '地狱', rewardMult: 3, hearts: 20, empty: true, startMerit: -400, atkMult: 2.5, desc: '老实修仙，很枯燥吧？', deathLine: '天台风好大，我好冷', deathLines: ['天台风好大，我好冷', '不是修仙害了你，是这个乱世害了你啊。', '事到如今，最对不起的就是家人'] },   // 读狗：20实心=血=赌桌唯一的钱（关末不回满）；欠债400进场（startMerit），底层规则「功德为负=透支=回血道具锁死」对读狗开局即生效；失败标题三选一随机；刀补2.5×=妖物10×血但刀也快2.5倍（等效4×，开局再送一件随机宝物）
+      lever:  { name: '读狗', mobMult: 10, spawnMult: 0.6, tag: '地狱', rewardMult: 3, hearts: 20, empty: true, startMerit: -99999, atkMult: 2.5, desc: '老实修仙，很枯燥吧？', deathLine: '天台风好大，我好冷', deathLines: ['天台风好大，我好冷', '不是修仙害了你，是这个乱世害了你啊。', '事到如今，最对不起的就是家人'] },   // 读狗：20实心=血=赌桌唯一的钱（关末不回满）；欠债-99999进场且永远还不清（功德栏钉死显示-99999+透支红字）；失败标题三选一随机；刀补2.5×=妖物10×血但刀也快2.5倍（等效4×，开局再送一件随机宝物）
     },
     AD_GIFT: { merit: 120 },              // 看广告新手礼包：功德+回春丹+护身符+妖物0.8倍
-    LOAN: { merit: 400, atkPct: 15, speedPct: 10, drainPct: 1 },   // 网贷：开局功德+攻速buff，利息按心计（v9：约20秒一颗）
+    LOAN: { merit: 400, atkPct: 15, speedPct: 10 },   // 网贷：开局功德+攻速buff；利息改为每桩事（事件/怪谈/奇遇）扣功德一成（min10）利滚利——滑向透支锁死回血（旧按心扣息已废）
     // ---------------- v9 十关机制表：每关教一种风险——难度来自机制不来自数值 ----------------
     STAGES: {
       1:  { note: '自爆妖 · 别让它们贴身', force: ['bomb', 'green', 'red'] },

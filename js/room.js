@@ -393,12 +393,8 @@ class RoomScene {
       return;
     }
 
-    // 网贷还息：战斗中每秒扣 1% 上限血（利滚利拿血还，不走护盾/替死，还到死为止）
-    if (Rogue.run.mode === 'loan' && this.state === 'fight') {
-      const r2 = Rogue.run;
-      r2.hp -= Talents.maxHp(r2) * CONFIG.ROGUE.LOAN.drainPct / 100 * dt;   // v9：利息按心计——连续扣（约20秒一颗）
-      if (r2.hp <= 0) { Sfx.play('lose'); this.state = 'dead'; Main.onRunDeath(); return; }
-    }
+    // 氪佬护底：功德恒不为负（有钱人透支不了这个字）——每帧钳制自愈，永远用得了道具
+    if (Rogue.run.mode === 'whale' && Rogue.run.merit < 0) Rogue.run.merit = 0;
 
     // ---- v9 关卡机制：天降陨石/毒沼（预警圈收拢→结算；毒沼落地后成沼持续一段） ----
     if (this.stageHazard && this.state === 'fight') {
@@ -1814,6 +1810,11 @@ class RoomScene {
     let roll = r._dropAhead != null ? r._dropAhead : Math.random();
     r._dropAhead = null;
     if (roll >= T[3] && Origins.has(r, 'budexian')) roll = Math.random() * 0.65;   // 不得闲：波波有事发生
+    if (r.mode === 'loan' && roll < T[2]) {           // 贷夫还债：每桩事（事件/怪谈/奇遇）扣一成功德当利息——利滚利，一路滑向透支锁死
+      const interest = Math.max(10, Math.ceil(Math.abs(r.merit) * 0.1));
+      r.merit -= interest;
+      this.float(`贷夫收息 · 功德-${interest}`, '#ff9f6b', 180, this.mapY + 100, 12);
+    }
     this.state = 'clear';
     if (roll < T[0]) {                                // 事件
       this.state = 'event'; Sfx.play('event');
@@ -2181,7 +2182,10 @@ class RoomScene {
     }
     ctx.font = '12px "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'right';
-    ctx.fillStyle = '#ffd166'; ctx.fillText(`功德 ${r.merit}`, W - 10, 20);
+    const inDebt = r.merit < 0;                       // 底层设定：功德为负=透支=回血药锁死，红字常驻功德栏
+    ctx.fillStyle = inDebt ? '#ff6b81' : '#ffd166';
+    ctx.fillText(inDebt ? `功德 ${r.mode === 'lever' ? '-99999' : r.merit} · 身体透支着，回血的药没用`
+      : `功德 ${r.merit}`, W - 10, 20);
     ctx.fillStyle = '#c8a2ff'; ctx.fillText(`灵力 ${r.shenli}/${CONFIG.ROGUE.SHENLI_CAP}`, W - 10, 38);
     ctx.fillStyle = '#7de89a'; ctx.fillText(`战力 ${Equip.power(r)}`, W - 10, 56);
     ctx.fillStyle = (r.yaoqi || 0) >= 10 ? '#ff6b81' : '#ff9f6b';
@@ -2190,7 +2194,7 @@ class RoomScene {
       : `妖气 ${r.yaoqi} · 奖励×${Rogue.yaoMult(r).toFixed(1)}`, W - 10, 74);   // 贪欲温度计：常驻看得见
     if (r.mode === 'loan') {                          // 网贷还息提示
       ctx.fillStyle = '#ff6b81';
-      ctx.fillText('疯狂贷夫 · 血就是利息（约20秒一颗）', W - 10, 92);
+      ctx.fillText('疯狂贷夫 · 事就是利息（每桩事扣一成）', W - 10, 92);
     } else if (r.mode === 'lever') {
       ctx.fillStyle = '#ff6b81';
       ctx.fillText(`杠杆局 · 收益结算×${Rogue.leverMult(r)}`, W - 10, 92);
