@@ -17,6 +17,8 @@ const Rogue = {
       origin2: null,                             // 连锁命格（天命垂青类）
       originRerolled: false,                     // 命格重玩：过20层一次机会
       wave: 1,                                   // 单图30波：当前波数（关=ceil(波/3)，第30波=终关妖王）
+      stoneHave: 0,                              // 天降奇石：已收集数（每波随机掉，走过去摸）
+      stoneNeed: U.randInt(CONFIG.ROGUE.STONE.min, CONFIG.ROGUE.STONE.max),   // 本轮集满所需（3~6随机，清屏后重掷）
       talents: {},
       gongfa: [], items: [], seenEvents: [],     // 功法 / 道具(3格) / 已见事件
       equip: {},                                 // 装备五槽 {weapon,armor,accessory,mask,treasure}
@@ -46,11 +48,11 @@ const Rogue = {
   // ---- 单图30波 ----
   waveStage(wave) { return Math.min(10, Math.ceil(wave / 3)); },   // 关=3波（1-3自爆/4-6陨石/…/28-30终关）
   isFinalWave(wave) { return wave >= 30; },
-  // 每波讨伐配额：平民基准每3波+1（波1-3=5 → 氪佬×1.5=8/卡奴5/读狗×0.6=3 … 波28-29=13），波与波之间肉眼可见地涨；
-  // 数量再按各自难度系数（spawnMult）调整——氪佬怪多五成/读狗少而凶；祸福相依：事收益翻倍的代价是每波多杀一只
+  // 每波讨伐配额：平民基准每3波+1（波1=5 → 波28-29=13），波与波之间肉眼可见地涨；再乘 spawnMult 与 quotaGrowth——
+  // 卡奴/读狗配额几何级抬升（2026-11-25 用户令「压迫感不够足」）：卡奴×1.025^波（波30≈29只）、读狗0.8底×1.03^波（波30≈26只，弃「少而凶」改压迫流）；氪佬/平民不挂生长恒定；祸福相依：事收益翻倍的代价是每波多杀一只
   waveQuota(wave) {
     const md = CONFIG.ROGUE.MODES[this.run && this.run.mode];
-    const base = (4 + Math.ceil(wave / 3)) * ((md && md.spawnMult) || 1);
+    const base = (4 + Math.ceil(wave / 3)) * ((md && md.spawnMult) || 1) * (md && md.quotaGrowth ? Math.pow(md.quotaGrowth, wave - 1) : 1);
     const firstOfLayer = (wave - 1) % 3 === 0 && Origins.has(this.run, 'shunfeng') ? 2 : 0;   // 顺风局：每层第一波少杀2只
     return Math.max(1, Math.round(base) - firstOfLayer + (Origins.has(this.run, 'huofu') ? 1 : 0));
   },

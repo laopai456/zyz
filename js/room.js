@@ -23,6 +23,9 @@ class RoomScene {
     this.doors = [];                                  // {type, x, y}
     this.modal = null;                                // {kind, ...}
     this.banner = null;                               // 顶部横幅文字（限时）
+    this.stone = null;                                // 天降奇石实体（{phase:'warn'|'live', x, y, t}）
+    this._stoneT = null; this._stoneWave = null;      // 本波落石倒计时 / 已掷的波号（每波只掷一次）
+    this._wipeWait = 0; this._wipeCutT = 0;           // 清屏后等待 / 立绘切屏剩余时长
     this.t0 = 0;
     this.shake = 0;                                   // 受击震屏强度（像素，随时间衰减）
     this.hurtFx = 0;                                  // 受伤红晕强度 0~1
@@ -526,12 +529,52 @@ class RoomScene {
     // 战斗结束判定
     if (this.state === 'fight') {
       const C = CONFIG.layerCfg(this.cfg.layer);
+      // ---- 天降奇石（2026-11-25 用户拍板）：每波随机落一颗，走过去摸；集满3~6颗（每轮重掷）灭杀技就绪，手点清屏 ----
+      if (!this.modal && this.waveMode && !this.bossWave) {
+        const r1 = Rogue.run, ST = CONFIG.ROGUE.STONE;
+        if (this._stoneWave !== r1.wave) {            // 新波开：掷这一波掉不掉（约75%）
+          this._stoneWave = r1.wave;
+          this._stoneT = Math.random() < ST.chance ? ST.delayMin + Math.random() * (ST.delayMax - ST.delayMin) : null;
+        }
+        if (this._wipeCutT > 0) this._wipeCutT -= dt;
+        if (this._wipeWait > 0) this._wipeWait -= dt;   // 清屏后的等待：金光驻留，缓一拍再进下一波
+        if (this.stone) {
+          this.stone.t += dt;
+          if (this.stone.phase === 'warn' && this.stone.t >= ST.warnT) {
+            this.stone.phase = 'live'; this.stone.t = 0;
+            this._ringFx(this.stone.x, this.stone.y, '#ffd166', 34, 0.5);
+            Sfx.play('summon');
+            this.float('天降奇石！', '#ffd166', this.stone.x, this.stone.y - 30, 13);
+          } else if (this.stone.phase === 'live') {
+            if (U.dist(this.px, this.py, this.stone.x, this.stone.y) < ST.pickR) {   // 走过去摸到=收集
+              this.stone = null; this._stoneT = null;
+              r1.stoneHave = (r1.stoneHave || 0) + 1;
+              Sfx.play('levelup');
+              this._ringFx(this.px, this.py - 10, '#ffd166', 48, 0.5);
+              if (r1.stoneHave >= r1.stoneNeed) {
+                this.float('奇石集满 · 灭杀技就绪！', '#ffe66d', this.px, this.py - 56, 14);
+                this.banner = { text: '灭杀技就绪 · 底栏点亮，想清哪波点哪波', t: 2.5 };
+              } else this.float(`奇石 +1（${r1.stoneHave}/${r1.stoneNeed}）`, '#ffd166', this.px, this.py - 56, 13);
+            } else if (this.stone.t >= ST.liveT) {     // 停6秒没人摸：化尘溜走
+              this.float('奇石化尘溜走', '#9aa0b5', this.stone.x, this.stone.y - 24, 11);
+              this.stone = null; this._stoneT = null;
+            }
+          }
+        } else if (this._stoneT != null) {             // 落石预告倒计时
+          this._stoneT -= dt;
+          if (this._stoneT <= 0) {
+            this._stoneT = null;
+            const p = this.clampPoint(40 + Math.random() * (CONFIG.ROOM.COLS * CONFIG.ROOM.TILE - 80), this.mapY + 60 + Math.random() * (this.MH - 100));
+            this.stone = { phase: 'warn', x: p.x, y: p.y, t: 0 };
+          }
+        }
+      }
       if (this.quota) {                               // 讨伐配额房：配额=房长，杀满即开门（余妖撤退，不要求清场）
         const floorN = this.cfg.layer <= 2 ? Math.min(C.spawnCap, 3) : C.spawnCap;   // 单屏下限（用户令：X是「场上始终保持」的下限，不是总额——死一只当场补齐，紧迫感不歇）
         if (this.roomKills < this.quota && this.mobs.length < floorN &&
             !(this.cfg.layer <= 2 && this.roomKills === 0)) {   // 序章杀过妖才补波：开局2只打完才进下一波
           this._nextWave(C);
-        } else if (this.roomKills >= this.quota) {
+        } else if (this.roomKills >= this.quota && !(this._wipeWait > 0)) {   // 灭杀清屏后停一拍再走清波流程
           if (this.mobs.length) {                     // 讨伐已满：余妖遁走（不算击杀）
             for (const m of this.mobs) this._ringFx(m.x, m.y - 10, '#9aa0b5', 26, 0.4);
             this.float('余妖退散 · 讨伐已满', '#9aa0b5', this.px, this.py - 60, 12);
@@ -1649,7 +1692,7 @@ class RoomScene {
     if (died) { Sfx.play('lose'); this.state = 'dead'; Main.onRunDeath(); }
   }
 
-  _killMob(m) {
+  _killMob(m, opts) {
     const r = Rogue.run;
     this._hitstop(m.boss ? 0.09 : 0.045);             // 顿帧：击杀定格
     this.shake = Math.max(this.shake, m.boss ? 6 : 2);
@@ -1687,7 +1730,7 @@ class RoomScene {
       this.float(`Lv.${r.lv} 升级！`, '#ffe66d', this.px, this.py - 52, 14);
     }
     this.mobsLeft = this.mobs.length;                // 含妖王：小怪清光而妖王存活不算清房
-    if (m.behavior === 'split' && !m._splitMini) {   // 分裂妖：死亡裂成两只小妖（不再分裂）
+    if (m.behavior === 'split' && !m._splitMini && !(opts && opts.noSpawn)) {   // 分裂妖：死亡裂成两只小妖（不再分裂；灭杀技清屏不触发）
       for (let k = 0; k < 2; k++) {
         const s = this._mobStats('split', this.cfg.layer);
         s.hp = Math.max(1, Math.round(m.maxHp * 0.3)); s.maxHp = s.hp;
@@ -1700,6 +1743,43 @@ class RoomScene {
       this.float('分裂！', '#ff9f6b', m.x, m.y - 40, 12);
       this.mobsLeft = this.mobs.length;
     }
+  }
+
+  // ---- 天降奇石·全屏灭杀技（2026-11-25 用户拍板）：集满3~6颗奇石手点引爆，立绘切屏+全场清杀+配额直接杀满，停一拍再进下一波 ----
+  _castWipe() {
+    const r = Rogue.run;
+    if (this.modal || this.state !== 'fight' || this.bossWave) return;   // 终关妖王不吃这套；弹窗开着不响应
+    if ((r.stoneHave || 0) < (r.stoneNeed || 999)) return;
+    r.stoneHave = 0;
+    r.stoneNeed = U.randInt(CONFIG.ROGUE.STONE.min, CONFIG.ROGUE.STONE.max);   // 下一轮所需重掷（数量不定）
+    this._wipeCutT = 1.2;                             // 人物立绘切屏
+    Sfx.play('levelup');
+    this._wipeWait = CONFIG.ROGUE.STONE.waitAfter;    // 清屏后等待，再刷下一波
+    this.shake = 8; this._hitstop(0.12);
+    for (const m of [...this.mobs]) this._killMob(m, { noSpawn: true });   // 全场清杀：功德/经验/图鉴照常结账，分裂不触发
+    this.roomKills = Math.max(this.roomKills, this.quota);   // 配额视为杀满：本波直接完成
+    this.mobs.length = 0; this.mobsLeft = 0;
+    this.float('清 屏 ！', '#ffd166', 180, this.mapY + 150, 20);
+  }
+
+  _wipeArt(cls) {                                     // 灭杀切屏立绘：正式横图 Assets.ultImgs 优先，缺图用像素立绘自烘占位（素材槽同机制）
+    this._wipePh = this._wipePh || {};
+    if (this._wipePh[cls]) return this._wipePh[cls];
+    const src = Assets.ultImgs[cls] || Pixel.portraits[cls] || (Pixel.sprites && Pixel.sprites[cls]);
+    if (!src) return null;
+    const cv = document.createElement('canvas'); cv.width = 360; cv.height = 192;
+    const g = cv.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 360, 192);
+    gr.addColorStop(0, '#151a2e'); gr.addColorStop(0.55, '#2a2418'); gr.addColorStop(1, '#0b0d16');
+    g.fillStyle = gr; g.fillRect(0, 0, 360, 192);
+    const band = g.createLinearGradient(0, 0, 360, 0);
+    band.addColorStop(0, 'rgba(255,209,102,0.3)'); band.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = band; g.fillRect(0, 0, 360, 192);
+    const iw = src.width || src.naturalWidth || 96, ih = src.height || src.naturalHeight || 96;
+    const scale = (192 / ih) * 1.12, dw = iw * scale, dh = ih * scale;
+    g.drawImage(src, 120 - dw / 2, 96 - dh / 2 + 10, dw, dh);
+    this._wipePh[cls] = cv;
+    return cv;
   }
 
   _onRoomCleared() {
@@ -2312,6 +2392,7 @@ class RoomScene {
         this.float('亲手出刀 · 伤害全额', '#ffe66d', 180, 330, 12);
       }
     }
+    else if (bid === 'ultBtn' && !this.modal) this._castWipe();   // 灭杀技：集满才亮，手点引爆（挂机不代放=决策手点）
     else if (bid === 'bagBtn' && !this.modal) this.modal = { kind: 'bag' };
     else if (bid === 'bagClose') this.modal = null;
   }
@@ -2494,6 +2575,11 @@ class RoomScene {
       ctx.font = '11px "Microsoft YaHei", sans-serif';
       ctx.fillStyle = '#9b8ae0';
       ctx.fillText(`已讨伐 ${this.roomKills}/${this.quota}`, 10, 72);
+      const rw0 = Rogue.run, need = rw0.stoneNeed || CONFIG.ROGUE.STONE.min, have = Math.min(rw0.stoneHave || 0, need);
+      const ready0 = have >= need;                    // 奇石计数：灭杀技进度常驻左列（集满金字提醒去底栏点）
+      ctx.font = ready0 ? 'bold 11px "Microsoft YaHei", sans-serif' : '11px "Microsoft YaHei", sans-serif';
+      ctx.fillStyle = ready0 ? (Math.floor(performance.now() / 260) % 2 === 0 ? '#ffe66d' : '#ffd166') : '#d9b45a';
+      ctx.fillText(ready0 ? `灭杀技就绪！(${have}/${need})` : `奇石 ${have}/${need}`, 10, 88);
     }
     ctx.font = '12px "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'right';
@@ -2944,6 +3030,12 @@ class RoomScene {
     ctx.fillStyle = '#12141f'; ctx.fillRect(0, this.mapY + this.MH, W, CONFIG.LOGICAL_H - this.mapY - this.MH);
     UI.button(ctx, 10, 586, 86, 40, this.idle ? '挂机：开' : '挂机：关', { id: 'idleBtn', color: this.idle ? '#1f6f43' : '#3a3f5c', size: 12 });
     UI.button(ctx, 104, 586, 86, 40, '行囊', { id: 'bagBtn', size: 12 });
+    {   // 灭杀技钮：奇石集满点亮（金色脉动），终关妖王不吃这套
+      const rw = Rogue.run, ready = this.state === 'fight' && !this.bossWave &&
+        (rw.stoneHave || 0) >= (rw.stoneNeed || 999);
+      const pulse = ready && Math.floor(performance.now() / 260) % 2 === 0;
+      UI.button(ctx, 198, 586, 86, 40, ready ? '灭杀！' : '灭杀', { id: 'ultBtn', enabled: ready, color: ready ? '#8a6a1f' : '#3a3f5c', size: 12, border: pulse ? '#ffe66d' : undefined });
+    }
     ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#6f7590';
     ctx.fillText(this.state === 'clear' ? '点卡进下一关'
       : this.cfg.layer <= 2 ? (this.idle ? `挂机保命走位 · 伤害×${CONFIG.ROGUE.IDLE_DMG_MULT}`
@@ -2956,6 +3048,28 @@ class RoomScene {
       ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'right'; ctx.fillStyle = '#ff6b81';
       ctx.fillText('身体透支着，回血的药没用', 346, 607);
       ctx.textAlign = 'left';
+    }
+
+    // ---- 天降奇石 ----
+    if (this.stone) {
+      const st = this.stone, ST = CONFIG.ROGUE.STONE;
+      if (st.phase === 'warn') {                      // 落点预告：金圈从大往小收拢（好事的预警也用同一套视觉语言）
+        const p = Math.max(0, 1 - st.t / ST.warnT);
+        ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
+        ctx.beginPath(); ctx.arc(st.x, st.y, 12 + 26 * p, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+      } else {
+        const blink = st.t > ST.liveT - 2 && Math.floor(st.t * 6) % 2 === 0;   // 剩两秒闪烁提醒
+        ctx.globalAlpha = blink ? 0.35 : 1;
+        const glow = ctx.createRadialGradient(st.x, st.y, 2, st.x, st.y, 26);
+        glow.addColorStop(0, 'rgba(255,209,102,0.5)'); glow.addColorStop(1, 'rgba(255,209,102,0)');
+        ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(st.x, st.y, 26, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffd166';                    // 金字塔形奇石
+        ctx.beginPath(); ctx.moveTo(st.x, st.y - 14); ctx.lineTo(st.x + 11, st.y); ctx.lineTo(st.x, st.y + 12); ctx.lineTo(st.x - 11, st.y); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#fff2c8';
+        ctx.beginPath(); ctx.moveTo(st.x, st.y - 7); ctx.lineTo(st.x + 5, st.y); ctx.lineTo(st.x, st.y + 6); ctx.lineTo(st.x - 5, st.y); ctx.closePath(); ctx.fill();
+        ctx.globalAlpha = 1;
+      }
     }
 
     // ---- v9 关卡机制绘制：预警圈/毒沼/冲撞瞄线 ----
@@ -3021,6 +3135,25 @@ class RoomScene {
     }
 
     if (this.modal) this._drawModal(ctx);
+
+    // ---- 灭杀技立绘切屏（画在弹窗之上：清屏的击杀经验常当场升级弹心法，爽感画面不许被挡；正式横图 Assets.ultImgs 优先，像素立绘占位兜底——素材槽同机制） ----
+    if (this._wipeCutT > 0) {
+      const art = this._wipeArt(Rogue.run.cls);
+      const q = this._wipeCutT / 1.2;
+      ctx.save();
+      ctx.globalAlpha = Math.min((1.2 - this._wipeCutT) * 5, 1, Math.max(0, q) * 2.5);   // 快进慢出
+      const bh = 192, by = 200;
+      ctx.fillStyle = '#0b0d16'; ctx.fillRect(0, by, CONFIG.LOGICAL_W, bh);
+      if (art) ctx.drawImage(art, 0, by, CONFIG.LOGICAL_W, bh);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffd166'; ctx.font = 'bold 30px "Noto Serif SC","KaiTi","Microsoft YaHei",serif';
+      ctx.fillText('天 降 奇 石', 262, by + 70);
+      ctx.font = 'bold 14px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#fff2c8';
+      ctx.fillText('灭 · 全 屏 尽 散', 262, by + 104);
+      ctx.strokeStyle = '#d9b45a'; ctx.lineWidth = 2; ctx.strokeRect(3, by + 3, CONFIG.LOGICAL_W - 6, bh - 6);
+      ctx.restore();
+      ctx.textAlign = 'left';
+    }
   }
 
   _drawModal(ctx) {

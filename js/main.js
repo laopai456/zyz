@@ -61,7 +61,7 @@ const Main = {
         this._held = false;
         // 底栏键按下即响应：濒死抢救开行囊不等人（弹窗开着时底栏不响应，防穿透顶掉弹窗）
         const bid = UI.hit(x, y);
-        if (!this.room.modal && (bid === 'bagBtn' || bid === 'idleBtn')) {
+        if (!this.room.modal && (bid === 'bagBtn' || bid === 'idleBtn' || bid === 'ultBtn')) {
           this.room.onClick(x, y);
           this._held = true;                    // 松手不再当点按：防开→合二连
           return;
