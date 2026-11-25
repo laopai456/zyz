@@ -991,7 +991,7 @@ const MenuUI = {
       else if (S.cashout) lines.push(`收手奖+${st.base} · 净剩带走+${st.keep} → 共 ${st.paid}`);
       else lines.push(`应收 ${st.base + st.keep} · 力尽折半 → 入账 ${st.paid}`);
     } else lines.push(`本局功德 +${S.merit != null ? S.merit : 0}（已入账）`);
-    lines.push(`倒在了第 ${S.layer} 层 · 第 ${S.wave != null ? S.wave : '?'} 波 · Lv.${S.lv} · 斩妖 ${S.kills}`);
+    lines.push(`${S.death ? '倒在了' : '走到了'}第 ${S.layer} 层 · 第 ${S.wave != null ? S.wave : '?'} 波 · Lv.${S.lv} · 斩妖 ${S.kills}`);   // 活着收手/通关不说「倒在」（盲测赵姐：我人没死怎么就倒了）
     if (!S.win && !S.retry && st.paid != null) {
       if (st.paid <= 10) lines.push('这是一个从零到负数的故事');            // 拟股喵喵开场白：负债人生
       else if (st.paid < 80) lines.push('本局战绩：关灯吃面');

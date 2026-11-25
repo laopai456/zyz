@@ -342,7 +342,8 @@ const Main = {
       this.settle = {
         death: true, retry: true, layer: r.layer, wave: r.wave, lv: r.lv, kills: r.kills, merit: 0,
         equip: Rogue.equipList(r),
-        origin: null, newCodex: [], talents: [], gongfa: [], items: [],
+        origin: null, newCodex: [], gongfa: [], items: [],
+        talents: Object.entries(r.talents).map(([id, n]) => ({ t: Talents.byId(+id), n })),   // 首败屏也如实列心法（盲测赵姐：明明挑了却写「无」，账本睁眼瞎）
       };
       this.scene = 'settle';
       return;
