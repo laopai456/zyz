@@ -904,7 +904,7 @@ const MenuUI = {
   drawSettle(ctx) {
     UI.begin();
     const S = Main.settle, W = CONFIG.LOGICAL_W;
-    const falling = !S.win && !S.cashout;             // 力尽身陨：各档谢幕演出按难度分流
+    const falling = !S.win && !S.cashout;             // 力尽出局：各档谢幕演出按难度分流
     if (falling) {
       const md = Rogue.run ? Rogue.run.mode : null;
       if (!S._scT0) S._scT0 = performance.now();        // 演出时基钉在本局结算对象上：每死一次重演一遍
@@ -948,7 +948,8 @@ const MenuUI = {
     ctx.save();
     ctx.shadowColor = S.win ? 'rgba(46,204,113,0.5)' : S.cashout ? 'rgba(232,217,160,0.4)' : 'rgba(255,107,129,0.5)'; ctx.shadowBlur = 12;
     ctx.fillStyle = S.win ? '#2ecc71' : S.cashout ? '#e8d9a0' : '#ff6b81';
-    ctx.fillText(S.win ? '大的要来了' : S.cashout ? '问你赢了输了，你说悟了' : dl || '力 尽 身 陨', W / 2, y + 46);
+    ctx.fillText(S.win ? '大的要来了' : S.cashout ? '问你赢了输了，你说悟了'
+      : dl || U.pick(['再来一把就回本', '输了不要紧，悟了就是赚了']), W / 2, y + 46);   // 兜底也上赌博梗，「力尽身陨」退役（用户点破）
     ctx.restore();
     ctx.font = 'bold 13px "Microsoft YaHei", sans-serif';
     if (S.cashout) { ctx.fillStyle = '#e8d9a0'; ctx.fillText('老实修炼，很枯燥吧？', W / 2, y + 72); }
