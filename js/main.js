@@ -350,11 +350,11 @@ const Main = {
     this.scene = 'settle';
   },
 
-  // 首败重打：恢复到本房开打前（midrun 快照），HP 回满
+  // 首败重打：恢复到本波开打前（midrun 快照，每波开打前落盘），HP 回满——是重开本波，不是继续，也不回退到关头
   retryRoom() {
     if (!Save.data.midrun) return this.abandonRun();
     this.resumeRun();
-    Rogue.run.hp = Talents.maxHp(Rogue.run);        // 重打按文案回满（一般只触发首房，快照本就是满血；这里兜住扩用）
+    Rogue.run.hp = Talents.maxHp(Rogue.run);        // 重打按文案回满
   },
 
   // 首败放弃：按死亡结算（功德入账、续玩档作废）回山门

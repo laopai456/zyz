@@ -2035,6 +2035,7 @@ class RoomScene {
       this.banner = { text: '终关妖王 · 押上一切', t: 3 };
       this.bossWave = true;
       this._spawnBoss();
+      Main.saveMidrun(this.cfg);                      // 波开打前落盘：首死重打=重开本波（用户定：不是继续，也不回退关头）
       return;
     }
     const st = Rogue.waveStage(r.wave);
@@ -2064,6 +2065,7 @@ class RoomScene {
     this._growthCheck();                              // 同关内蜕变：横幅在关卡横幅之后（跨关的由构造器报）
     this.state = 'fight';
     this._nextWave(CONFIG.layerCfg(this.cfg.layer));  // 直接撒第一窝怪（序章补波门槛会在 roomKills=0 时锁死，不能靠它开波）
+    Main.saveMidrun(this.cfg);                        // 波开打前落盘：首死重打=重开本波（2026-11-25 用户定：是重开不是继续；旧版只拍关头快照，死在第3波会被拉回第1波）
   }
 
   _growthCheck() {                                    // 成长命格蜕变：明牌大字（波数过坎即蜕）
