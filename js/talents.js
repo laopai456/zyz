@@ -42,8 +42,8 @@ const Talents = {
       gnames: ['铁壁', '铁壁·二重', '铁壁·三重', '铁壁·极意', '禁忌·铁壁'],
       gvals: ['受伤 -3%', '受伤 -7%', '受伤 -12%', '受伤 -18%', '受伤 -26%'],
       gthresholds: [4, 10, 18, 26] },
-    { id: 50, name: '手熟', desc: '冷却随波蜕变', tier: 1, max: 1, growth: true,
-      gnames: ['手熟', '手熟·二重', '手熟·三重', '手熟·极意', '禁忌·手熟'],
+    { id: 50, name: '剑冢', desc: '冷却随波蜕变', tier: 1, max: 1, growth: true,
+      gnames: ['剑冢', '剑冢·二重', '剑冢·三重', '剑冢·极意', '禁忌·剑冢'],
       gvals: ['冷却 -3%', '冷却 -8%', '冷却 -14%', '冷却 -21%', '冷却 -30%'],
       gthresholds: [4, 10, 18, 26] },
     { id: 51, name: '聚财', desc: '击杀功德随波蜕变', tier: 1, max: 1, growth: true,
@@ -123,7 +123,7 @@ const Talents = {
     // ---- 动态系（每关随机激活一条未拥有天赋，本关有效） ----
     { id: 74, name: '随缘', desc: '每关随机激活一条天赋（本关有效）', tier: 4, max: 1, unlock: 800 },
     // ---- 转职系天赋（branch 限定：一转后入池，系内三流派共用） ----
-    { id: 42, name: '符令', desc: '技能伤害 +20%',             tier: 3, max: 1, unlock: 0, branch: 'fu' },
+    { id: 42, name: '敕令', desc: '技能伤害 +20%',             tier: 3, max: 1, unlock: 0, branch: 'fu' },
     { id: 43, name: '符阵', desc: '技能范围+25%·剑客攻距+12',  tier: 4, max: 1, unlock: 0, branch: 'fu' },
     { id: 44, name: '万法归一', desc: '技能冷却 -25%',         tier: 5, max: 1, unlock: 0, branch: 'fu' },
     { id: 45, name: '养鬼', desc: '鬼仆伤害 +30%',             tier: 3, max: 1, unlock: 0, branch: 'gui' },
@@ -264,8 +264,8 @@ const Talents = {
   priestErrBonus(run){ return 3 * this.stack(run, 13); },
   layerShenli(run)  { return Math.max(0, Math.round(2 * this.stack(run, 14))) + Origins.layerShenli(run); },
   cdMult(run)       {
-    let m = (Events.has(run, 'jianxin') ? 0.7 : 1) * (1 - (Equip.stats(run).cdPct || 0) / 100) * Origins.cdMult(run) * (1 + (Equip.stats(run).yaoCd || 0) / 100);   // 剑心通明/熟能生巧；妖咒反噬冷却+%
-    if (this.count(run, 50)) m *= [0.97, 0.92, 0.86, 0.79, 0.7][this.gstage(run, 50)];   // 手熟（成长）
+    let m = (Events.has(run, 'jianxin') ? 0.7 : 1) * (1 - (Equip.stats(run).cdPct || 0) / 100) * Origins.cdMult(run) * (1 + (Equip.stats(run).yaoCd || 0) / 100);   // 剑心通明/剑冢悟剑；妖咒反噬冷却+%
+    if (this.count(run, 50)) m *= [0.97, 0.92, 0.86, 0.79, 0.7][this.gstage(run, 50)];   // 剑冢（成长）
     if (this.count(run, 68)) m *= 1.3;                          // 借东风（双刃反噬）
     return m;
   },

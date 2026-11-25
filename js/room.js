@@ -895,7 +895,7 @@ class RoomScene {
     if (r.branch1 === 'gui') return this._castGui(mult);
     const S = this._fuSkill(r);
     if (this.skillCd > 0) return false;
-    const dmgM = mult * (1 + 0.2 * Talents.count(r, 42));       // 符令：技能伤害+20%
+    const dmgM = mult * (1 + 0.2 * Talents.count(r, 42));       // 敕令：技能伤害+20%
     const radM = 1 + 0.25 * Talents.count(r, 43);               // 符阵：范围+25%
     const cdM = Talents.count(r, 44) ? 0.75 : 1;                // 万法归一：冷却-25%
     if (r.cls === 'swordsman') {
