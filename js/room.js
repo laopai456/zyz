@@ -895,8 +895,8 @@ class RoomScene {
     if (r.branch1 === 'gui') return this._castGui(mult);
     const S = this._fuSkill(r);
     if (this.skillCd > 0) return false;
-    const dmgM = mult * (1 + 0.2 * Talents.count(r, 42));       // 敕令：技能伤害+20%
-    const radM = 1 + 0.25 * Talents.count(r, 43);               // 符胆：范围+25%
+    const dmgM = mult * (1 + 0.2 * Talents.count(r, 42));       // 符令：技能伤害+20%
+    const radM = 1 + 0.25 * Talents.count(r, 43);               // 符阵：范围+25%
     const cdM = Talents.count(r, 44) ? 0.75 : 1;                // 万法归一：冷却-25%
     if (r.cls === 'swordsman') {
       const { m, d } = this._nearestMob();
@@ -1061,7 +1061,7 @@ class RoomScene {
   _makeMinion(kind, om, name) {
     const r = Rogue.run, mh = Talents.maxHp(r), atk = Talents.atk(r);
     const hpM = 1 + 0.6 * Talents.count(r, 46);              // 尸变：气血+60%
-    const dmgM = 1 + 0.3 * Talents.count(r, 45);             // 祭炼：伤害+30%
+    const dmgM = 1 + 0.3 * Talents.count(r, 45);             // 养鬼：伤害+30%
     const layer = 1 + 0.04 * (r.layer - 1);                  // 僵尸随层成长
     const defs = {
       servant: { atk: atk * 0.4, hp: mh * 0.45, spd: 62, rng: 26, ai: 1.0, dur: 0, scale: 1.0, spr: 'mobsk_mummy' },

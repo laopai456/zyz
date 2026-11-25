@@ -29,10 +29,10 @@ const Talents = {
       v: s => `移速+${(10 * s).toFixed(1)}%` },
     { id: 5,  name: '吸血',     desc: '击杀回血·随层增长',             tier: 1, max: 3, unlock: 0,
       v: s => `击杀回${Math.round(4 * s)}血` },
-    { id: 14, name: '灵力贪食', desc: '每层开始多得灵力',              tier: 1, max: 2, unlock: 0,
+    { id: 14, name: '灵力充沛', desc: '每层开始多得灵力',              tier: 1, max: 2, unlock: 0,
       v: s => `每层+${Math.round(2 * s)}灵力` },
     { id: 15, name: '贪狼',     desc: '击杀功德 +20%/层',              tier: 1, max: 2, unlock: 0 },
-    { id: 18, name: '灵掠',     desc: '击杀30%/层概率+1灵力',          tier: 1, max: 2, unlock: 0 },
+    { id: 18, name: '聚灵',     desc: '击杀30%/层概率+1灵力',          tier: 1, max: 2, unlock: 0 },
     // ---- 成长天赋（★ 随波蜕变：4/10/18/26 波四道坎，越往后越慢——和成长命格同管线） ----
     { id: 48, name: '狂刀', desc: '攻击随波蜕变', tier: 1, max: 1, growth: true,
       gnames: ['狂刀', '狂刀·二重', '狂刀·三重', '狂刀·极意', '禁忌·狂刀'],
@@ -42,8 +42,8 @@ const Talents = {
       gnames: ['铁壁', '铁壁·二重', '铁壁·三重', '铁壁·极意', '禁忌·铁壁'],
       gvals: ['受伤 -3%', '受伤 -7%', '受伤 -12%', '受伤 -18%', '受伤 -26%'],
       gthresholds: [4, 10, 18, 26] },
-    { id: 50, name: '剑冢', desc: '冷却随波蜕变', tier: 1, max: 1, growth: true,
-      gnames: ['剑冢', '剑冢·二重', '剑冢·三重', '剑冢·极意', '禁忌·剑冢'],
+    { id: 50, name: '手熟', desc: '冷却随波蜕变', tier: 1, max: 1, growth: true,
+      gnames: ['手熟', '手熟·二重', '手熟·三重', '手熟·极意', '禁忌·手熟'],
       gvals: ['冷却 -3%', '冷却 -8%', '冷却 -14%', '冷却 -21%', '冷却 -30%'],
       gthresholds: [4, 10, 18, 26] },
     { id: 51, name: '聚财', desc: '击杀功德随波蜕变', tier: 1, max: 1, growth: true,
@@ -107,7 +107,7 @@ const Talents = {
     { id: 41, name: '明王', desc: '盾满溢出化为回血',           tier: 5, max: 2, unlock: 0, cls: 'monk' },
     // ---- 垃圾卡（赌感稀释：明弱/画饼/双刃。平民池 1/3 概率刷出——垃圾越多，金卡越香，读狗三红越诱人） ----
     { id: 60, name: '小功德', desc: '功德 +8', tier: 0, max: 99, junk: 'weak' },
-    { id: 61, name: '微磨', desc: '攻击 +1%', tier: 0, max: 99, junk: 'weak' },
+    { id: 61, name: '磨刀', desc: '攻击 +1%', tier: 0, max: 99, junk: 'weak' },
     { id: 62, name: '小憩', desc: '灵力 +3', tier: 0, max: 99, junk: 'weak' },
     { id: 63, name: '天命所归', desc: '天道亲女儿，妖物绕行', tier: 4, max: 99, junk: 'pie' },   // 画饼：金阶卡面，无事发生
     { id: 64, name: '功德圆满', desc: '功德如山 · +88', tier: 4, max: 99, junk: 'pie' },         // 画饼：实发+8
@@ -123,10 +123,10 @@ const Talents = {
     // ---- 动态系（每关随机激活一条未拥有天赋，本关有效） ----
     { id: 74, name: '随缘', desc: '每关随机激活一条天赋（本关有效）', tier: 4, max: 1, unlock: 800 },
     // ---- 转职系天赋（branch 限定：一转后入池，系内三流派共用） ----
-    { id: 42, name: '敕令', desc: '技能伤害 +20%',             tier: 3, max: 1, unlock: 0, branch: 'fu' },
-    { id: 43, name: '符胆', desc: '技能范围+25%·剑客攻距+12',  tier: 4, max: 1, unlock: 0, branch: 'fu' },
+    { id: 42, name: '符令', desc: '技能伤害 +20%',             tier: 3, max: 1, unlock: 0, branch: 'fu' },
+    { id: 43, name: '符阵', desc: '技能范围+25%·剑客攻距+12',  tier: 4, max: 1, unlock: 0, branch: 'fu' },
     { id: 44, name: '万法归一', desc: '技能冷却 -25%',         tier: 5, max: 1, unlock: 0, branch: 'fu' },
-    { id: 45, name: '祭炼', desc: '鬼仆伤害 +30%',             tier: 3, max: 1, unlock: 0, branch: 'gui' },
+    { id: 45, name: '养鬼', desc: '鬼仆伤害 +30%',             tier: 3, max: 1, unlock: 0, branch: 'gui' },
     { id: 46, name: '尸变', desc: '鬼仆气血 +60%',             tier: 4, max: 1, unlock: 0, branch: 'gui' },
     { id: 47, name: '役鬼通神', desc: '鬼仆上限 +1',           tier: 5, max: 1, unlock: 0, branch: 'gui' },
   ],
@@ -225,7 +225,7 @@ const Talents = {
   // ---- 属性/战斗修饰统一出口（room/battle 均从这里取；装备词缀与开局命格在此并入） ----
   atkMult(run)      {
     let m = (1 + 0.10 * this.stack(run, 1)) * (Events.has(run, 'chiyang') ? 1.12 : 1) * (1 + (Equip.stats(run).atkPct || 0) / 100) * Origins.atkMult(run);
-    if (this.count(run, 61)) m *= 1.01;                         // 微磨（垃圾）
+    if (this.count(run, 61)) m *= 1.01;                         // 磨刀（垃圾）
     if (this.count(run, 66)) m *= 1.4;                          // 押上全部（双刃）
     if (this.count(run, 67)) m *= 1.25;                         // 破釜沉舟（双刃）
     if (this.count(run, 48)) m *= [1.03, 1.07, 1.13, 1.2, 1.3][this.gstage(run, 48)];   // 狂刀（成长）
@@ -264,8 +264,8 @@ const Talents = {
   priestErrBonus(run){ return 3 * this.stack(run, 13); },
   layerShenli(run)  { return Math.max(0, Math.round(2 * this.stack(run, 14))) + Origins.layerShenli(run); },
   cdMult(run)       {
-    let m = (Events.has(run, 'jianxin') ? 0.7 : 1) * (1 - (Equip.stats(run).cdPct || 0) / 100) * Origins.cdMult(run) * (1 + (Equip.stats(run).yaoCd || 0) / 100);   // 剑心通明/剑冢悟剑；妖咒反噬冷却+%
-    if (this.count(run, 50)) m *= [0.97, 0.92, 0.86, 0.79, 0.7][this.gstage(run, 50)];   // 剑冢（成长）
+    let m = (Events.has(run, 'jianxin') ? 0.7 : 1) * (1 - (Equip.stats(run).cdPct || 0) / 100) * Origins.cdMult(run) * (1 + (Equip.stats(run).yaoCd || 0) / 100);   // 剑心通明/熟能生巧；妖咒反噬冷却+%
+    if (this.count(run, 50)) m *= [0.97, 0.92, 0.86, 0.79, 0.7][this.gstage(run, 50)];   // 手熟（成长）
     if (this.count(run, 68)) m *= 1.3;                          // 借东风（双刃反噬）
     return m;
   },

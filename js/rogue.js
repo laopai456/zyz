@@ -254,10 +254,10 @@ const Rogue = {
     let sl = (reward.shenli ?? CONFIG.ROGUE.SHENLI_PER_KILL);
     sl = Math.max(0, sl - (Equip.stats(r).yaoShenli || 0));    // 妖咒反噬：每杀灵力-
     if (Events.has(r, 'xueji')) sl *= 0.5;                    // 血祭：灵力获取减半（换击杀回血）
-    if (Math.random() < 0.3 * Talents.count(r, 18)) sl += 1;   // 灵掠：30%概率+1灵力
+    if (Math.random() < 0.3 * Talents.count(r, 18)) sl += 1;   // 聚灵：30%概率+1灵力
     r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + sl);
     if (Talents.count(r, 21) > 0) r._slaughterT = performance.now();   // 杀阵计时起点
-    if (r.branch1 === 'gui') r._guiSouls = (r._guiSouls || 0) + 1;     // 养鬼：击杀积魂
+    if (r.branch1 === 'gui') r._guiSouls = (r._guiSouls || 0) + 1;     // 鬼仆积魂：击杀攒魂（养鬼天赋另加成伤害）
     if (Talents.vampHeal(r) > 0) r.hp = Math.min(Talents.maxHp(r), r.hp + Talents.vampHeal(r));
   },
 

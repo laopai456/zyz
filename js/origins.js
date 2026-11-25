@@ -19,7 +19,7 @@ const Origins = {
     { id: 'jingli',  name: '精神饱满', tier: 1, desc: '每层开始 +2 灵力' },
     // ---- 玄命（蓝） ----
     { id: 'tiegu',   name: '铁骨凡胎', tier: 2, desc: '受到伤害 -8%' },
-    { id: 'jianzhong', name: '剑冢悟剑', tier: 2, desc: '技能冷却 -10%' },
+    { id: 'jianzhong', name: '熟能生巧', tier: 2, desc: '技能冷却 -10%' },
     // ---- 异命（紫） ----
     { id: 'tiansha', name: '天煞孤星', tier: 3, desc: '攻击 +12%，受伤 +8%', unlock: 300 },
     { id: 'buzhui',  name: '不堕轮回', tier: 3, desc: '每层开始回复 15% 气血', unlock: 300 },
