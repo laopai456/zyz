@@ -700,42 +700,44 @@ const MenuUI = {
   },
 
   // ---- 结算（v8：帽式明账 + 赌狗梗行） ----
-  // 坠楼演出：小人一跃而下，窗一层层往上掠，人一直在掉——跳不见底
-  _fallScene(ctx, t) {
+  // 平民谢幕：夜路路灯，慢慢走远——没有戏剧，就是走路回家
+  _walkScene(ctx, t) {
     const W = CONFIG.LOGICAL_W, H = CONFIG.LOGICAL_H;
     ctx.save();
     ctx.fillStyle = '#0a0d18'; ctx.fillRect(0, 0, W, H);
-    const spd = t / 1000 * 260;
-    for (const bx of [14, 268]) {                     // 两排高楼立面：窗往上滚=人在坠
-      const bw = 78;
-      ctx.fillStyle = '#141a2e'; ctx.fillRect(bx - 8, 0, bw + 16, H);
-      const off = spd % 46;
-      for (let fy = -46 + off; fy < H; fy += 46) {
-        ctx.fillStyle = '#1c2440'; ctx.fillRect(bx, fy, bw, 32);
-        for (let wx = 0; wx < 4; wx++) {
-          const row = Math.floor((fy - off) / 46) + wx + (bx > 100 ? 1 : 0);
-          ctx.fillStyle = (row * 7) % 5 === 0 ? 'rgba(255,214,102,0.5)' : 'rgba(90,100,140,0.22)';
-          ctx.fillRect(bx + 8 + wx * 17, fy + 8, 11, 15);
-        }
-      }
+    for (let i = 0; i < 12; i++) {                    // 疏星
+      ctx.fillStyle = 'rgba(200,210,240,0.22)';
+      ctx.fillRect((i * 67) % (W - 16) + 8, (i * 43) % 140 + 10, 2, 2);
     }
-    ctx.strokeStyle = 'rgba(180,195,235,0.16)'; ctx.lineWidth = 1;
-    for (let i = 0; i < 8; i++) {                     // 风速线
-      const lx = 40 + ((i * 53 + Math.floor(t / 90)) % (W - 80));
-      const ly = (t / 3 + i * 137) % (H + 80) - 40;
-      ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx, ly + 46); ctx.stroke();
+    for (let i = 0; i < 9; i++) {                     // 远景楼影 + 零星亮窗（别人家的灯）
+      const bh = 70 + (i * 37) % 100, bx = i * 42 - 6;
+      ctx.fillStyle = '#10162a'; ctx.fillRect(bx, 468 - bh, 46, bh);
+      ctx.fillStyle = 'rgba(255,214,102,0.25)';
+      ctx.fillRect(bx + 10, 468 - bh + 14 + (i * 23) % Math.max(1, bh - 28), 8, 10);
     }
-    const cyc = (t / 1000 * 220) % (H + 160);         // 小人：坠向永夜，越掉越远、越掉越小
-    const y = cyc - 80;
-    const scale = Math.max(0.45, 2.4 - (y / H) * 1.5);
-    ctx.save();
-    ctx.translate(180 + Math.sin(t / 240) * 14, y);
-    ctx.rotate(Math.sin(t / 300) * 0.3);
-    Pixel.drawSprite(ctx, Pixel.sprites['taoist'], 0, 0, scale, 0);
-    ctx.restore();
-    const g = ctx.createLinearGradient(0, H - 160, 0, H);   // 底部渐黑：不见底
+    const roadY = 468;                                // 人行道
+    ctx.fillStyle = '#161c30'; ctx.fillRect(0, roadY, W, H - roadY);
+    ctx.fillStyle = '#1d2440'; ctx.fillRect(0, roadY, W, 4);
+    const off = 56 - (t / 1000 * 34) % 56;            // 砖缝向后滚＝人在走
+    ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.lineWidth = 1;
+    for (let x = -56 + off; x < W + 74; x += 56) {
+      ctx.beginPath(); ctx.moveTo(x, roadY + 10); ctx.lineTo(x - 16, H); ctx.stroke();
+    }
+    const LX = 76;                                    // 一盏路灯：暖光锥罩住半条路
+    ctx.fillStyle = '#232a48'; ctx.fillRect(LX - 2, roadY - 152, 4, 152);
+    ctx.fillStyle = '#2c3454'; ctx.fillRect(LX - 12, roadY - 158, 24, 6);
+    const lamp = ctx.createRadialGradient(LX, roadY - 152, 4, LX, roadY - 152, 200);
+    lamp.addColorStop(0, 'rgba(255,214,102,0.15)'); lamp.addColorStop(1, 'rgba(255,214,102,0)');
+    ctx.fillStyle = lamp;
+    ctx.beginPath(); ctx.moveTo(LX, roadY - 152); ctx.lineTo(LX - 92, H); ctx.lineTo(LX + 92, H); ctx.fill();
+    const wx = (t / 1000 * 34) % (W + 220) - 110;     // 慢步向右，出画再从左侧进来——路还长
+    const footY = roadY + 102 + Math.sin(t / 130) * 2;   // 走在面板底下那截可见的路面上
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';               // 脚下影子
+    ctx.beginPath(); ctx.ellipse(wx, footY + 3, 22, 5, 0, 0, Math.PI * 2); ctx.fill();
+    Pixel.drawSprite(ctx, Pixel.sprites['taoist'], wx, footY, 1.9, 0);
+    const g = ctx.createLinearGradient(0, H - 140, 0, H);   // 底部渐黑：不见底
     g.addColorStop(0, 'rgba(6,8,16,0)'); g.addColorStop(1, 'rgba(6,8,16,0.96)');
-    ctx.fillStyle = g; ctx.fillRect(0, H - 160, W, 160);
+    ctx.fillStyle = g; ctx.fillRect(0, H - 140, W, 140);
     ctx.restore();
   },
 
@@ -910,7 +912,7 @@ const MenuUI = {
       if (md === 'lever') this._leapScene(ctx, st);                     // 读狗：走过去踏空坠下——一次成行，不循环
       else if (md === 'whale') this._heavenScene(ctx, st);              // 氪佬：死了也是上天堂
       else if (md === 'loan') this._seaScene(ctx, st);                  // 卡奴：沉沦苦海
-      else this._fallScene(ctx, performance.now());                     // 平民：什么也没变，就是失败
+      else this._walkScene(ctx, st);                                    // 平民：夜路走路回家
     }
     ctx.fillStyle = `rgba(6,8,16,${falling ? 0.5 : 0.82})`; ctx.fillRect(0, 0, W, CONFIG.LOGICAL_H);
     const w = 300, h = 400, x = (W - w) / 2, y = 120;
@@ -932,9 +934,7 @@ const MenuUI = {
     ctx.font = '13px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#c9cede';
     const lines = [];
     if (S.retry) {
-      lines.push('本局功德 +0（重打本波后照常结算）');
-      lines.push('「我命由我不由天」＝重开本波 · 满心重打');
-      lines.push('「认命」＝就此结算 · 功德入账离场');
+      lines.push('本局功德 +0');   // 两个按钮各干什么，按钮底下有小字，不在这里绕圈
     }
     else if (st.paid != null) {
       if (S.win) lines.push(`头奖+150 · 收手奖+${st.base} · 净剩+${st.keep} → 共 ${st.paid}`);
@@ -994,6 +994,11 @@ const MenuUI = {
     if (S.retry) {
       UI.button(ctx, x + 24, y + h - 46, 124, 36, '我命由我不由天', { id: 'retryRoom', color: '#1f6f43', border: '#7fce9e', size: 12 });
       UI.button(ctx, x + 156, y + h - 46, 124, 36, '认命', { id: 'toMenu', color: '#4a4480' });
+      ctx.font = '10px "Microsoft YaHei", sans-serif';   // 按钮底下各一行小字：干什么一眼对上号
+      ctx.fillStyle = '#9fd8b2';
+      ctx.fillText('重打这一波 · 功德先不算', x + 86, y + h - 2);
+      ctx.fillStyle = '#9aa3c4';
+      ctx.fillText('功德入账 · 回山门', x + 218, y + h - 2);
     } else {
       UI.button(ctx, x + 80, y + h - 46, w - 160, 36, '返回山门', { id: 'toMenu', color: '#4a4480' });
     }
