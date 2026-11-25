@@ -63,7 +63,7 @@ config → utils → audio → pixel → assets → moblook → save → origins
 
 ### origins（js/origins.js）
 - 状态：`DATA`(12，57 条命格：六档常规 + 成长4条(thresholds 4/10/18/26波) + v9.4规则批28条(红8金20，鸡肋与苛刻自便))、`SHIGU_DPS`(10)。
-- 关键函数：`byId`(67)、`has(r,id)`(68 查 r.origin/origin2)、`unlocked`(69)、`gstage(r,id)`(72)、`view(o,r)`(80)、修饰出口 `atkMult/cutMult/speedMult/hpFlat/vamp/layerShenli/cdMult/gainMult/bagCap`(87-107)、`onLayerStart(r)`(110)、`draw3(r)`(119，氪佬三金；读狗两红一金——红13金24大池，扩容后回三红与否等拍板)、`choose(r,id)`(154)。
+- 关键函数：`byId`(67)、`has(r,id)`(68 查 r.origin/origin2)、`unlocked`(69)、`gstage(r,id)`(72)、`view(o,r)`(80)、修饰出口 `atkMult/cutMult/speedMult/hpFlat/vamp/layerShenli/cdMult/gainMult/bagCap`(87-107)、`onLayerStart(r)`(110)、`draw3(r)`(119，氪佬三金；读狗两红一金——红13金24大池，已拍板：维持两红一金不回三红)、`choose(r,id)`(154)。
 
 ### codex（js/codex.js）
 - 状态：`SPECIAL`(7 win_final)、`BOSS_FLAVOR`(12)、`DATA`(35 build 生成)、`_runNew`(36)。
