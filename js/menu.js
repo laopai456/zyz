@@ -680,9 +680,9 @@ const MenuUI = {
     ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8a7a4a';
     ctx.fillText('读博了 · 你永远赚不到认知以外的钱，所以要参悟', W / 2, 94);
 
-    // 天赋与命格合并参悟（共用功德；命格卡带档位色角标）
+    // 天赋与命格合并参悟（共用功德；命格卡带档位色角标）。单职业后只列道士本尊与无职业限定的条目——和尚/剑客老卡不下架代码，只是不进册子
     const unlockables = [
-      ...Talents.DATA.filter(t => t.unlock > 0),
+      ...Talents.DATA.filter(t => t.unlock > 0 && (!t.cls || t.cls === 'taoist')),
       ...Origins.DATA.filter(o => o.unlock > 0),
     ];
     unlockables.forEach((t, i) => {
