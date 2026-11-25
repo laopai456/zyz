@@ -244,7 +244,7 @@ class RoomScene {
     if (Origins.has(Rogue.run, 'chiyi')) this._graceT = 3;   // 迟疑：新窝落地，妖物愣三秒
     const remain = this.quota - this.roomKills;
     const capBase = C.spawnCap + (this.waveMode ? Math.floor((Rogue.run.wave - 1) / 5) : 0);   // 同屏上限随波放宽（波30=+5）
-    const cap = this.cfg.layer <= 2 ? Math.min(capBase, 3) : capBase;   // 序章同屏≤3（与补波门槛一致，波次永不破序章温和）
+    const cap = (this.cfg.layer <= 2 && Rogue.run.mode !== 'lever') ? Math.min(capBase, 4) : capBase;   // 序章同屏≤4（原3玩家嫌空）；读狗要压迫感不受序章温和限制
     const n = Math.max(1, Math.min(C.waveSize, cap - this.mobs.length, remain));
     const list = Rogue.spawnWave(this.cfg.layer, n);
     this._tagEliteList(list);
@@ -1451,8 +1451,8 @@ class RoomScene {
 
   _flushTips(after) {                                 // 教学提示定格：点了「确定」才继续（2026-11-25 用户令：横幅玩家根本不看）
     const texts = this._tipQueue || [];
+    if (!texts.length || this.modal || this.state === 'gift') return;   // 有弹窗在台：队列留着，等台空了再放（读狗馈赠台顶掉提示的根因）
     this._tipQueue = [];
-    if (!texts.length || this.modal || this.state === 'gift') return;   // 有弹窗在台：让位（跟横幅被盖同一个理）
     this.modal = { kind: 'tip', texts, after: after || 'fight' };
     this.state = 'tip';
   }
@@ -2199,7 +2199,7 @@ class RoomScene {
       return;
     }
     if (this.modal && this.modal.kind === 'gift') {
-      if (bid === 'gift_ok') { this.modal = null; this.state = 'fight'; }   // 馈赠早已上身：收下即开打
+      if (bid === 'gift_ok') { this.modal = null; this.state = 'fight'; this._flushTips('fight'); }   // 馈赠收下即开打；被馈赠台顶掉的教学提示此刻补上
       return;
     }
     if (this.modal && this.modal.kind === 'waveask') {
@@ -2674,7 +2674,8 @@ class RoomScene {
     ctx.fillStyle = '#23272a';
     ctx.fillRect(-ov, this.mapY - ov, W + ov * 2, this.MH + ov * 2);
     // 地牢背景：按层段取整套场景图 cover 裁绘，压暗一档保精灵可读；缺图回退棋盘格
-    const bgImg = Assets.bgImgs['bg_' + String(CONFIG.ROGUE.bgBand(r.layer, r.diff)).padStart(2, '0')];
+    const band = CONFIG.ROGUE.bgBand(r.layer, r.diff);
+    const bgImg = Assets.bgImgs[(CONFIG.ROGUE.BG_BAND_FILE && CONFIG.ROGUE.BG_BAND_FILE[band]) || ('bg_' + String(band).padStart(2, '0'))];
     if (bgImg) {
       const s = Math.max(W / bgImg.width, this.MH / bgImg.height);
       const dw = bgImg.width * s, dh = bgImg.height * s;
