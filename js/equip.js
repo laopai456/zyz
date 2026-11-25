@@ -8,6 +8,8 @@ const Equip = {
   },
   TIERS: ['凡品', '良品', '上品', '极品', '仙品'],
   TIER_COLOR: ['#9aa0b5', '#7fd4e8', '#7de89a', '#c8a2ff', '#ffd166'],
+  // 读狗押局「直接买断」价表（按品阶，心结算；拍板：凡品1/良品2/上品4/极品8，仙品拍板表未列按同倍延伸）
+  BUYOUT_HEARTS: [1, 2, 4, 8, 16],
 
   // 词缀池（fmt 用于面板显示；数值随品阶与掉落层缩放）
   AFFIX: {
@@ -130,6 +132,27 @@ const Equip = {
     const m = 8 * (item.tier + 1);
     r.merit += m;
     return `${text}拾获【${item.name}】，同槽已有更强者，折作功德 +${m}。`;
+  },
+
+  // 读狗押局「加注抬阶」：品阶+1 重掷词条（槽位与名号不动；词条按新品阶同 roll 口径重掷，含妖咒掷取）
+  raiseTier(item, layer) {
+    const tier = Math.min(this.TIERS.length - 1, item.tier + 1);
+    const pool = this.SLOT_POOL[item.slot];
+    const nAff = 1 + (tier >= 2 ? 1 : 0) + (tier >= 4 ? 1 : 0);   // 上品2词条、仙品3词条（同 roll）
+    const layerK = 1 + 0.03 * (Math.min(layer, 60) - 1);
+    const affixes = {};
+    pool.slice(0, nAff).forEach(k => {
+      affixes[k] = Math.round(this.BASE[k] * (1 + 0.4 * tier) * layerK);
+    });
+    let yaozhu = null;
+    if (tier >= 3 && Math.random() < 0.25) {
+      const y = U.pick(this.YAOZHU);
+      const bv = Math.round(this.BASE[y.bonus] * (1 + 0.4 * tier) * layerK * 1.8);   // 强词条：1.8倍（同 roll）
+      affixes[y.bonus] = (affixes[y.bonus] || 0) + bv;
+      yaozhu = { curse: y.curse, val: 8 + 2 * tier, name: y.cname };
+    }
+    const base = item.name.split('·').pop();     // 「极品·妖咒·青锋剑」→「青锋剑」：抬阶不换名号
+    return { slot: item.slot, tier, name: `${this.TIERS[tier]}·${yaozhu ? '妖咒·' : ''}${base}`, affixes, yaozhu };
   },
 
   affixText(item) {

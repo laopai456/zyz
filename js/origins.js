@@ -191,7 +191,7 @@ const Origins = {
     r.origin = id;
     if (id === 'fuze') r.merit += 80;
     if (id === 'nitian') r.merit += 200;
-    r.hp = CONFIG.ROGUE.MODES[r.mode].empty ? 0 : Talents.maxHp(r);   // 天命落定满血开局；读狗透支例外（0心，一碰就死）
+    r.hp = Talents.maxHp(r);                     // 天命落定满血开局（读狗20实心拍板：空心设定退役——旧 empty→0心 是漏改的残留）
     if (!(r.items || []).includes('huichun')) {    // 师门赠丹：序章给一次濒死自救（何时用=玩家的决策）
       r.items = r.items || [];
       r.items.push('huichun');
