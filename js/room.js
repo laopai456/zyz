@@ -528,11 +528,10 @@ class RoomScene {
     if (this.state === 'fight') {
       const C = CONFIG.layerCfg(this.cfg.layer);
       if (this.quota) {                               // 讨伐配额房：配额=房长，杀满即开门（余妖撤退，不要求清场）
-        const capN = this.cfg.layer <= 2 ? Math.min(C.spawnCap, 3) : C.spawnCap;   // 序章同屏≤3只：满血新手不再被补波淹没集火秒杀
-        if (this.roomKills < this.quota && this.mobs.length < capN &&
+        const floorN = this.cfg.layer <= 2 ? Math.min(C.spawnCap, 3) : C.spawnCap;   // 单屏下限（用户令：X是「场上始终保持」的下限，不是总额——死一只当场补齐，紧迫感不歇）
+        if (this.roomKills < this.quota && this.mobs.length < floorN &&
             !(this.cfg.layer <= 2 && this.roomKills === 0)) {   // 序章杀过妖才补波：开局2只打完才进下一波
-          this.spawnT -= dt;
-          if (this.spawnT <= 0) { this.spawnT = C.spawnInt; this._nextWave(C); }
+          this._nextWave(C);
         } else if (this.roomKills >= this.quota) {
           if (this.mobs.length) {                     // 讨伐已满：余妖遁走（不算击杀）
             for (const m of this.mobs) this._ringFx(m.x, m.y - 10, '#9aa0b5', 26, 0.4);
@@ -2500,9 +2499,9 @@ class RoomScene {
     }
     ctx.font = '12px "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'right';
-    const inDebt = r.merit < 0;                       // 底层设定：功德为负=透支=回血药锁死，红字常驻功德栏
+    const inDebt = r.merit < 0;                       // 底层设定：功德为负=透支=回血药锁死，红字常驻功德栏（短字防与左侧行相撞）
     ctx.fillStyle = inDebt ? '#ff6b81' : '#ffd166';
-    ctx.fillText(inDebt ? `功德 ${r.mode === 'lever' ? '-99999' : r.merit} · 身体透支着，回血的药没用`
+    ctx.fillText(inDebt ? `功德 ${r.mode === 'lever' ? '-99999' : r.merit} · 透支`
       : `功德 ${r.merit}`, W - 10, 20);
     ctx.fillStyle = '#c8a2ff'; ctx.fillText(`灵力 ${r.shenli}/${CONFIG.ROGUE.SHENLI_CAP}`, W - 10, 38);
     ctx.fillStyle = '#7de89a'; ctx.fillText(`战力 ${Equip.power(r)}`, W - 10, 56);
@@ -2517,19 +2516,24 @@ class RoomScene {
       ctx.fillStyle = '#ff6b81';
       ctx.fillText(`杠杆局 · 收益结算×${Rogue.leverMult(r)}`, W - 10, 92);
     }
+    if (inDebt) {                                     // 透支提醒独占一行（功德栏只留短标记，防撞左侧行）
+      ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ff6b81';
+      ctx.fillText('身体透支着，回血的药没用', W - 10, r.mode === 'loan' || r.mode === 'lever' ? 109 : 92);
+    }
 
     const mh = Talents.maxHp(r);
     {   // v9 五心：♥=整心；末位小数（网贷利息/押血找零）画半透明
       ctx.font = '15px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'left';
+      const hs = mh > 12 ? 12 : 17;                   // 读狗20心：挤着画，别横穿右边那排字
       for (let i = 0; i < mh; i++) {
         const frac = U.clamp(r.hp - i, 0, 1);
-        if (frac >= 0.99) { ctx.fillStyle = '#ff5f6d'; ctx.fillText('♥', 12 + i * 17, 40); }
-        else if (frac > 0) { ctx.fillStyle = 'rgba(255,95,109,0.45)'; ctx.fillText('♥', 12 + i * 17, 40); }
-        else { ctx.fillStyle = '#3a4166'; ctx.fillText('♥', 12 + i * 17, 40); }   // 读狗也是实心画法：20心=血=赌桌的钱，花掉/挨打变暗不描边
+        if (frac >= 0.99) { ctx.fillStyle = '#ff5f6d'; ctx.fillText('♥', 12 + i * hs, 40); }
+        else if (frac > 0) { ctx.fillStyle = 'rgba(255,95,109,0.45)'; ctx.fillText('♥', 12 + i * hs, 40); }
+        else { ctx.fillStyle = '#3a4166'; ctx.fillText('♥', 12 + i * hs, 40); }
       }
       if (r.hp < 2.2 && r.hp > 0) {
         ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ff6b81';
-        ctx.fillText('最后的心！', 12 + mh * 17 + 4, 39);
+        ctx.fillText('最后的心！', 12 + mh * hs + 4, 39);
       }
     }
     const need = xpNeed(r.lv);
