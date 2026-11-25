@@ -93,7 +93,6 @@ class RoomScene {
       this.stage = cfg.layer;
       this.quota = Rogue.waveQuota(Rogue.run.wave);   // 每波讨伐配额按波平滑推进（3→12）；cfg.layer 本身就是关号
       this.roomKills = 0;
-      this.spawnT = 1.2;                              // 首波补位倒计时
       this._stageInit(cfg.layer);
       this._waveBanner();
       this._growthCheck();                            // 跨关蜕变：放在关卡横幅之后，别被盖掉（关卡边界=蜕变坎）
@@ -1974,7 +1973,6 @@ class RoomScene {
     this.roomKills = 0;
     this._buffTagged = false;
     this.mobs.length = 0; this.mobsLeft = 0;
-    this.spawnT = 1.0;
     this._stageInit(st);
     this._waveBanner();
     if (r._waveBet === r.wave) this.banner = { text: '会赢的（押注局）', t: 2.5 };   // 押中横幅：同关推波也喊一嗓子（跨关由 startNextLayer 喊）
