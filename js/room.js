@@ -2507,17 +2507,7 @@ class RoomScene {
     ctx.fillText((r.yaoqi || 0) >= 5 ? `妖气 ${r.yaoqi} · 上头灰飞烟灭`
       : (r.yaoqi || 0) === 0 ? '妖气 0 · 好修士时期'
       : `妖气 ${r.yaoqi} · 奖励×${Rogue.yaoMult(r).toFixed(1)}`, W - 10, 74);   // 贪欲温度计：常驻看得见
-    if (r.mode === 'loan') {                          // 网贷还息提示
-      ctx.fillStyle = '#ff6b81';
-      ctx.fillText('疯狂贷夫 · 事就是利息（每桩事扣一成）', W - 10, 92);
-    } else if (r.mode === 'lever') {
-      ctx.fillStyle = '#ff6b81';
-      ctx.fillText(`杠杆局 · 收益结算×${Rogue.leverMult(r)}`, W - 10, 92);
-    }
-    if (inDebt) {                                     // 透支提醒独占一行（功德栏只留短标记，防撞左侧行）
-      ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ff6b81';
-      ctx.fillText('身体透支着，回血的药没用', W - 10, r.mode === 'loan' || r.mode === 'lever' ? 109 : 92);
-    }
+    // （网贷/杠杆提示行与透支整句改画在地图层之后——HUD黑带96px装不下六行字，画在这里字底会被地图底衬盖掉）
 
     const mh = Talents.maxHp(r);
     {   // v9 五心：♥=整心；末位小数（网贷利息/押血找零）画半透明
@@ -2554,9 +2544,10 @@ class RoomScene {
     // ---- 房间 ----
     ctx.save();
     if (this.shake > 0) ctx.translate(U.randInt(-1, 1) * this.shake, U.randInt(-1, 1) * this.shake);
-    ctx.beginPath(); ctx.rect(-8, this.mapY - 8, W + 16, this.MH + 16); ctx.clip();
+    const ov = this.shake > 0 ? 8 : 0;                // 震屏露边兜底只震屏时铺：平时向多铺8px会盖掉HUD末行字底（杠杆行被切半的根因）
+    ctx.beginPath(); ctx.rect(-ov, this.mapY - ov, W + ov * 2, this.MH + ov * 2); ctx.clip();
     ctx.fillStyle = '#23272a';
-    ctx.fillRect(-8, this.mapY - 8, W + 16, this.MH + 16);   // 震屏露边兜底
+    ctx.fillRect(-ov, this.mapY - ov, W + ov * 2, this.MH + ov * 2);
     // 地牢背景：按层段取整套场景图 cover 裁绘，压暗一档保精灵可读；缺图回退棋盘格
     const bgImg = Assets.bgImgs['bg_' + String(CONFIG.ROGUE.bgBand(r.layer, r.diff)).padStart(2, '0')];
     if (bgImg) {
@@ -2938,6 +2929,17 @@ class RoomScene {
       ctx.textAlign = 'left';
     }
 
+    // 模式提示行：画在地图层之后（画早了会被地图底衬/贴图盖掉，震屏时也不例外）
+    if (r.mode === 'loan') {
+      ctx.font = '12px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'right'; ctx.fillStyle = '#ff6b81';
+      ctx.fillText('疯狂贷夫 · 事就是利息（每桩事扣一成）', W - 10, 92);
+      ctx.textAlign = 'left';
+    } else if (r.mode === 'lever') {
+      ctx.font = '12px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'right'; ctx.fillStyle = '#ff6b81';
+      ctx.fillText(`杠杆局 · 收益结算×${Rogue.leverMult(r)}`, W - 10, 92);
+      ctx.textAlign = 'left';
+    }
+
     // ---- 底栏 ----
     ctx.fillStyle = '#12141f'; ctx.fillRect(0, this.mapY + this.MH, W, CONFIG.LOGICAL_H - this.mapY - this.MH);
     UI.button(ctx, 10, 586, 86, 40, this.idle ? '挂机：开' : '挂机：关', { id: 'idleBtn', color: this.idle ? '#1f6f43' : '#3a3f5c', size: 12 });
@@ -2949,6 +2951,12 @@ class RoomScene {
       : this.idle ? `挂机保命走位：伤害×${CONFIG.ROGUE.IDLE_DMG_MULT} · 快滑翻滚即接管`
       : '拖动走位 · 快滑翻滚（有无敌帧） · 攻击全自动', W / 2, 636);
     ctx.textAlign = 'left';
+    if (inDebt) {                                     // 透支整句：右下角常驻小牌（功德栏只挂红短标「透支」，黑带高度塞不下整句）
+      ctx.fillStyle = 'rgba(18,20,31,0.85)'; ctx.fillRect(210, 594, 142, 20);
+      ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'right'; ctx.fillStyle = '#ff6b81';
+      ctx.fillText('身体透支着，回血的药没用', 346, 607);
+      ctx.textAlign = 'left';
+    }
 
     // ---- v9 关卡机制绘制：预警圈/毒沼/冲撞瞄线 ----
     for (const h of this.hazards) {
