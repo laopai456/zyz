@@ -528,7 +528,7 @@ const MenuUI = {
       ctx.fillText('轻触选定', x + w / 2, y + h - 12);
     });
     ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#6f7590';
-    ctx.fillText('开局无重抽 · 收手台可花100香火重抽命格', W / 2, 400);
+    ctx.fillText('开局无重抽 · 每清完一波，台上可花100香火重抽命格', W / 2, 400);
     if ((Save.data._lossStreak || 0) >= 2) {          // 连败垂怜：天命照拂亮出来，别让保底白给
       ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#e8d9a0';
       ctx.fillText((Save.data._lossStreak || 0) >= 3
