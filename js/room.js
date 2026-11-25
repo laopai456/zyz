@@ -2112,6 +2112,7 @@ class RoomScene {
         Main.cashOut();
       } else if (bid === 'wa_go') {                   // 继续深入：妖气+1（闸波未过闸时按钮禁用，这里再挡一道）
         if (gate && !M.gatePaid) return;
+        if (M.cards || M.stake) return;               // 读狗押局：手货未落袋/牌局未收前不许走（普通档恒空=无感）
         r.yaoqi = Math.min(CONFIG.ROGUE.YAO_CAP, (r.yaoqi || 0) + 1);
         const mk = r.yaoqi >= 5 ? '警告无效' : r.yaoqi >= 4 ? '警告两次' : r.yaoqi >= 3 ? '警告一次' : r.yaoqi >= 2 ? '大的要来了' : null;   // 提示门槛适配最多深入8次（数值不变）
         if (mk && !r['_yaoMk' + r.yaoqi]) { r['_yaoMk' + r.yaoqi] = true; r._taunt = mk; }
@@ -2411,41 +2412,71 @@ class RoomScene {
       UI.button(ctx, x + 90, cy + 2, w - 180, 26, '香火重抽', { id: 'wa_redraw', enabled: afford && !lock, size: 12, color: '#5a4326', border: '#d9b45a' });
       ctx.fillText('花100香火，重抽一次开局命格。', W / 2, cy + 38, w - 36);
     }
-    if (M.cards) {                                  // 台面内嵌小牌局：牌背→翻面比点（进行中盖住挑宝/心上桌区）
-      const c = M.cards;
-      const ow = 300, oh = Math.max(n * 56 + 70, 214), ox = x + (w - ow) / 2, oy = y + 84;
-      UI.panel(ctx, ox, oy, ow, oh, { border: '#9a8a4a', corner: '#e8d9a0', color1: '#1b2036' });
-      ctx.textAlign = 'center';
-      ctx.font = 'bold 14px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#e8d9a0';
-      ctx.fillText(c.kind === 'item' ? '押一把' : c.kind === 'raise' ? '加注抬阶' : '心上桌', ox + ow / 2, oy + 24);
-      ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#9aa8dd';
-      ctx.fillText(c.kind === 'heart' ? `押 ${c.N} 心开一把` : c.kind === 'raise' ? (M.stake ? M.stake.item.name : '') : c.item.name, ox + ow / 2, oy + 42);
-      const cw = 56, ch = 72;
-      this._playCard(ctx, ox + ow / 2 - cw - 12, oy + 52, cw, ch, c.mine, c.stage !== 'deal', '你');
-      this._playCard(ctx, ox + ow / 2 + 12, oy + 52, cw, ch, c.dl, c.stage !== 'deal', '庄');
-      if (c.stage === 'done') {
-        let line = '', col = '#e6eaf4';
-        if (c.kind === 'item') { line = c.win ? `你的牌大 · 【${c.item.name}】到手` : '牌面差一截 · 货退回庄家，心-1'; col = c.win ? '#ffd166' : '#ff6b81'; }
-        else if (c.kind === 'raise') { line = c.win ? `品阶升一档 · 【${M.stake.item.name}】` : '牌面差一截 · 心白扣，货还在手'; col = c.win ? '#c8a2ff' : '#ff9f6b'; }
-        else { line = c.win ? `赢了 · 心+${c.N}` : `输 · 心-${c.N}`; col = c.win ? '#7de89a' : '#ff6b81'; }
-        ctx.font = 'bold 12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = col;
-        ctx.fillText(line, ox + ow / 2, oy + 158);
-        if (M.stake) {                              // 手货收尾：见好就收 / 加注抬阶（连抬两次后加注钮消失）
-          if (M.stake.raises < CONFIG.ROGUE.LEVER.RAISE_MAX) {
-            UI.button(ctx, ox + 14, oy + oh - 44, 130, 32, '见好就收', { id: 'bagIt', size: 12, color: '#1f6f43', border: '#7fce9e' });
-            UI.button(ctx, ox + ow - 144, oy + oh - 44, 130, 32, '加注抬阶', { id: 'raiseIt', size: 12, enabled: r.hp >= 2, color: '#6d4a2f', border: '#ff9f6b' });
-          } else {
-            UI.button(ctx, ox + 60, oy + oh - 44, ow - 120, 32, '见好就收', { id: 'bagIt', size: 12, color: '#1f6f43', border: '#7fce9e' });
-          }
+    if (M.cards) this._drawCardDuel(ctx, M, x, w, y + 84, Math.max(n * 56 + 70, 214));   // 台面内嵌小牌局：牌背→翻面比点（进行中盖住挑宝/心上桌区）
+    ctx.textAlign = 'left';
+  }
+
+  _drawLeverSmall(ctx, M, r) {                        // 读狗孤注小台：押一把/直接买断（无心上桌；你甘心吗照旧深入），货件数沿用小台现状
+    const W = CONFIG.LOGICAL_W, w = 320, x = (W - w) / 2;
+    const lock = !!M.cards;                           // 牌局进行中（含手货收尾）：台面其余按钮全部置灰
+    const n = M.opts.length;
+    const h = 96 + n * 78 + 68, y = Math.max(50, (CONFIG.LOGICAL_H - h) / 2 - 14);
+    UI.panel(ctx, x, y, w, h, { border: '#9a8a4a', corner: '#e8d9a0', color1: '#181c32' });
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 17px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#e8d9a0';
+    ctx.fillText(`第 ${r.wave} 波清完`, W / 2, y + 40);
+    ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';   // 押局规矩（拍板逐字稿，同总台）
+    ctx.fillText('翻开两张牌比大小，你的牌大，这件货就是你的。开局先扣1心。', W / 2, y + 62, w - 24);
+    ctx.fillText('不开牌，付 N 心直接拿走。', W / 2, y + 76, w - 24);
+    M.opts.forEach((it, i) => {
+      const cost = Equip.BUYOUT_HEARTS[Math.min(it.tier, Equip.BUYOUT_HEARTS.length - 1)];
+      const oy = y + 96 + i * 78;
+      ctx.fillStyle = Equip.TIER_COLOR[it.tier] || '#e6eaf4';
+      ctx.font = 'bold 13px "Microsoft YaHei", sans-serif';
+      ctx.fillText(`${it.name} · ${Equip.SLOTS[it.slot] || it.slot}`, W / 2, oy + 13);
+      ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f9bd4';
+      ctx.fillText(Equip.affixText(it), W / 2, oy + 31, w - 40);
+      UI.button(ctx, x + 12, oy + 38, 144, 30, '押一把', { id: 'stake_' + i, size: 11, enabled: !lock && !M.wonItem && r.hp >= 2, color: '#7a4a2a', border: '#d9b45a' });
+      UI.button(ctx, x + w - 156, oy + 38, 144, 30, `直接买断 ${cost}心`, { id: 'buy_' + i, size: 11, enabled: !lock && !M.wonItem && r.hp >= cost + 1, color: '#4a4480' });
+    });
+    UI.button(ctx, x + 70, y + 96 + n * 78 + 14, w - 140, 38, '你甘心吗', { id: 'wa_go', enabled: !lock, color: '#3d6a54', border: '#7fce9e', size: 12 });
+    if (M.cards) this._drawCardDuel(ctx, M, x, w, y + 84, Math.max(n * 78 + 18, 214));
+    ctx.textAlign = 'left';
+  }
+
+  _drawCardDuel(ctx, M, x, w, top, oh) {              // 小牌局浮层（总台/孤注小台共用一套演出，不重写第二套）
+    const c = M.cards;
+    const ow = 300, ox = x + (w - ow) / 2, oy = top;
+    UI.panel(ctx, ox, oy, ow, oh, { border: '#9a8a4a', corner: '#e8d9a0', color1: '#1b2036' });
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 14px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#e8d9a0';
+    ctx.fillText(c.kind === 'item' ? '押一把' : c.kind === 'raise' ? '加注抬阶' : '心上桌', ox + ow / 2, oy + 24);
+    ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#9aa8dd';
+    ctx.fillText(c.kind === 'heart' ? `押 ${c.N} 心开一把` : c.kind === 'raise' ? (M.stake ? M.stake.item.name : '') : c.item.name, ox + ow / 2, oy + 42);
+    const cw = 56, ch = 72;
+    this._playCard(ctx, ox + ow / 2 - cw - 12, oy + 52, cw, ch, c.mine, c.stage !== 'deal', '你');
+    this._playCard(ctx, ox + ow / 2 + 12, oy + 52, cw, ch, c.dl, c.stage !== 'deal', '庄');
+    if (c.stage === 'done') {
+      let line = '', col = '#e6eaf4';
+      if (c.kind === 'item') { line = c.win ? `你的牌大 · 【${c.item.name}】到手` : '牌面差一截 · 货退回庄家，心-1'; col = c.win ? '#ffd166' : '#ff6b81'; }
+      else if (c.kind === 'raise') { line = c.win ? `品阶升一档 · 【${M.stake.item.name}】` : '牌面差一截 · 心白扣，货还在手'; col = c.win ? '#c8a2ff' : '#ff9f6b'; }
+      else { line = c.win ? `赢了 · 心+${c.N}` : `输 · 心-${c.N}`; col = c.win ? '#7de89a' : '#ff6b81'; }
+      ctx.font = 'bold 12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = col;
+      ctx.fillText(line, ox + ow / 2, oy + 158);
+      if (M.stake) {                                // 手货收尾：见好就收 / 加注抬阶（连抬两次后加注钮消失）
+        if (M.stake.raises < CONFIG.ROGUE.LEVER.RAISE_MAX) {
+          UI.button(ctx, ox + 14, oy + oh - 44, 130, 32, '见好就收', { id: 'bagIt', size: 12, color: '#1f6f43', border: '#7fce9e' });
+          UI.button(ctx, ox + ow - 144, oy + oh - 44, 130, 32, '加注抬阶', { id: 'raiseIt', size: 12, enabled: Rogue.run.hp >= 2, color: '#6d4a2f', border: '#ff9f6b' });
         } else {
-          UI.button(ctx, ox + 60, oy + oh - 44, ow - 120, 32, c.kind === 'heart' ? '继续' : '知道了', { id: 'cardDone', size: 12 });
+          UI.button(ctx, ox + 60, oy + oh - 44, ow - 120, 32, '见好就收', { id: 'bagIt', size: 12, color: '#1f6f43', border: '#7fce9e' });
         }
       } else {
-        ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#6f7590';
-        ctx.fillText(c.stage === 'deal' ? '开牌…' : '翻牌…', ox + ow / 2, oy + 158);
+        UI.button(ctx, ox + 60, oy + oh - 44, ow - 120, 32, c.kind === 'heart' ? '继续' : '知道了', { id: 'cardDone', size: 12 });
       }
+    } else {
+      ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#6f7590';
+      ctx.fillText(c.stage === 'deal' ? '开牌…' : '翻牌…', ox + ow / 2, oy + 158);
     }
-    ctx.textAlign = 'left';
   }
 
   // ---------- 绘制 ----------
@@ -3116,6 +3147,10 @@ class RoomScene {
     } else if (M.kind === 'waveask') {
       const r = Rogue.run;
       if (!M.full) {                                  // 孤注小台（每波开台的非总台波）：只挑宝不问深入，沿旧版台面
+        if (r.mode === 'lever') {                     // 读狗孤注小台=押局（拍板①方案：复用总台牌局件；无心上桌、无收手钮，你甘心吗照旧）
+          this._drawLeverSmall(ctx, M, r);
+          return;
+        }
         const n = M.opts.length;
         const w = 320, h = 96 + n * 78 + 68, x = (W - w) / 2, y = Math.max(50, (CONFIG.LOGICAL_H - h) / 2 - 14);
         UI.panel(ctx, x, y, w, h, { border: '#9a8a4a', corner: '#e8d9a0', color1: '#181c32' });
