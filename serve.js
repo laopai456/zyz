@@ -1,8 +1,20 @@
 // 本地预览静态服务器：node serve.js 后浏览器打开 http://127.0.0.1:8123
 // 附带 /ai-out/ 出图目录直览（每次 AI 出图自动出现在列表里，点开即原图）
+// 2026-11-25 起同时监听局域网：手机同 Wi-Fi 可开 http://<本机IP>:8123 直玩；扫码页 /qr
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const os = require('os');
+
+const lanIPs = () => {
+  const out = [];
+  for (const list of Object.values(os.networkInterfaces()))
+    for (const ni of list || [])
+      if (ni.family === 'IPv4' && !ni.internal) out.push(ni.address);
+  return out;
+};
+
+const PUBLIC_URL = 'https://fx-moshilu-08rc.zai.site';   // 云端公网版（ZCode Sites 部署，2026-11-25）：任何能上网的手机都能开
 
 const ROOT = __dirname;
 const MIME = {
@@ -16,6 +28,40 @@ http.createServer((req, res) => {
   if (p === '/') p = '/index.html';
   const file = path.join(ROOT, p);
   if (!file.startsWith(ROOT)) { res.writeHead(404); res.end('not found'); return; }
+
+  // /qr 扫码试玩页：本机浏览器打开它，手机扫码直玩（局域网地址由服务器现算）
+  if (p === '/qr' || p === '/qr.html') {
+    const urls = lanIPs()
+      .sort((a, b) => (b.endsWith('.1') ? -1 : 1) - (a.endsWith('.1') ? -1 : 1))   // 网关尾号.1 的多是虚拟网卡（VMware/WSL），排后面
+      .map(ip => `http://${ip}:8123`);
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(`<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>扫码试玩 · FX默示录</title>
+<style>
+body{background:#14161f;color:#dde;font-family:Microsoft YaHei;margin:0;padding:32px;text-align:center}
+h2{color:#ffd166;margin:0 0 8px}
+.tip{font-size:13px;color:#9aa3c4;margin-bottom:24px;line-height:1.8}
+.card{display:inline-block;background:#1c2030;border:2px solid #3a4166;border-radius:12px;padding:18px 26px;margin:10px}
+.qr{background:#fff;padding:10px;border-radius:8px;display:inline-block}
+.u{font-size:13px;color:#7fd4e8;margin-top:10px;word-break:break-all}
+.hint{font-size:12px;color:#8a94c4;margin-top:26px}
+</style>
+<h2>FX默示录 · 扫码试玩</h2>
+<div class="tip">公网码任何手机都能扫（不限 Wi-Fi）；局域网码需要手机和电脑同一网络。每人手机各自有独立存档，互不影响。<br>测完把反馈（卡在哪/看不懂啥）发我就行。</div>
+<div class="card"><div class="qr" id="qrpub"></div><div class="u">公网版 · ${PUBLIC_URL}</div></div>
+${urls.length ? urls.map(u => `<div class="card"><div class="qr" id="qr${urls.indexOf(u)}"></div><div class="u">局域网 · ${u}</div></div>`).join('') : '<div class="tip">没找到局域网 IP——确认电脑已联网（Wi-Fi 或网线）。</div>'}
+<div class="hint">二维码离线生成（vendor/qrcode.min.js，MIT），不出本机网段，不上公网。</div>
+<script src="/vendor/qrcode.min.js"></script>
+<script>
+const pub = qrcode(0, 'M'); pub.addData(${JSON.stringify(PUBLIC_URL)}); pub.make();
+document.getElementById('qrpub').innerHTML = pub.createSvgTag({ cellSize: 4, margin: 4 });
+${JSON.stringify(urls)}.forEach((u, i) => {
+  const qr = qrcode(0, 'M'); qr.addData(u); qr.make();
+  document.getElementById('qr' + i).innerHTML = qr.createSvgTag({ cellSize: 4, margin: 4 });
+});
+</script>`);
+    return;
+  }
 
   // /ai-out/ 出图目录直览：缩略图墙 + 单张删除（验收工作台）
   if (p === '/ai-out/' || p === '/ai-out') {
@@ -133,4 +179,10 @@ function delBatch(btn){
   if (ext === '.html' || ext === '.js') headers['Cache-Control'] = 'no-cache';   // 调试期：代码永不缓存（改完刷新即新）
   res.writeHead(200, headers);
   fs.createReadStream(file).pipe(res);
-}).listen(8123, '127.0.0.1', () => console.log('demo: http://127.0.0.1:8123'));
+}).listen(8123, '0.0.0.0', () => {
+  console.log('本机:   http://127.0.0.1:8123');
+  const ips = lanIPs().sort((a, b) => (b.endsWith('.1') ? -1 : 1) - (a.endsWith('.1') ? -1 : 1));
+  ips.forEach(ip => console.log('局域网: http://' + ip + ':8123   （手机连同一 Wi-Fi 可直玩；尾号.1的多是虚拟网卡）'));
+  console.log('扫码页: http://127.0.0.1:8123/qr   （本机打开 → 手机扫码，优先扫第一个）');
+  if (!ips.length) console.log('（没检测到局域网 IP：确认已联网；只在本机玩不受影响）');
+});

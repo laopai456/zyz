@@ -931,7 +931,11 @@ const MenuUI = {
     else if (S.win) { ctx.fillStyle = '#ffe66d'; ctx.fillText('十局九输？你就是那十分之一', W / 2, y + 72); }
     ctx.font = '13px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#c9cede';
     const lines = [];
-    if (S.retry) lines.push('本局功德 +0（重打本波后照常结算）');
+    if (S.retry) {
+      lines.push('本局功德 +0（重打本波后照常结算）');
+      lines.push('「我命由我不由天」＝重开本波 · 满心重打');
+      lines.push('「认命」＝就此结算 · 功德入账离场');
+    }
     else if (st.paid != null) {
       if (S.win) lines.push(`头奖+150 · 收手奖+${st.base} · 净剩+${st.keep} → 共 ${st.paid}`);
       else if (S.cashout) lines.push(`收手奖+${st.base} · 净剩带走+${st.keep} → 共 ${st.paid}`);

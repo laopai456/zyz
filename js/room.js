@@ -3309,7 +3309,7 @@ class RoomScene {
         ctx.font = 'bold 17px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#e8d9a0';
         ctx.fillText(`第 ${r.wave} 波清完`, W / 2, y + 40);
         ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#9aa8dd';
-        ctx.fillText('带走一件=收手，宝物下局开局上身', W / 2, y + 62);
+        ctx.fillText('带走一件＝这局就收手，宝物下局开局上身', W / 2, y + 62);
         const cw = 96, gap = 8, x0 = x + (w - (n * cw + (n - 1) * gap)) / 2, cy0 = y + 80;
         M.opts.forEach((it, i) => {                   // 货摆台面：一件一卡一「带走」（2026-11-25 赵姐盲测：三件货叠三条带走它=眼晕）
           const cx0 = x0 + i * (cw + gap);
@@ -3344,7 +3344,7 @@ class RoomScene {
       ctx.font = 'bold 17px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#e8d9a0';
       ctx.fillText(`第 ${r.wave} 波清完了`, W / 2, y + 28);
       ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#9aa8dd';
-      ctx.fillText('挑一件带走，或者继续深入。', W / 2, y + 48);
+      ctx.fillText('带走一件＝收手离场（宝物下局开局上身）；继续深入不带走。', W / 2, y + 48);
       let cy = y + 58;
       const cw = 104, gap = 8, x0 = x + (w - (n * cw + (n - 1) * gap)) / 2;
       M.opts.forEach((it, i) => {                     // 挑宝区：一件一卡一「带走」，品阶色卡面
