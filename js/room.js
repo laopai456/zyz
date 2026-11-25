@@ -2622,18 +2622,31 @@ class RoomScene {
     // （网贷/杠杆提示行与透支整句改画在地图层之后——HUD黑带96px装不下六行字，画在这里字底会被地图底衬盖掉）
 
     const mh = Talents.maxHp(r);
-    {   // v9 五心：♥=整心；末位小数（网贷利息/押血找零）画半透明
+    {   // ≤5颗逐颗画（♥=整心，末位小数半透明）；>5颗按用户定「♥×数字」，不排长队（读狗20心横穿HUD）
       ctx.font = '15px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'left';
-      const hs = mh > 12 ? 12 : 17;                   // 读狗20心：挤着画，别横穿右边那排字
-      for (let i = 0; i < mh; i++) {
-        const frac = U.clamp(r.hp - i, 0, 1);
-        if (frac >= 0.99) { ctx.fillStyle = '#ff5f6d'; ctx.fillText('♥', 12 + i * hs, 40); }
-        else if (frac > 0) { ctx.fillStyle = 'rgba(255,95,109,0.45)'; ctx.fillText('♥', 12 + i * hs, 40); }
-        else { ctx.fillStyle = '#3a4166'; ctx.fillText('♥', 12 + i * hs, 40); }
-      }
-      if (r.hp < 2.2 && r.hp > 0) {
-        ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ff6b81';
-        ctx.fillText('最后的心！', 12 + mh * hs + 4, 39);
+      if (mh > 5) {
+        const frac = r.hp % 1;
+        ctx.fillStyle = r.hp >= 1 ? '#ff5f6d' : '#3a4166';
+        ctx.fillText('♥', 12, 40);
+        ctx.font = 'bold 14px "Microsoft YaHei", sans-serif';
+        ctx.fillStyle = r.hp >= 1 ? '#ffd166' : '#3a4166';
+        ctx.fillText('×' + (Math.floor(r.hp) + (frac > 0 ? '½' : '')), 30, 40);
+        if (r.hp < 2.2 && r.hp > 0) {
+          ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ff6b81';
+          ctx.fillText('最后的心！', 74, 39);
+        }
+      } else {
+        const hs = 17;
+        for (let i = 0; i < mh; i++) {
+          const frac = U.clamp(r.hp - i, 0, 1);
+          if (frac >= 0.99) { ctx.fillStyle = '#ff5f6d'; ctx.fillText('♥', 12 + i * hs, 40); }
+          else if (frac > 0) { ctx.fillStyle = 'rgba(255,95,109,0.45)'; ctx.fillText('♥', 12 + i * hs, 40); }
+          else { ctx.fillStyle = '#3a4166'; ctx.fillText('♥', 12 + i * hs, 40); }
+        }
+        if (r.hp < 2.2 && r.hp > 0) {
+          ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ff6b81';
+          ctx.fillText('最后的心！', 12 + mh * hs + 4, 39);
+        }
       }
     }
     const need = xpNeed(r.lv);
