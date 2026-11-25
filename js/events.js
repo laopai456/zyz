@@ -93,9 +93,9 @@ const Events = {
     const i = r.items.indexOf(id);
     if (i < 0) return null;
     let text = '';
-    const hollow = CONFIG.ROGUE.MODES[r.mode].empty;     // 读狗杠杆透支：心是窟窿，回血/加心上限的都折功德
+    const debt = r.merit < 0;                            // 底层设定：功德为负=透支状态=回血道具锁死（任何模式适用；读狗开局欠400，还清自动解锁）
     if (id === 'huichun') {
-      if (hollow) { r.merit += Math.round(15 * Talents.evMult(r)); r.items.splice(i, 1); return '空心回不了血，化成功德 +15。'; }
+      if (debt) return '功德是负的，身体透支着，回血的药没用。';
       const mh = Talents.maxHp(r), heal = Math.max(1, Math.round(mh * 0.5 * (1 + 0.3 * Talents.count(r, 16)) * (Origins.has(r, 'yaoxiang') ? 1.5 : 1)));   // 药匣 + 仙·药香
       r.hp = Math.min(mh, r.hp + heal);
       text = `回春化雾，气血 +${heal}。`;
@@ -106,12 +106,12 @@ const Events = {
       r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 5);
       text = '灵露入腹，灵力 +5。';
     } else if (id === 'jinchuang') {
-      if (hollow) { r.merit += Math.round(10 * Talents.evMult(r)); r.items.splice(i, 1); return '空心回不了血，化成功德 +10。'; }
+      if (debt) return '功德是负的，身体透支着，回血的药没用。';
       const mh = Talents.maxHp(r), heal = Math.max(1, Math.round(mh * 0.3 * (Origins.has(r, 'yaoxiang') ? 1.5 : 1)));   // 仙·药香
       r.hp = Math.min(mh, r.hp + heal);
       text = `金疮药止血，气血 +${heal}。`;
     } else if (id === 'dahuandan') {
-      if (hollow) { r.merit += Math.round(15 * Talents.evMult(r)); r.items.splice(i, 1); return '空心回不了血，化成功德 +15。'; }
+      if (debt) return '功德是负的，身体透支着，回血的药没用。';
       r.hp = Talents.maxHp(r);
       text = '大还丹入腹，气血全满。';
     } else if (id === 'gaoxiang') {
@@ -127,7 +127,6 @@ const Events = {
       r.shield += 2;
       text = '金钟罩体，护盾 +2。';
     } else if (id === 'xisuidan') {
-      if (hollow) { r.merit += Math.round(15 * Talents.evMult(r)); r.items.splice(i, 1); return '透支之躯洗不动髓，化成功德 +15。'; }
       r.maxHpBonus += 1;
       r.hp = Math.min(Talents.maxHp(r), r.hp + 1);       // 照升级先例补一颗当前心
       text = '洗髓伐毛，心上限 +1（本局）。';

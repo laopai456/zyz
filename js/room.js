@@ -2199,12 +2199,11 @@ class RoomScene {
     const mh = Talents.maxHp(r);
     {   // v9 五心：♥=整心；末位小数（网贷利息/押血找零）画半透明
       ctx.font = '15px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'left';
-      const hollow = CONFIG.ROGUE.MODES[r.mode].empty;   // 读狗杠杆透支：20颗全是空心——描边♡，不是命是窟窿
       for (let i = 0; i < mh; i++) {
         const frac = U.clamp(r.hp - i, 0, 1);
         if (frac >= 0.99) { ctx.fillStyle = '#ff5f6d'; ctx.fillText('♥', 12 + i * 17, 40); }
         else if (frac > 0) { ctx.fillStyle = 'rgba(255,95,109,0.45)'; ctx.fillText('♥', 12 + i * 17, 40); }
-        else { ctx.fillStyle = hollow ? 'rgba(255,95,109,0.42)' : '#3a4166'; ctx.fillText(hollow ? '♡' : '♥', 12 + i * 17, 40); }
+        else { ctx.fillStyle = '#3a4166'; ctx.fillText('♥', 12 + i * 17, 40); }   // 读狗也是实心画法：20心=血=赌桌的钱，花掉/挨打变暗不描边
       }
       if (r.hp < 2.2 && r.hp > 0) {
         ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ff6b81';

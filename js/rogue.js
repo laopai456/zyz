@@ -11,8 +11,8 @@ const Rogue = {
       diff: diff || 'fanjian',                   // 难度档（凡间30/修罗60/地狱100，菜单选难度入口传入）
       mode,                                      // 模式（v8：普通/氪佬/网贷/杠杆）
       mobMult: CONFIG.ROGUE.MODES[mode].mobMult || 1,   // 妖物强度倍率（看广告0.8/氪佬0.5/网贷2/杠杆10）
-      hp: CONFIG.ROGUE.MODES[mode].empty ? 0 : CONFIG.ROGUE.MODES[mode].hearts, maxHpBonus: 0,   // 心数按难度分化；读狗=杠杆透支（0心起手，亮20颗空心）
-      merit: 0, shenli: 0,
+      hp: CONFIG.ROGUE.MODES[mode].hearts, maxHpBonus: 0,   // 心数按难度分化；读狗20实心=血=赌桌唯一的钱（关末不回满）
+      merit: CONFIG.ROGUE.MODES[mode].startMerit || 0, shenli: 0,   // 读狗欠债进场（-400）；底层规则：功德为负=透支=回血道具锁死
       origin: null,                              // 开局命格（天定抽取，不可选）
       origin2: null,                             // 连锁命格（天命垂青类）
       originRerolled: false,                     // 命格重玩：过20层一次机会
