@@ -237,7 +237,6 @@ const Talents = {
   },
   speedMult(run)    {
     let m = (1 + 0.10 * this.stack(run, 4)) * (Events.has(run, 'yufeng') ? 1.15 : 1) * (1 + (Equip.stats(run).speedPct || 0) / 100) * Origins.speedMult(run);
-    if (run.mode === 'loan') m *= 1 + CONFIG.ROGUE.LOAN.speedPct / 100;   // 网贷：贷款买的脚力
     if (this.count(run, 21) > 0 && run._slaughterT && performance.now() - run._slaughterT < 1500) m *= 1.15;   // 杀阵
     if (this.count(run, 25) > 0 && run._zhuFengT && performance.now() - run._zhuFengT < 1500) m *= 1 + 0.25 * this.stack(run, 25);   // 逐风：击杀后1.5秒
     if (run._shenxingLayer === run.layer) m *= 1.2;              // 神行符：本关+20%，跨关自动失效
@@ -318,7 +317,6 @@ const Talents = {
     let a = heroAtk(run.cls, run.lv) * this.atkMult(run);
     if (this.bloodRage(run) && run.hp < this.maxHp(run) * 0.5) a *= 1.15;
     a *= 1 + 0.25 * this.stack(run, 23);              // 破军（红）：基础值高，随深度衰减
-    if (run.mode === 'loan') a *= 1 + CONFIG.ROGUE.LOAN.atkPct / 100;   // 网贷：贷款买的力气
     const md = CONFIG.ROGUE.MODES[run.mode];
     if (md && md.atkMult) a *= md.atkMult;            // 档位刀补（读狗2.5×：妖物10×血，刀跟着翻，技能/斩杀全 inherit）
     if (run._zhuxingWave === run.wave) a *= 1.25;     // 壮行酒：本波+25%，跨波自动失效

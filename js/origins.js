@@ -147,7 +147,7 @@ const Origins = {
   },
 
   // 三选一：按品阶加权无放回抽 3（玄命以上只在参悟解锁后入池；开局无重抽，重玩唯一途径见过层弹窗）
-  // 难度起手分化：氪佬三金起手 / 读狗三红起手 / 卡奴保底一金其余随机（难度自带的不看参悟解锁）；平民纯随机
+  // 难度起手分化：氪佬三金起手 / 读狗两红一金起手（难度自带的不看参悟解锁）；平民纯随机
   draw3(r) {
     const W = CONFIG.ROGUE.DRAFT_TIER_W;
     const mode = r && r.mode;
@@ -167,10 +167,6 @@ const Origins = {
     }
     const bag = this.DATA.filter(o => this.unlocked(o));
     const picks = [];
-    if (mode === 'loan') {                           // 卡奴：可以选一个金色——保底一张仙命（难度自带，不看参悟解锁）
-      const golds = this.DATA.filter(o => o.tier === 4);
-      if (golds.length) picks.push(U.pick(golds));
-    }
     const rest = bag.filter(o => !picks.includes(o));
     while (picks.length < 3 && rest.length) {
       const ws = rest.map(o => W[o.tier]);

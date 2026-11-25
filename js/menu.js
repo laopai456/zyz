@@ -363,7 +363,7 @@ const MenuUI = {
     this._bg(ctx);
     this._title(ctx, '会 赢 的', 66, 26);
     ctx.textAlign = 'center';
-    const keys = ['whale', 'normal', 'loan', 'lever'];
+    const keys = ['whale', 'normal', 'lever'];   // 卡奴退役（用户定：夹在中间鸡肋）
     const colors = { whale: '#ffd166', normal: '#7de89a', loan: '#ff9f6b', lever: '#ff6b81' };
     keys.forEach((k, i) => {
       const M = CONFIG.ROGUE.MODES[k];
@@ -786,51 +786,6 @@ const MenuUI = {
     ctx.restore();
   },
 
-  // 卡奴谢幕：星空下的水面，人缓缓下沉，气泡上冒，越沉越暗——网贷的尽头是海底
-  _seaScene(ctx, t) {
-    const W = CONFIG.LOGICAL_W, H = CONFIG.LOGICAL_H;
-    ctx.save();
-    ctx.fillStyle = '#0a0d18'; ctx.fillRect(0, 0, W, H);
-    for (let i = 0; i < 14; i++) {                       // 岸上夜空的疏星
-      ctx.fillStyle = 'rgba(200,210,240,0.25)';
-      ctx.fillRect((i * 61) % (W - 20) + 10, (i * 47) % 130 + 8, 2, 2);
-    }
-    const WL = 190 + Math.sin(t / 800) * 6;              // 水面线（轻涌）
-    const sea = ctx.createLinearGradient(0, WL, 0, H);
-    sea.addColorStop(0, 'rgba(30,80,105,0.85)');
-    sea.addColorStop(0.45, 'rgba(16,45,66,0.94)');
-    sea.addColorStop(1, 'rgba(3,8,14,1)');
-    ctx.fillStyle = sea; ctx.fillRect(0, WL, W, H - WL);
-    ctx.strokeStyle = 'rgba(140,210,230,0.5)'; ctx.lineWidth = 2;   // 水面高光波
-    ctx.beginPath();
-    for (let x = 0; x <= W; x += 8) {
-      const wy = WL + Math.sin(x / 34 + t / 300) * 3;
-      if (x === 0) ctx.moveTo(x, wy); else ctx.lineTo(x, wy);
-    }
-    ctx.stroke();
-    for (let i = 0; i < 9; i++) {                        // 气泡上冒，出水就散
-      const by = H - ((t / 9 + i * 143) % (H - WL + 80));
-      const bx2 = 30 + (i * 67) % (W - 60) + Math.sin(t / 400 + i) * 4;
-      if (by > WL + 12) {
-        ctx.strokeStyle = 'rgba(190,230,240,0.35)'; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.arc(bx2, by, 2 + (i % 3), 0, Math.PI * 2); ctx.stroke();
-      }
-    }
-    const spr = Pixel.sprites['taoist'];
-    const cyc = (t / 11) % (H + 160);                    // 无力下沉：苦海无涯
-    const y = WL - 30 + cyc;
-    const x = 180 + Math.sin(t / 650) * 8;
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(Math.sin(t / 600) * 0.2);
-    Pixel.drawSprite(ctx, spr, 0, 0, 1.9, 0);
-    ctx.restore();
-    const g = ctx.createLinearGradient(0, H - 200, 0, H);  // 深处渐黑：不见底
-    g.addColorStop(0, 'rgba(3,8,14,0)'); g.addColorStop(1, 'rgba(2,5,10,0.98)');
-    ctx.fillStyle = g; ctx.fillRect(0, H - 200, W, 200);
-    ctx.restore();
-  },
-
   // 读狗专属坠楼：天台那边静止站一会，自己走过去，踏空多走半步才坠——一次成行不循环，演完留空楼
   _leapScene(ctx, t) {
     const W = CONFIG.LOGICAL_W, H = CONFIG.LOGICAL_H;
@@ -911,7 +866,6 @@ const MenuUI = {
       const st = performance.now() - S._scT0;
       if (md === 'lever') this._leapScene(ctx, st);                     // 读狗：走过去踏空坠下——一次成行，不循环
       else if (md === 'whale') this._heavenScene(ctx, st);              // 氪佬：死了也是上天堂
-      else if (md === 'loan') this._seaScene(ctx, st);                  // 卡奴：沉沦苦海
       else this._walkScene(ctx, st);                                    // 平民：夜路走路回家
     }
     ctx.fillStyle = `rgba(6,8,16,${falling ? 0.5 : 0.82})`; ctx.fillRect(0, 0, W, CONFIG.LOGICAL_H);
@@ -919,7 +873,10 @@ const MenuUI = {
     const st = S.settle || {};
     // 梗行先攒好：面板要多高、梗行有没有富余，都得先知道账
     const flavor = [];
-    if (S.win) flavor.push('伟大，无需多言');
+    if (S.win) {                                      // 终关妖王被击败的临终台词（2026-11-25 用户逐字拍板）
+      flavor.push('妖王："赌神？已经很久没人这么叫我了。"');
+      flavor.push('伟大，无需多言');
+    }
     if (S.cashout && S.layer < 5) flavor.push('庄家嘀咕：格局小了');
     if (!S.win && !S.retry && st.paid != null) {
       if (st.paid <= 10) flavor.push('这是一个从零到负数的故事');            // 拟股喵喵开场白：负债人生

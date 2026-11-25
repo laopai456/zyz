@@ -157,6 +157,8 @@ class RoomScene {
         this.float(`吐纳诀 +${h}`, '#2ecc71', this.px, this.py - 44, 12);
       }
     }
+
+    this._flushTips('fight');                         // 教学提示定格收口：关头机制/第1波生死规则（馈赠台等弹窗在台则让位）
   }
 
   // ---------- 生成 ----------
@@ -377,7 +379,7 @@ class RoomScene {
     this.floats = this.floats.filter(f => !f.dead);
 
     // 冻结战局：常规弹窗态之外，行囊/遭遇奇遇/开门态赠装打开时世界同样暂停（看卡不该挨打）
-      const paused = ['event', 'chest', 'talent', 'layer', 'elite', 'equip', 'branch', 'waveask', 'gift'].includes(this.state) ||
+      const paused = ['event', 'chest', 'talent', 'layer', 'elite', 'equip', 'branch', 'waveask', 'gift', 'tip'].includes(this.state) ||
       (this.modal && (this.modal.kind === 'bag' || this.modal._keepDoors ||
         (this.modal.kind === 'event' && this.modal.encounter)));
     if (paused) {
@@ -1438,14 +1440,29 @@ class RoomScene {
     const stg = CONFIG.ROGUE.STAGES && CONFIG.ROGUE.STAGES[layer];
     this.stageHazard = (stg && stg.hazard) || null;
     this._hzT = 2.2;
-    if (stg && stg.note) this.banner = { text: stg.note, t: 2.6 };
+    if (stg && stg.note) {
+      const firstWave = this.waveMode && (Rogue.run.wave - 1) % 3 === 0;   // 关头波（含第1波）：机制提示定格弹窗
+      if (firstWave || !this.waveMode) {
+        this._tipQueue = this._tipQueue || [];
+        this._tipQueue.push(stg.note);
+      } else this.banner = { text: stg.note, t: 2.6 };   // 关中波：照旧横幅带过，别每波打断
+    }
+  }
+
+  _flushTips(after) {                                 // 教学提示定格：点了「确定」才继续（2026-11-25 用户令：横幅玩家根本不看）
+    const texts = this._tipQueue || [];
+    this._tipQueue = [];
+    if (!texts.length || this.modal || this.state === 'gift') return;   // 有弹窗在台：让位（跟横幅被盖同一个理）
+    this.modal = { kind: 'tip', texts, after: after || 'fight' };
+    this.state = 'tip';
   }
 
   _waveBanner() {                                     // 每波开场大字：第 X 波（本关机制喊话同行带出，蜕变/妖王横幅会盖过它）
     const stg = CONFIG.ROGUE.STAGES && CONFIG.ROGUE.STAGES[this.stage];
     const r = Rogue.run;
-    if (this.waveMode && r.wave === 1) {              // 新手第一课（2026-11-25 赵姐盲测：第一局被碰死一脸懵）：第1波大字直接讲生死规则
-      this.banner = { text: '被妖物碰到就会掉心 · 心空了就出局', t: 3.5 };
+    if (this.waveMode && r.wave === 1) {              // 新手第一课：第1波定格弹窗讲生死规则（2026-11-25 赵姐盲测：被碰死一脸懵；用户令定格）
+      this._tipQueue = this._tipQueue || [];
+      this._tipQueue.unshift('被妖物碰到就会掉心 · 心空了就出局');
       return;
     }
     this.banner = { text: stg && stg.note ? `第 ${r.wave} 波 · ${stg.note}` : `第 ${r.wave} 波`, t: 2.2 };
@@ -1674,7 +1691,7 @@ class RoomScene {
         const pct = rr.hp / mhNow;
         if (pct < 0.5 && !rr._halfMeme) {
           rr._halfMeme = true;
-          this.float(rr.mode === 'loan' ? '张张嘴，摇摇头——贷夫上门对账了' : '不要慌，是技术性调整', '#ff9f6b', 180, 300, 12);
+          this.float('不要慌，是技术性调整', '#ff9f6b', 180, 300, 12);   // 半血梗：全档通用（卡奴已退役）
         }
         if (pct < 0.25 && !rr._faceMeme) { rr._faceMeme = true; this.float('未识别到人脸', '#c8a2ff', 180, 320, 12); }
       }
@@ -1883,11 +1900,6 @@ class RoomScene {
     let roll = r._dropAhead != null ? r._dropAhead : Math.random();
     r._dropAhead = null;
     if (roll >= T[3] && Origins.has(r, 'budexian')) roll = Math.random() * 0.65;   // 不得闲：波波有事发生
-    if (r.mode === 'loan' && roll < T[2]) {           // 贷夫还债：每桩事（事件/怪谈/奇遇）扣一成功德当利息——利滚利，一路滑向透支锁死
-      const interest = Math.max(10, Math.ceil(Math.abs(r.merit) * 0.1));
-      r.merit -= interest;
-      this.float(`贷夫收息 · 功德-${interest}`, '#ff9f6b', 180, this.mapY + 100, 12);
-    }
     this.state = 'clear';
     if (roll < T[0]) {                                // 事件
       this.state = 'event'; Sfx.play('event');
@@ -2066,6 +2078,7 @@ class RoomScene {
     this.state = 'fight';
     this._nextWave(CONFIG.layerCfg(this.cfg.layer));  // 直接撒第一窝怪（序章补波门槛会在 roomKills=0 时锁死，不能靠它开波）
     Main.saveMidrun(this.cfg);                        // 波开打前落盘：首死重打=重开本波（2026-11-25 用户定：是重开不是继续；旧版只拍关头快照，死在第3波会被拉回第1波）
+    this._flushTips('fight');                         // 关头教学提示定格（横幅玩家不看，用户令点了确定才继续）
   }
 
   _growthCheck() {                                    // 成长命格蜕变：明牌大字（波数过坎即蜕）
@@ -2159,6 +2172,12 @@ class RoomScene {
   onClick(x, y) {
     const bid = UI.hit(x, y);
     if (!bid) return;
+    if (this.modal && this.modal.kind === 'tip') {    // 教学定格：点确定才走，一条出完出下一条
+      if (bid !== 'tipOk') return;
+      this.modal.texts.shift();
+      if (!this.modal.texts.length) { this.state = this.modal.after || 'fight'; this.modal = null; }
+      return;
+    }
     const r = Rogue.run;
     if (this.state === 'clear' && this.cards && bid && bid.startsWith('card')) {
       const d = this.cards[+bid.slice(4)];
@@ -3023,11 +3042,7 @@ class RoomScene {
     }
 
     // 模式提示行：画在地图层之后（画早了会被地图底衬/贴图盖掉，震屏时也不例外）
-    if (r.mode === 'loan') {
-      ctx.font = '12px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'right'; ctx.fillStyle = '#ff6b81';
-      ctx.fillText('疯狂贷夫 · 事就是利息（每桩事扣一成）', W - 10, 92);
-      ctx.textAlign = 'left';
-    } else if (r.mode === 'lever') {
+    if (r.mode === 'lever') {
       ctx.font = '12px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'right'; ctx.fillStyle = '#ff6b81';
       ctx.fillText(`杠杆局 · 收益结算×${Rogue.leverMult(r)}`, W - 10, 92);
       ctx.textAlign = 'left';
@@ -3167,7 +3182,26 @@ class RoomScene {
     const W = CONFIG.LOGICAL_W, M = this.modal;
     ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(0, 0, W, CONFIG.LOGICAL_H);
     ctx.textAlign = 'center';
-    if (M.kind === 'branch1' || M.kind === 'branch2') {
+    if (M.kind === 'tip') {                           // 教学定格弹窗：一条一条出，点「确定」才走
+      const w = 280, h = 168, x = (W - w) / 2, y = 210;
+      UI.panel(ctx, x, y, w, h, { border: '#4a4166', corner: '#c8a2ff', color1: '#181c32' });
+      ctx.font = 'bold 14px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#c8a2ff';
+      ctx.fillText('提示', W / 2, y + 34);
+      ctx.font = 'bold 14px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffe66d';
+      {   // 断行优先按「·」拆段（别把词拆断），超长段再硬切
+        const segs = (M.texts[0] || '').split(' · ');
+        const rows = [];
+        let cur = '';
+        for (let s of segs) {
+          while (s.length > 13) { rows.push(s.slice(0, 13)); s = s.slice(13); }
+          if (cur && (cur + ' · ' + s).length > 13) { rows.push(cur); cur = s; }
+          else cur = cur ? cur + ' · ' + s : s;
+        }
+        if (cur) rows.push(cur);
+        rows.slice(0, 4).forEach((rw, ln) => ctx.fillText(rw, W / 2, y + 64 + ln * 22));
+      }
+      UI.button(ctx, W / 2 - 60, y + h - 46, 120, 34, '确定', { id: 'tipOk', color: '#1f6f43', border: '#7fce9e' });
+    } else if (M.kind === 'branch1' || M.kind === 'branch2') {
       const is1 = M.kind === 'branch1';
       const r0 = Rogue.run;
       const opts = is1

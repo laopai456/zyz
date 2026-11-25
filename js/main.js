@@ -199,9 +199,7 @@ const Main = {
       Equip.putOn(r, eq);
       r._leverGiftItem = eq;                       // 特写台用：进房时上台面亮相
       Events.add(r, 'xisuidan');
-    }
-    if (mode === 'loan') Rogue.gainMerit(r, CONFIG.ROGUE.LOAN.merit);   // 网贷：开局到手，拿血还息
-    if (Save.data._carry || localStorage.getItem('zyz_carry')) {   // 上局收手挑的宝：本局开局自动上身（只保留一次，用完即清）
+    }    if (Save.data._carry || localStorage.getItem('zyz_carry')) {   // 上局收手挑的宝：本局开局自动上身（只保留一次，用完即清）
       let carry = Save.data._carry;
       if (!carry) { try { carry = JSON.parse(localStorage.getItem('zyz_carry') || 'null'); } catch (e) { carry = null; } }
       if (carry && carry.slot) {
