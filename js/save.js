@@ -15,22 +15,13 @@ const Save = {
       unlockedOrigins: [], codex: [],
       daily: { date: '', amount: 0 },            // 今日香火：挂机累积，午夜清零
       _lossStreak: 0,                            // 跨局连败计数（连败垂怜用；收手/通关清零）
-      midrun: null,                              // 局内存档（继续上局；局终了/新开局作废）
+      midrun: null,                              // 局内快照（仅内存：首死重打用；刷新/关页即丢——2026-11-25 用户定「每把都是新的」，跨局只认收手宝物）
     };
   },
 
   load() {
     this.data = this.fresh();                        // 无存档：每次进来都是干净的一局
-    this._restoreMidrun();                           // 续玩快照跨刷新存活（仅 sessionStorage；关标签页即清，单局制不变）
     return true;
-  },
-
-  // ---- 续玩快照镜像（sessionStorage）：元数据照旧不落盘，只有 midrun 跨刷新存活 ----
-  _restoreMidrun() {
-    try {
-      const raw = sessionStorage.getItem(CONFIG.SAVE_KEY + ':midrun');
-      if (raw) this.data.midrun = JSON.parse(raw) || null;
-    } catch (e) { /* 损坏/写不进（隐身模式）就当作没有 */ }
   },
 
   // ---- 今日香火：跨日清零（在 drawMenu/累积/消费处惰性检查，跨日才落盘） ----
@@ -59,12 +50,7 @@ const Save = {
   },
 
   flush() {
-    // 无存档模式：元数据不落盘；只把续玩快照镜像到 sessionStorage（新开局/局终了置 null 时同步清掉）
-    try {
-      const m = this.data && this.data.midrun;
-      if (m) sessionStorage.setItem(CONFIG.SAVE_KEY + ':midrun', JSON.stringify(m));
-      else sessionStorage.removeItem(CONFIG.SAVE_KEY + ':midrun');
-    } catch (e) { /* 隐身模式等写不进就算了 */ }
+    // 无存档模式：元数据不落盘，midrun 也不出内存（「继续上局」已退役，2026-11-25 每把都是新的）
   },
 
   reset() {

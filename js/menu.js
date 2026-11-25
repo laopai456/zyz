@@ -226,19 +226,10 @@ const MenuUI = {
     }
 
     // 3_Resource 香火条已下架（开屏更素净）；连点标题5次唤试炼场的工程彩蛋保留
+    // 「继续上局」已退役（2026-11-25 用户定：没有从原进度继续玩的说法，每把都是新的；跨局只认收手宝物）
     UI.button(ctx, 84, 60, 192, 48, '', { id: 'devzone', invisible: true });
-    const hasMidrun = !!(d.midrun && d.midrun.run);   // 续玩快照在盘上：标题亮「继续上局」入口（刷新/误退不丢局）
-    if (hasMidrun) {
-      const m = d.midrun;
-      const tag = m.room && m.room.type === 'doors' ? `第${m.layer}关已清 · 选门续行` : `重打第${m.layer}关`;
-      UI.button(ctx, 84, 192, 192, 34, '继续上局', { id: 'resume', color: '#3d4770', border: '#8a94c8', size: 13 });
-      ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8A92B0';
-      ctx.textAlign = 'center';
-      ctx.fillText(tag, 180, 238);
-      ctx.textAlign = 'left';
-    }
     if (d.dev)
-      UI.button(ctx, 80, hasMidrun ? 246 : 200, 200, 30, '试炼场（调试）', { id: 'trial', color: '#5a4a2a', border: '#d9b45a', size: 12 });
+      UI.button(ctx, 80, 200, 200, 30, '试炼场（调试）', { id: 'trial', color: '#5a4a2a', border: '#d9b45a', size: 12 });
 
     // 4_Character 角色组：背身柔金圆晕（从深蓝底里托出来）+ 脚下金晕 + 弹性落位 + 2.2s 呼吸浮动
     const ck = fin(0.6, 1.45);
@@ -299,7 +290,6 @@ const MenuUI = {
     if (!bid) return;
     Sfx.play('click');
     if (bid === 'start') this.openDiff('taoist');     // 开读 → 押多大 → 命格 → 进本（道士单职业，择角页下架）
-    else if (bid === 'resume') Main.resumeRun();      // 继续上局：按快照回房（刷新/误退后的唯一回家路）
     else if (bid === 'trial') this.openTrial();
     else if (bid === 'devzone') {                     // 连点5次（3秒内）唤出/收起试炼场
       const now = performance.now();
@@ -394,9 +384,9 @@ const MenuUI = {
       }
       if (line) ctx.fillText(line, 46, y + 56 + ln * 18);
       ctx.textAlign = 'center';
-      // 普通行附广告入口：挪到面板右上，不压注释行（注释是梗，别让按钮盖脸）
+      // 普通行附新手礼包入口：挪到面板右上，不压注释行（注释是梗，别让按钮盖脸）
       if (k === 'normal')
-        UI.button(ctx, 212, y + 8, 104, 30, '看广告领礼包', { id: 'mode_ad', size: 10, color: '#5a4326', border: '#d9b45a' });
+        UI.button(ctx, 212, y + 8, 104, 30, '领新手礼包', { id: 'mode_ad', size: 10, color: '#5a4326', border: '#d9b45a' });
       ctx.textAlign = 'left';
     });
     ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#6f7590';
@@ -409,56 +399,12 @@ const MenuUI = {
     const bid = UI.hit(x, y);
     if (!bid || !bid.startsWith('mode_')) return;
     Sfx.play('click');
-    if (bid === 'mode_ad') { Main.scene = 'ad'; return; }   // 假广告屏：看完领礼包开局
+    if (bid === 'mode_ad') { Main.launchRun(this._diffCls, 'fanjian', 'normal', true); return; }   // 新手礼包直发（广告系统未实装，不演戏）：点按钮直接发
     const k = bid.slice(5);
     if (CONFIG.ROGUE.MODES[k]) Main.launchRun(this._diffCls, 'fanjian', k);
   },
 
-  // ---- 假广告屏（后续可换真广告SDK）：看完发新手礼包开局 ----
-  AD_MEMES: [
-    { t: '升舱的钱我来出', b: '兄弟，把你的手机给我——这是你的备用金，随用随取，别被没有礼貌的人笑话。' },
-    { t: '财商课 · 梭哈是一种智慧', b: '常识硬伤越猎奇，学员进群越快。今晚八点，首席分析师为你拆解妖市K线。' },
-    { t: '上岸吧 · 心意钱', b: '留卡号，心意钱，打多打少是个缘。输光了？老哥们在的。' },
-    { t: '解石直播 · 一刀穷一刀富', b: '老实修炼，很枯燥吧？切开这块，今晚喜提帝王绿——最后三单！' },
-  ],
-  drawAd(ctx) {
-    UI.begin();
-    const W = CONFIG.LOGICAL_W;
-    ctx.fillStyle = '#0b0d16'; ctx.fillRect(0, 0, W, CONFIG.LOGICAL_H);
-    if (!this._adCard) {
-      this._adCard = U.pick(this.AD_MEMES);
-      this._adUntil = performance.now() + 3000;
-      this._adFrom = performance.now();
-    }
-    const w = 320, h = 380, x = (W - w) / 2, y = 110;
-    UI.panel(ctx, x, y, w, h, { border: '#d9b45aaa', corner: '#d9b45a', color1: '#241f14' });
-    ctx.textAlign = 'center';
-    ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8a7f72';
-    ctx.fillText('广告 · 善意引导', W / 2, y + 24);
-    ctx.font = 'bold 22px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffd166';
-    ctx.fillText(this._adCard.t, W / 2, y + 80);
-    ctx.font = '13px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#c9cede';
-    let line = '', ln = 0;
-    for (const ch of this._adCard.b) {
-      line += ch;
-      if (line.length >= 15) { ctx.fillText(line, W / 2, y + 130 + ln * 22); line = ''; ln++; }
-    }
-    if (line) ctx.fillText(line, W / 2, y + 130 + ln * 22);
-    ctx.font = '12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#7de89a';
-    ctx.fillText('看完领取：新手礼包 + 妖物0.8倍', W / 2, y + h - 96);
-    const left = Math.max(0, Math.ceil((this._adUntil - performance.now()) / 1000));
-    UI.button(ctx, x + 70, y + h - 66, w - 140, 40, `跳过广告（${left}s）`, { id: 'ad_skip', size: 13, color: '#2b3050' });
-    if (performance.now() >= this._adUntil) this._adDone();     // 倒计时走完自动领取
-    ctx.textAlign = 'left';
-  },
-  clickAd(x, y) {
-    const bid = UI.hit(x, y);
-    if (bid === 'ad_skip') this._adDone();
-  },
-  _adDone() {
-    this._adCard = null;
-    Main.launchRun(this._adCls, 'fanjian', 'normal', true);
-  },
+  // ---- （假广告屏已退役 2026-11-25：广告系统未实装，新手礼包在押多大屏直接领取） ----
 
   // ---- 试炼场（调试）：直跳层数+预选转职，测流派效果；试炼局不落盘 ----
   openTrial() {
@@ -582,7 +528,7 @@ const MenuUI = {
       ctx.fillText('轻触选定', x + w / 2, y + h - 12);
     });
     ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#6f7590';
-    ctx.fillText('开局无重抽 · 过程中可重玩一次（香火100）', W / 2, 400);
+    ctx.fillText('开局无重抽 · 收手台可花100香火重抽命格', W / 2, 400);
     if ((Save.data._lossStreak || 0) >= 2) {          // 连败垂怜：天命照拂亮出来，别让保底白给
       ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#e8d9a0';
       ctx.fillText((Save.data._lossStreak || 0) >= 3

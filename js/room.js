@@ -1443,7 +1443,12 @@ class RoomScene {
 
   _waveBanner() {                                     // 每波开场大字：第 X 波（本关机制喊话同行带出，蜕变/妖王横幅会盖过它）
     const stg = CONFIG.ROGUE.STAGES && CONFIG.ROGUE.STAGES[this.stage];
-    this.banner = { text: stg && stg.note ? `第 ${Rogue.run.wave} 波 · ${stg.note}` : `第 ${Rogue.run.wave} 波`, t: 2.2 };
+    const r = Rogue.run;
+    if (this.waveMode && r.wave === 1) {              // 新手第一课（2026-11-25 赵姐盲测：第一局被碰死一脸懵）：第1波大字直接讲生死规则
+      this.banner = { text: '被妖物碰到就会掉心 · 心空了就出局', t: 3.5 };
+      return;
+    }
+    this.banner = { text: stg && stg.note ? `第 ${r.wave} 波 · ${stg.note}` : `第 ${r.wave} 波`, t: 2.2 };
   }
 
   // 冲撞妖：瞄线0.6s（可读预警）→ 直线猛冲（碰到=1心）→ 硬直0.9s（惩罚窗口）
@@ -2487,7 +2492,7 @@ class RoomScene {
     cy += 48;
     if (canRedraw) {                                // 香火重抽：关≥6每局一次；闸波台禁用（与普通档同款）
       const afford = Save.data.daily.amount >= CONFIG.ROGUE.XIANG_REROLL_COST;
-      UI.button(ctx, x + 90, cy + 2, w - 180, 26, '香火重抽', { id: 'wa_redraw', enabled: afford && !lock, size: 12, color: '#5a4326', border: '#d9b45a' });
+      UI.button(ctx, x + 90, cy + 2, w - 180, 26, `香火重抽 · 余额${Math.floor(Save.data.daily.amount)}`, { id: 'wa_redraw', enabled: afford && !lock, size: 12, color: '#5a4326', border: '#d9b45a' });
       ctx.fillText('花100香火，重抽一次开局命格。', W / 2, cy + 38, w - 36);
     }
     if (M.cards) this._drawCardDuel(ctx, M, x, w, y + 84, Math.max(n * 56 + 70, 214));   // 台面内嵌小牌局：牌背→翻面比点（进行中盖住挑宝/心上桌区）
@@ -3295,23 +3300,29 @@ class RoomScene {
           return;
         }
         const n = M.opts.length;
-        const w = 320, h = 96 + n * 78 + 68, x = (W - w) / 2, y = Math.max(50, (CONFIG.LOGICAL_H - h) / 2 - 14);
+        const cardH = 112;
+        const w = 320, h = 88 + cardH + 68, x = (W - w) / 2, y = Math.max(50, (CONFIG.LOGICAL_H - h) / 2 - 14);
         UI.panel(ctx, x, y, w, h, { border: '#9a8a4a', corner: '#e8d9a0', color1: '#181c32' });
         ctx.textAlign = 'center';
         ctx.font = 'bold 17px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#e8d9a0';
         ctx.fillText(`第 ${r.wave} 波清完`, W / 2, y + 40);
         ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#9aa8dd';
         ctx.fillText('带走一件=收手，宝物下局开局上身', W / 2, y + 62);
-        M.opts.forEach((it, i) => {                   // 货摆台面：看清再决定走不走
-          const oy = y + 96 + i * 78;
+        const cw = 96, gap = 8, x0 = x + (w - (n * cw + (n - 1) * gap)) / 2, cy0 = y + 80;
+        M.opts.forEach((it, i) => {                   // 货摆台面：一件一卡一「带走」（2026-11-25 赵姐盲测：三件货叠三条带走它=眼晕）
+          const cx0 = x0 + i * (cw + gap);
+          UI.panel(ctx, cx0, cy0, cw, cardH, { border: (Equip.TIER_COLOR[it.tier] || '#e6eaf4') + 'aa', corner: Equip.TIER_COLOR[it.tier] || '#e6eaf4', color1: '#1b2036' });
           ctx.fillStyle = Equip.TIER_COLOR[it.tier] || '#e6eaf4';
-          ctx.font = 'bold 13px "Microsoft YaHei", sans-serif';
-          ctx.fillText(`${it.name} · ${Equip.SLOTS[it.slot] || it.slot}`, W / 2, oy + 13);
-          ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f9bd4';
-          ctx.fillText(Equip.affixText(it), W / 2, oy + 31, w - 40);
-          UI.button(ctx, x + 40, oy + 38, w - 80, 30, '带走它', { id: 'cd_' + i, size: 12, color: '#7a4a2a', border: '#d9b45a' });
+          ctx.font = 'bold 12px "Microsoft YaHei", sans-serif';
+          ctx.fillText(it.name, cx0 + cw / 2, cy0 + 20);
+          ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f9bd4';
+          ctx.fillText(Equip.SLOTS[it.slot] || it.slot, cx0 + cw / 2, cy0 + 34);
+          ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#a8b3d8';
+          let ln = '', li = 0;
+          for (const ch of Equip.affixText(it)) { ln += ch; if (ln.length >= 9 && li < 2) { ctx.fillText(ln, cx0 + cw / 2, cy0 + 50 + li * 13); ln = ''; li++; } }
+          UI.button(ctx, cx0 + 8, cy0 + cardH - 34, cw - 16, 26, '带走', { id: 'cd_' + i, size: 11, color: '#7a4a2a', border: '#d9b45a' });
         });
-        UI.button(ctx, x + 70, y + 96 + n * 78 + 14, w - 140, 38, '你甘心吗', { id: 'wa_go', color: '#3d6a54', border: '#7fce9e', size: 12 });
+        UI.button(ctx, x + 70, y + 80 + cardH + 14, w - 140, 38, '你甘心吗', { id: 'wa_go', color: '#3d6a54', border: '#7fce9e', size: 12 });
         ctx.textAlign = 'left';
         return;
       }
@@ -3319,11 +3330,12 @@ class RoomScene {
         this._drawLeverTable(ctx, M, r);
         return;
       }
-      // ---- 总台四区：挑宝 / 去留 / 闸口（仅波9/15/21/27）/ 押注（+香火重抽）。文案照设计案逐字稿 ----
+      // ---- 总台四区：挑宝（一件一卡一「带走」，2026-11-25 赵姐盲测后排版优化）/ 去留 / 闸口（仅波9/15/21/27）/ 押注（+香火重抽） ----
       const gate = M.gate;
       const canRedraw = !gate && !r.originRerolled && r.layer >= CONFIG.diffOf(r).redrawAt;
       const n = M.opts.length, w = 340, x = (W - w) / 2;
-      const h = 64 + n * 56 + 58 + (gate ? 76 : 0) + 48 + (canRedraw ? 48 : 0) + 12;
+      const cardH = 112;
+      const h = 62 + cardH + 10 + 58 + (gate ? 76 : 0) + 48 + (canRedraw ? 48 : 0) + 12;
       const y = Math.max(24, (CONFIG.LOGICAL_H - h) / 2 - 8);
       UI.panel(ctx, x, y, w, h, { border: gate && !M.gatePaid ? '#9a4a5a' : '#9a8a4a', corner: '#e8d9a0', color1: '#181c32' });
       ctx.textAlign = 'center';
@@ -3331,16 +3343,23 @@ class RoomScene {
       ctx.fillText(`第 ${r.wave} 波清完了`, W / 2, y + 28);
       ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#9aa8dd';
       ctx.fillText('挑一件带走，或者继续深入。', W / 2, y + 48);
-      let cy = y + 62;
-      M.opts.forEach((it, i) => {                     // 挑宝区：货摆台面，带走=收手（带去下一局）
+      let cy = y + 58;
+      const cw = 104, gap = 8, x0 = x + (w - (n * cw + (n - 1) * gap)) / 2;
+      M.opts.forEach((it, i) => {                     // 挑宝区：一件一卡一「带走」，品阶色卡面
+        const cx0 = x0 + i * (cw + gap);
+        UI.panel(ctx, cx0, cy, cw, cardH, { border: (Equip.TIER_COLOR[it.tier] || '#e6eaf4') + 'aa', corner: Equip.TIER_COLOR[it.tier] || '#e6eaf4', color1: '#1b2036' });
         ctx.fillStyle = Equip.TIER_COLOR[it.tier] || '#e6eaf4';
-        ctx.font = 'bold 13px "Microsoft YaHei", sans-serif';
-        ctx.fillText(`${it.name} · ${Equip.SLOTS[it.slot] || it.slot}`, W / 2, cy + 12);
-        ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f9bd4';
-        ctx.fillText(Equip.affixText(it), W / 2, cy + 27, w - 40);
-        UI.button(ctx, x + 90, cy + 32, w - 180, 24, '带走它', { id: 'cd_' + i, size: 11, color: '#7a4a2a', border: '#d9b45a' });
-        cy += 56;
+        ctx.font = 'bold 12px "Microsoft YaHei", sans-serif';
+        ctx.fillText(it.name, cx0 + cw / 2, cy + 20);
+        ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f9bd4';
+        ctx.fillText(Equip.SLOTS[it.slot] || it.slot, cx0 + cw / 2, cy + 34);
+        ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#a8b3d8';
+        let ln = '', li = 0;
+        for (const ch of Equip.affixText(it)) { ln += ch; if (ln.length >= 10 && li < 2) { ctx.fillText(ln, cx0 + cw / 2, cy + 50 + li * 13); ln = ''; li++; } }
+        if (ln && li < 2) ctx.fillText(ln, cx0 + cw / 2, cy + 50 + li * 13);
+        UI.button(ctx, cx0 + 8, cy + cardH - 34, cw - 16, 26, '带走', { id: 'cd_' + i, size: 11, color: '#7a4a2a', border: '#d9b45a' });
       });
+      cy += cardH + 10;
       UI.button(ctx, x + 12, cy + 4, 154, 34, '继续深入', { id: 'wa_go', enabled: !(gate && !M.gatePaid), color: '#1f6f43', border: '#7fce9e', size: 13 });
       UI.button(ctx, x + w - 166, cy + 4, 154, 34, '收手离场', { id: 'wa_cash', color: '#4a4480', size: 13 });
       ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';
@@ -3365,9 +3384,9 @@ class RoomScene {
       ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';
       ctx.fillText(betOn ? '已押 · 下一波奖励×2' : '扣 1 心，下一波奖励翻倍。', W / 2, cy + 40, w - 36);
       cy += 48;
-      if (canRedraw) {                                // 香火重抽：关≥6（波16起）每局一次；闸波台禁用（不能拿重玩躲买路钱）
+      if (canRedraw) {                                // 香火重抽：关≥6（波16起）每局一次；闸波台禁用（不能拿重玩躲买路钱）；按钮带余额（赵姐盲测：香火全程不可见）
         const afford = Save.data.daily.amount >= CONFIG.ROGUE.XIANG_REROLL_COST;
-        UI.button(ctx, x + 90, cy + 2, w - 180, 26, '香火重抽', { id: 'wa_redraw', enabled: afford, size: 12, color: '#5a4326', border: '#d9b45a' });
+        UI.button(ctx, x + 90, cy + 2, w - 180, 26, `香火重抽 · 余额${Math.floor(Save.data.daily.amount)}`, { id: 'wa_redraw', enabled: afford, size: 12, color: '#5a4326', border: '#d9b45a' });
         ctx.fillText('花100香火，重抽一次开局命格。', W / 2, cy + 38, w - 36);
       }
       ctx.textAlign = 'left';

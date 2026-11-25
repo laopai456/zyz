@@ -102,7 +102,6 @@ const Main = {
       else if (this.scene === 'menu') { MenuUI._press = null; MenuUI.clickMenu(x, y); }
       else if (this.scene === 'class') MenuUI.clickClass(x, y);
       else if (this.scene === 'diff') MenuUI.clickDiff(x, y);
-      else if (this.scene === 'ad') MenuUI.clickAd(x, y);
       else if (this.scene === 'trial') MenuUI.clickTrial(x, y);
       else if (this.scene === 'draft') MenuUI.clickDraft(x, y);
       else if (this.scene === 'codex') MenuUI.clickCodex(x, y);
@@ -125,7 +124,6 @@ const Main = {
       if (this.scene === 'menu') MenuUI.clickMenu(x, y);
       else if (this.scene === 'class') MenuUI.clickClass(x, y);
       else if (this.scene === 'diff') MenuUI.clickDiff(x, y);
-      else if (this.scene === 'ad') MenuUI.clickAd(x, y);
       else if (this.scene === 'trial') MenuUI.clickTrial(x, y);
       else if (this.scene === 'draft') MenuUI.clickDraft(x, y);
       else if (this.scene === 'settle') MenuUI.clickSettle(x, y);
@@ -133,13 +131,8 @@ const Main = {
 
     this._resize();
     window.addEventListener('resize', () => this._resize());
-    // 刷新/关页兜底存档：战斗中途退出按「重打当前房」续玩（层末/转职弹窗不覆盖——快照仍是奖励发放前的房间）
-    window.addEventListener('beforeunload', () => {
-      if (this.scene !== 'room' || !this.room || !this.room.cfg || !Rogue.run) return;
-      if (['layer', 'branch', 'dead'].includes(this.room.state)) return;
-      if (this.room.state === 'clear') return;   // 开门态：门型快照已在盘上，用房间原cfg覆盖会让玩家重打已清的房+重掷门牌
-      this.saveMidrun(this.room.cfg);
-    });
+    // 「继续上局」已退役（2026-11-25 用户定：每把都是新的，跨局只认收手宝物）——刷新/关页兜底存档随之撤销；
+    // midrun 仅存内存，服务局内「首死重打」（死亡屏按钮），局终了/新开局作废
     // 调试钩子：?debug=layer=N[&diff=xiuluo] 直跳第 N 层并开启挂机（99 层挂机验收用）
     const dbg = new URLSearchParams(location.search).get('debug');
     if (dbg && dbg.startsWith('layer')) {
@@ -175,11 +168,15 @@ const Main = {
   launchRun(cls, diff, mode, ad) {
     Rogue.startRun(cls, diff, mode);
     const r = Rogue.run;
-    if (ad) {                                      // 普通·看广告：新手礼包 + 妖物0.8倍（假广告位，后续可换真SDK）
+    if (ad) {                                      // 新手礼包直发（2026-11-25 用户令：广告系统未实装不演戏）：功德+丹符+妖物0.8倍+随机装备一件
       r.mobMult = (r.mobMult || 1) * 0.8;
       r.adGift = true;
       Rogue.gainMerit(r, CONFIG.ROGUE.AD_GIFT.merit);
       r.items.push('huichun', 'hufu');
+      const gift = Equip.roll(3);                  // 随机装备宝物一件，开局直接上身
+      if (!r.equip[gift.slot]) r.equip[gift.slot] = gift;
+      else r.items.push('huichun');                // 槽位竟被占（命格礼物路径）：折一颗回春丹
+      r._adGiftItem = gift.name;
     }
     if (mode === 'whale') {                        // 氪佬：开局三连抽（随机槽位不重复，自动装备）
       const slots = new Set();
@@ -250,7 +247,7 @@ const Main = {
         lever: '给我一个杠杆，我能撬动妖王',
       }[Rogue.run.mode];
       if (cry) this.room.banner = { text: cry, t: 2.5 };
-      else if (Rogue.run.adGift) this.room.banner = { text: '新手礼包已到账 · 妖物0.8倍', t: 2.5 };
+      else if (Rogue.run.adGift) this.room.banner = { text: `新手礼包已到账 · ${Rogue.run._adGiftItem || '装备'}已上身 · 妖物0.8倍`, t: 3 };
     }
   },
 
@@ -385,7 +382,6 @@ const Main = {
       if (this.scene === 'menu') MenuUI.drawMenu(ctx);
       else if (this.scene === 'class') MenuUI.drawClass(ctx);
       else if (this.scene === 'diff') MenuUI.drawDiff(ctx);
-      else if (this.scene === 'ad') MenuUI.drawAd(ctx);
       else if (this.scene === 'trial') MenuUI.drawTrial(ctx);
       else if (this.scene === 'draft') MenuUI.drawDraft(ctx);
       else if (this.scene === 'codex') MenuUI.drawCodex(ctx);

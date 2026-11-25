@@ -160,12 +160,12 @@ const CONFIG = {
       lever:  { name: '读狗', mobMult: 10, spawnMult: 0.8, quotaGrowth: 1.03, tag: '地狱', rewardMult: 3, hearts: 20, empty: true, startMerit: -99999, atkMult: 2.5, desc: '老实修仙，很枯燥吧？', deathLine: '天台风好大，我好冷', deathLines: ['天台风好大，我好冷', '不是修仙害了你，是这个乱世害了你啊。', '事到如今，最对不起的就是家人'] },   // 读狗：20实心=血=赌桌唯一的钱（关末不回满）；欠债-99999进场且永远还不清（功德栏钉死显示-99999+透支红字）；失败标题三选一随机；刀补2.5×=妖物10×血但刀也快2.5倍（等效4×，开局再送一件随机宝物）；怪量弃「少而凶」改压迫流（0.8底×1.03^波，波30≈26只，原0.6底恒8）
     },
     STONE: { chance: 0.75, delayMin: 2, delayMax: 4, warnT: 0.8, liveT: 6, pickR: 26, waitAfter: 2, min: 3, max: 6 },   // 天降奇石：每波75%掉一颗（预警0.8s→落地停6s→走过去摸），集满3~6颗（每轮重掷）灭杀技就绪，手点清屏+立绘切屏，清屏后停2秒再进下一波
-    AD_GIFT: { merit: 120 },              // 看广告新手礼包：功德+回春丹+护身符+妖物0.8倍
+    AD_GIFT: { merit: 120 },              // 新手礼包（直发，广告系统未实装）：功德+回春丹+护身符+妖物0.8倍+随机装备一件
     LOAN: { merit: 400, atkPct: 15, speedPct: 10 },   // 网贷：开局功德+攻速buff；利息改为每桩事（事件/怪谈/奇遇）扣功德一成（min10）利滚利——滑向透支锁死回血（旧按心扣息已废）
     // ---------------- v9 十关机制表：每关教一种风险——难度来自机制不来自数值 ----------------
     STAGES: {
       1:  { note: '自爆妖 · 别让它们贴身', force: ['bomb', 'green', 'red'] },
-      2:  { note: '陨石雨 · 盯紧预警圈', hazard: { kind: 'meteor', int: 1.4, tele: 0.9, r: 34 } },
+      2:  { note: '陨石雨 · 地上先出圈后掉石，请躲避', hazard: { kind: 'meteor', int: 1.4, tele: 0.9, r: 34 } },
       3:  { note: '冰霜妖 · 被咬一口就冻住', force: ['freezer', 'green', 'red'] },
       4:  { note: '冲撞妖 · 它冲之前先瞄你一眼', force: ['charger', 'red', 'green'] },
       6:  { note: '毒沼 · 地上发绿光的别踩', hazard: { kind: 'poison', int: 2.4, tele: 1.0, r: 46, dur: 6 } },
