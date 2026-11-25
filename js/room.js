@@ -2028,8 +2028,8 @@ class RoomScene {
         r._pledgeLeft--;
         Rogue.spendMerit(r, toll);
         M.gatePaid = true;
-        const cry = r._pledgeLeft === 0 ? '别人恐惧我贪婪 · 血-' + cost + ' 功德-' + toll + '，过闸'
-                                        : '梭哈是一种智慧 · 血-' + cost + ' 功德-' + toll + '，过闸';
+        const cry = r._pledgeLeft === 0 ? '别人恐惧我贪婪 · 血-' + cost + ' 功德-' + toll + '，买路钱两讫'
+                                        : '梭哈是一种智慧 · 血-' + cost + ' 功德-' + toll + '，买路钱两讫';
         this.float(cry, '#ff9f6b', 180, 300, 13);
       } else if (bid === 'wa_bet') {                  // 押下一波：扣1心，下一波的波间保底×2（终关波30没有波间结算=不算兑现）
         const next = r.wave + 1;
@@ -2908,7 +2908,7 @@ class RoomScene {
       ctx.font = 'bold 17px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#e8d9a0';
       ctx.fillText(`第 ${r.wave} 波清完了`, W / 2, y + 28);
       ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#9aa8dd';
-      ctx.fillText('挑一件带走然后收手离场，或者继续深入。', W / 2, y + 48);
+      ctx.fillText('挑一件带走，或者继续深入。', W / 2, y + 48);
       let cy = y + 62;
       M.opts.forEach((it, i) => {                     // 挑宝区：货摆台面，带走=收手（带去下一局）
         ctx.fillStyle = Equip.TIER_COLOR[it.tier] || '#e6eaf4';
@@ -2922,31 +2922,31 @@ class RoomScene {
       UI.button(ctx, x + 12, cy + 4, 154, 34, '继续深入', { id: 'wa_go', enabled: !(gate && !M.gatePaid), color: '#1f6f43', border: '#7fce9e', size: 13 });
       UI.button(ctx, x + w - 166, cy + 4, 154, 34, '收手离场', { id: 'wa_cash', color: '#4a4480', size: 13 });
       ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';
-      ctx.fillText('妖气 +1：之后每波的奖励倍率上浮，但这局也会更凶。', x + 89, cy + 50, 160);
-      ctx.fillText('带走净剩的四成（最多120），再挑一件宝物带给下一局。', x + w - 89, cy + 50, 160);
+      ctx.fillText('妖气 +1，之后每波奖励更多，也更危险。', x + 89, cy + 50, 160);
+      ctx.fillText('带走净剩的四成（最多 120）。', x + w - 89, cy + 50, 160);
       cy += 58;
       if (gate) {                                     // 闸口区：付不起可押血抵半，再不行只能收手
         ctx.font = 'bold 12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ff6b81';
-        ctx.fillText('前面有闸口', W / 2, cy + 12);
+        ctx.fillText('此山是我开', W / 2, cy + 12);
         const pledgeCost = Math.max(1, Math.round(Talents.maxHp(r) * CONFIG.ROGUE.PLEDGE_PCT));
         const canPledge = !M.gatePaid && r._pledgeLeft > 0 && r.hp > pledgeCost + 1 && r.merit >= Math.ceil(gate.toll / 2);
         ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#c9b291';
-        ctx.fillText(`交 ${gate.toll} 功德过闸（90/180/360/660，读狗局×3）。`, W / 2, cy + 26, w - 36);
-        UI.button(ctx, x + 12, cy + 32, 154, 28, M.gatePaid ? '已过闸' : '交钱过闸', { id: 'wa_pay', enabled: !M.gatePaid && r.merit >= gate.toll, color: '#1f6f43', size: 12 });
+        ctx.fillText(`要打此路过，留下买路钱：${gate.toll} 功德。`, W / 2, cy + 26, w - 36);
+        UI.button(ctx, x + 12, cy + 32, 154, 28, M.gatePaid ? '已交钱' : '交买路钱', { id: 'wa_pay', enabled: !M.gatePaid && r.merit >= gate.toll, color: '#1f6f43', size: 12 });
         UI.button(ctx, x + w - 166, cy + 32, 154, 28, '押血抵半', { id: 'wa_pledge', enabled: canPledge, color: '#6d4a2f', border: '#ff9f6b', size: 12 });
         ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';
-        ctx.fillText('扣一成半上限的血，闸费减半。每局限两次。', W / 2, cy + 70, w - 36);
+        ctx.fillText('扣一成半上限的血，买路钱减半。每局限两次。', W / 2, cy + 70, w - 36);
         cy += 76;
       }
       const betOn = r._waveBet === r.wave + 1;        // 押注区：扣1心，下一波的波间保底×2（终关波30不算兑现）
       UI.button(ctx, x + 90, cy + 2, w - 180, 28, betOn ? '已押下一波' : '押下一波', { id: 'wa_bet', enabled: r.hp > 1 && !betOn, size: 12, color: '#6d4a2f', border: '#ff9f6b' });
       ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';
-      ctx.fillText(betOn ? `已押第 ${r.wave + 1} 波 · 清完奖励×2` : '扣 1 心，下一波清完时的奖励翻倍。', W / 2, cy + 40, w - 36);
+      ctx.fillText(betOn ? '已押 · 下一波奖励×2' : '扣 1 心，下一波奖励翻倍。', W / 2, cy + 40, w - 36);
       cy += 48;
       if (canRedraw) {                                // 香火重抽：关≥6（波16起）每局一次；闸波台禁用（不能拿重玩躲买路钱）
         const afford = Save.data.daily.amount >= CONFIG.ROGUE.XIANG_REROLL_COST;
         UI.button(ctx, x + 90, cy + 2, w - 180, 26, '香火重抽', { id: 'wa_redraw', enabled: afford, size: 12, color: '#5a4326', border: '#d9b45a' });
-        ctx.fillText('花100香火重抽一次开局命格。过了第6关才能用。', W / 2, cy + 38, w - 36);
+        ctx.fillText('花100香火，重抽一次开局命格。', W / 2, cy + 38, w - 36);
       }
       ctx.textAlign = 'left';
     } else if (M.kind === 'chest') {
