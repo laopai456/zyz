@@ -942,12 +942,13 @@ const MenuUI = {
     const md = !S.win && !S.cashout && Rogue.run ? CONFIG.ROGUE.MODES[Rogue.run.mode] : null;
     const seaTier = !!md && Rogue.run.mode === 'lever' && (Rogue.run.merit || 0) >= -99;   // 沉海档（爬得到-99，含转正上岸）：上岸梗池，天台档走老池（注意此处 md 是 MODES 对象不是模式名）
     const dl = md ? (S._dl || (S._dl = U.pick(seaTier && md.deathLinesSea ? md.deathLinesSea : md.deathLines || [md.deathLine]))) : null;   // 失败标题按档随机抽（沉海/天台两池分家），钉在本屏结算对象上（每帧重画不闪换）
-    ctx.font = dl ? 'bold 19px "Microsoft YaHei", sans-serif' : 'bold 26px "Microsoft YaHei", sans-serif';
+    ctx.font = (dl || S.blownUp) ? 'bold 19px "Microsoft YaHei", sans-serif' : 'bold 26px "Microsoft YaHei", sans-serif';
     ctx.save();
     ctx.shadowColor = S.win ? 'rgba(46,204,113,0.5)' : S.cashout ? 'rgba(232,217,160,0.4)' : 'rgba(255,107,129,0.5)'; ctx.shadowBlur = 12;
     ctx.fillStyle = S.win ? '#2ecc71' : S.cashout ? '#e8d9a0' : '#ff6b81';
     ctx.fillText(S.win ? '大的要来了' : S.cashout ? '问你赢了输了，你说悟了'
-      : dl || U.pick(['再来一把就回本', '输了不要紧，悟了就是赚了']), W / 2, y + 46);   // 兜底也上赌博梗，「力尽身陨」退役（用户点破）
+      : S.blownUp ? '爆仓了 · 手里不够10颗心'
+      : dl || U.pick(['再来一把就回本', '输了不要紧，悟了就是赚了']), W / 2, y + 46);   // 兜底也上赌博梗，「力尽身陨」退役（用户点破）；爆仓线用自己的死题（杠杆书专属）
     ctx.restore();
     ctx.font = 'bold 13px "Microsoft YaHei", sans-serif';
     if (S.cashout) { ctx.fillStyle = '#e8d9a0'; ctx.fillText('老实修炼，很枯燥吧？', W / 2, y + 72); }

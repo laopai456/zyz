@@ -303,12 +303,28 @@ const Main = {
   },
 
   startNextLayer(layer) {
+    {   // 杠杆书爆仓线（用户定固定10条）：关末手里不够10颗心——当场强平出局，不进下一关、不享首死仁慈
+      const r0 = Rogue.run;
+      if (r0 && r0.contract === 'leverage' && r0.hp < CONFIG.ROGUE.CONTRACTS.leverage.keepHp) {
+        const res = Rogue.finishRun('death');
+        this.settle = { ...res, death: true, blownUp: true };
+        this.scene = 'settle';
+        return;
+      }
+    }
     Rogue._enterLayer(layer);
     {   // 平民过了第一关：怂恿重开读狗（用户令）——福利都是真的：origins两红一金起手+开局上品宝物自动装备
       const r = Rogue.run;
       if (r.mode === 'normal' && !r._recruitShown && layer >= 2) {
         r._recruitShown = true;
         r._recruitTips = ['老实修仙，很枯燥吧？ · 想搏一把？重开选读狗', '读狗：风浪越大鱼越贵 · 开局送高级天赋（两红一金） · 开局送上品宝物一件'];
+      }
+    }
+    {   // 读狗过了第一关：庄家摊牌三份契三选一（用户定：过一关再弹，信息量不压新手）
+      const r = Rogue.run;
+      if (r.mode === 'lever' && !r.contract && !r._contractShown && layer >= 2) {
+        r._contractShown = true;
+        r._contractPending = true;
       }
     }
     this.startRoom('combat');

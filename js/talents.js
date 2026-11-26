@@ -319,7 +319,8 @@ const Talents = {
   },
   maxHp(run) {
     const eq = Equip.stats(run);
-    return Math.round((CONFIG.ROGUE.MODES[run.mode].hearts + run.maxHpBonus + this.stack(run, 3) + (Events.has(run, 'jingang') ? 2 : 0) + (eq.hpFlat || 0) + Origins.hpFlat(run) + (this.count(run, 53) ? this.gstage(run, 53) : 0) + 3 * this.stack(run, 75)) * (1 - (eq.yaoMaxHpCut || 0) / 100));   // v9.5：基础心=难度分化；强体+1心/层，金刚+2心，心火（成长）随波+心，命硬+3心/层（七彩·读狗氪佬限定）
+    const loanCut = run.contract === 'loan' ? CONFIG.ROGUE.CONTRACTS.loan.maxHpNow + Math.max(0, run.layer - 2) * CONFIG.ROGUE.CONTRACTS.loan.maxHpPerLayer : 0;   // 借据：签时-5上限，进第N关再-(N-2)（用户定：上限没了吸血吸不回来）
+    return Math.round((CONFIG.ROGUE.MODES[run.mode].hearts + run.maxHpBonus + this.stack(run, 3) + (Events.has(run, 'jingang') ? 2 : 0) + (eq.hpFlat || 0) + Origins.hpFlat(run) + (this.count(run, 53) ? this.gstage(run, 53) : 0) + 3 * this.stack(run, 75) - loanCut) * (1 - (eq.yaoMaxHpCut || 0) / 100));   // v9.5：基础心=难度分化；强体+1心/层，金刚+2心，心火（成长）随波+心，命硬+3心/层（七彩·读狗氪佬限定）
   },
   atk(run) {
     let a = heroAtk(run.cls, run.lv) * this.atkMult(run);

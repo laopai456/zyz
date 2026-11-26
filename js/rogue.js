@@ -12,7 +12,7 @@ const Rogue = {
       mode,                                      // 模式（v8：普通/氪佬/网贷/杠杆）
       mobMult: CONFIG.ROGUE.MODES[mode].mobMult || 1,   // 妖物强度倍率（看广告0.8/氪佬0.5/网贷2/杠杆10）
       hp: CONFIG.ROGUE.MODES[mode].hearts, maxHpBonus: 0,   // 心数按难度分化；读狗20实心=血=赌桌唯一的钱（关末不回满）
-      merit: CONFIG.ROGUE.MODES[mode].startMerit || 0, shenli: 0,   // 读狗欠债-99999进场（还不清）；底层规则：功德为负=透支=回血道具锁死；氪佬每帧钳制恒不为负
+      merit: CONFIG.ROGUE.MODES[mode].startMerit || 0, shenli: 0, contract: null,   // 读狗欠债-99999进场（还不清）；契：过第1关三选一（典当契/借据/杠杆书）；底层规则：功德为负=透支=回血道具锁死；氪佬每帧钳制恒不为负
       origin: null,                              // 开局命格（天定抽取，不可选）
       origin2: null,                             // 连锁命格（天命垂青类）
       originRerolled: false,                     // 命格重玩：过20层一次机会
@@ -204,7 +204,7 @@ const Rogue = {
 
   // ---- v8 赌桌出口（功德统一走收支口；押血是玩家签字的账，不走护盾/替死链） ----
   leverMult(r) { return r.mode === 'lever' ? (CONFIG.ROGUE.MODES.lever.rewardMult || 3) : 1; },
-  gainMerit(r, n) { r.merit += Math.max(0, Math.round(n * this.leverMult(r))); },
+  gainMerit(r, n) { r.merit += Math.max(0, Math.round(n * this.leverMult(r) * (r.contract === 'leverage' ? CONFIG.ROGUE.CONTRACTS.leverage.meritMult : 1))); },   // 杠杆书：功德奖励再×1.5（用户定）
   spendMerit(r, n) {
     n = Math.round(n);
     if (r.merit < n) return false;

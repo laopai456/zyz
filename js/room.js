@@ -123,6 +123,12 @@ class RoomScene {
         Rogue.run._leverGift = false;
         Rogue.run._leverGiftItem = null;
       }
+      if (Rogue.run._contractPending) {               // 读狗过第1关：庄家摊牌三份契（用户定：过一关再弹，信息量不压新手）
+        this.state = 'contract';
+        this.modal = { kind: 'contract' };
+        Rogue.run._contractPending = false;
+      }
+      this._pawnToll();                               // 典当契：本波还债（波次守卫在函数里，续玩重进不重复扣）
       if (Rogue.isFinalWave(Rogue.run.wave)) {        // 第30波=终关妖王（续玩落在这波也直接开打；馈赠台还开着就别抢台）
         if (this.state !== 'gift') this.state = 'fight';
         this.quota = 0; this.roomKills = 0; this.bossWave = true;
@@ -250,6 +256,17 @@ class RoomScene {
   }
 
   // 补波：从层曲线生成一批，落点避开玩家，带召唤圈提示
+  _pawnToll() {                                       // 典当契：每波开始还1颗心当债（最后一颗庄家不收，吸血补得回来）；按波次守卫，续玩/重打同一波不重复扣
+    const r = Rogue.run;
+    if (r && r.contract === 'pawn' && r._pawnWaved !== r.wave) {
+      r._pawnWaved = r.wave;
+      if (r.hp > 1) {
+        r.hp -= CONFIG.ROGUE.CONTRACTS.pawn.waveHpCost;
+        this.float('典当还债 · 心-1', '#ff9f6b', 180, this.mapY + 100, 12);
+      } else this.float('最后一颗心，庄家不收', '#9aa0b5', 180, this.mapY + 100, 11);
+    }
+  }
+
   _nextWave(C) {
     if (Origins.has(Rogue.run, 'chiyi')) this._graceT = 3;   // 迟疑：新窝落地，妖物愣三秒
     const remain = this.quota - this.roomKills;
@@ -392,7 +409,7 @@ class RoomScene {
     this.floats = this.floats.filter(f => !f.dead);
 
     // 冻结战局：常规弹窗态之外，行囊/遭遇奇遇/开门态赠装打开时世界同样暂停（看卡不该挨打）
-      const paused = ['event', 'chest', 'talent', 'layer', 'elite', 'equip', 'branch', 'waveask', 'gift', 'tip'].includes(this.state) ||
+      const paused = ['event', 'chest', 'talent', 'layer', 'elite', 'equip', 'branch', 'waveask', 'gift', 'contract', 'tip'].includes(this.state) ||
       (this.modal && (this.modal.kind === 'bag' || this.modal._keepDoors ||
         (this.modal.kind === 'event' && this.modal.encounter)));
     if (paused) {
@@ -1471,6 +1488,25 @@ class RoomScene {
     this.state = 'tip';
   }
 
+  _signContract(i) {                                  // 桌上三份契：签了当场生效，这局不反悔（用户定三选一）
+    const r = Rogue.run, id = ['pawn', 'loan', 'leverage'][i], C = id && CONFIG.ROGUE.CONTRACTS[id];
+    if (!C || r.contract) return;
+    r.contract = id;
+    if (C.meritGain) { r.merit += C.meritGain; this.float(`功德+${C.meritGain}`, '#ffd166', 180, 300, 13); }   // 契上的钱白纸黑字给的，不走×3倍率
+    {   // 契里送的宝物直接上身（馈赠同款：高层底 roll 再卡品阶下限）
+      let eq = null, tries = 0;
+      do { eq = Equip.roll(12); } while (eq.tier < C.itemTier && ++tries < 40);
+      Equip.putOn(r, eq);
+      this.float(`【${eq.name}】已上身`, '#ffe66d', 180, 330, 12);
+    }
+    if (id === 'loan') r.hp = Math.min(r.hp, Talents.maxHp(r));   // 借据削上限：血跟着上限收口
+    this.float(`签了「${C.name}」 · 这局不反悔`, '#ff6b81', 180, 270, 13);
+    Sfx.play('summon');
+    this.modal = null;
+    this.state = 'fight';
+    this._flushTips('fight');
+  }
+
   _waveBanner() {                                     // 每波开场大字：第 X 波（本关机制喊话同行带出，蜕变/妖王横幅会盖过它）
     const stg = CONFIG.ROGUE.STAGES && CONFIG.ROGUE.STAGES[this.stage];
     const r = Rogue.run;
@@ -2056,6 +2092,7 @@ class RoomScene {
   _waveNext() {                                       // 推进波次：跨关重建房间（STAGES 机制横幅换幕），同关原地再战
     const r = Rogue.run;
     r.wave++;
+    this._pawnToll();                                 // 典当契：新一波开始先还债（同关推波；跨关由进房时收）
     if (Rogue.isFinalWave(r.wave)) {                  // 第30波：终关妖王
       this.stage = 10;
       this.quota = 0; this.roomKills = 0;
@@ -2217,6 +2254,11 @@ class RoomScene {
     }
     if (this.modal && this.modal.kind === 'gift') {
       if (bid === 'gift_ok') { this.modal = null; this.state = 'fight'; this._flushTips('fight'); }   // 馈赠收下即开打；被馈赠台顶掉的教学提示此刻补上
+      return;
+    }
+    if (this.modal && this.modal.kind === 'contract') {
+      if (bid === 'ct_none') { this.modal = null; this.state = 'fight'; this._flushTips('fight'); }   // 都不签：空手上桌（弹窗永不困死人）
+      else if (bid.indexOf('ct_') === 0) this._signContract(+bid.slice(3));
       return;
     }
     if (this.modal && this.modal.kind === 'waveask') {
@@ -3082,7 +3124,7 @@ class RoomScene {
     // 模式提示行：画在地图层之后（画早了会被地图底衬/贴图盖掉，震屏时也不例外）
     if (r.mode === 'lever') {
       ctx.font = '12px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'right'; ctx.fillStyle = '#ff6b81';
-      ctx.fillText(`杠杆局 · 收益结算×${Rogue.leverMult(r)}`, W - 10, 92);
+      ctx.fillText(`杠杆局 · 收益结算×${Rogue.leverMult(r)}${r.contract ? ' · 已签「' + CONFIG.ROGUE.CONTRACTS[r.contract].name + '」' : ''}`, W - 10, 92);
       ctx.textAlign = 'left';
     }
 
@@ -3389,6 +3431,24 @@ class RoomScene {
         Equip.affixText(it).split('，').forEach((line, i) => ctx.fillText(line, W / 2, y + 118 + i * 20));
       }
       UI.button(ctx, x + 100, y + h - 56, w - 200, 38, '收下', { id: 'gift_ok', color: '#1f6f43', border: '#7fce9e' });
+      ctx.textAlign = 'left';
+    } else if (M.kind === 'contract') {               // 读狗过第1关：庄家摊牌三份契（用户定三选一，签了不反悔）
+      const w = 340, h = 356, x = (W - w) / 2, y = 128;
+      UI.panel(ctx, x, y, w, h, { border: '#9a4a5a', corner: '#ff8a9a', color1: '#181c32' });
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 17px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#e8d9a0';
+      ctx.fillText('庄家摊牌 · 桌上三份契', W / 2, y + 30);
+      ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#9aa0b5';
+      ctx.fillText('签一份，这局不反悔', W / 2, y + 48);
+      ['pawn', 'loan', 'leverage'].forEach((k, i) => {
+        const C = CONFIG.ROGUE.CONTRACTS[k], by = y + 62 + i * 82;
+        ctx.font = 'bold 14px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffd166';
+        ctx.fillText(`【${C.name}】`, W / 2, by + 14);
+        ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#c9cede';
+        C.desc.forEach((t, j) => ctx.fillText(t, W / 2, by + 32 + j * 16, w - 24));
+        UI.button(ctx, x + 110, by + 52, w - 220, 24, '签这份', { id: 'ct_' + i, size: 12 });
+      });
+      UI.button(ctx, x + 90, y + h - 34, w - 180, 24, '都不签，空手上桌', { id: 'ct_none', size: 11, color: '#2b3050' });
       ctx.textAlign = 'left';
     } else if (M.kind === 'waveask') {
       const r = Rogue.run;
