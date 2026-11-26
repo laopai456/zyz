@@ -361,7 +361,7 @@ const Rogue = {
     const settle = this.settleExit(exit);
     if (!r.trial) {                                  // 试炼局：功德/最高层不落盘（图鉴照录）
       Save.data.midrun = null;                       // 局终了：续玩档作废
-      Save.addMerit(settle.paid);
+      if (exit !== 'death') Save.addMerit(settle.paid);   // 死亡不入账（用户定：香火只进收手/通关的钱——想拿钱就活着收手）
       Save.recordLayer(win ? CONFIG.diffOf(r).layers : r.layer);
       if (exit === 'death') Save.data._lossStreak = (Save.data._lossStreak || 0) + 1;   // 跨局连败垂怜计数（收手/通关清零）
       else Save.data._lossStreak = 0;
