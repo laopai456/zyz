@@ -20,7 +20,7 @@ const Equip = {
     cdPct:     { name: '冷却', fmt: v => `技能冷却 -${v}%` },
     atkIntPct: { name: '攻速', fmt: v => `攻速 +${v}%` },
     gainPct:   { name: '功德', fmt: v => `功德获取 +${v}%` },
-    vamp:      { name: '吸血', fmt: v => `击杀回血 +${v}` },
+    vamp:      { name: '借寿', fmt: v => `击杀借寿 +${v}` },
     ccRes:     { name: '抗性', fmt: v => `受控时长 -${v}%` },
   },
   SLOT_POOL: {

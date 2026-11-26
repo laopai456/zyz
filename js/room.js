@@ -256,7 +256,7 @@ class RoomScene {
   }
 
   // 补波：从层曲线生成一批，落点避开玩家，带召唤圈提示
-  _pawnToll() {                                       // 典当契：每波开始还1颗心当债（最后一颗庄家不收，吸血补得回来）；按波次守卫，续玩/重打同一波不重复扣
+  _pawnToll() {                                       // 典当契：每波开始还1颗心当债（最后一颗庄家不收，借寿补得回来）；按波次守卫，续玩/重打同一波不重复扣
     const r = Rogue.run;
     if (r && r.contract === 'pawn' && r._pawnWaved !== r.wave) {
       r._pawnWaved = r.wave;

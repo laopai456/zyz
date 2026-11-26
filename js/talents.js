@@ -31,7 +31,7 @@ const Talents = {
     // ---- 绿阶（tier1）：24层起发力 ----
     { id: 4,  name: '疾风步',   desc: '移速提升·后期爆发',             tier: 1, max: 2, unlock: 0,
       v: s => `移速+${(10 * s).toFixed(1)}%` },
-    { id: 5,  name: '吸血',     desc: '击杀回血·随层增长',             tier: 1, max: 3, unlock: 0,
+    { id: 5,  name: '借寿',     desc: '击杀借寿·随层增长',             tier: 1, max: 3, unlock: 0,
       v: s => `击杀回${Math.round(4 * s)}血` },
     { id: 14, name: '灵力充沛', desc: '每层开始多得灵力',              tier: 1, max: 2, unlock: 0,
       v: s => `每层+${Math.round(2 * s)}灵力` },
@@ -319,7 +319,7 @@ const Talents = {
   },
   maxHp(run) {
     const eq = Equip.stats(run);
-    const loanCut = run.contract === 'loan' ? CONFIG.ROGUE.CONTRACTS.loan.maxHpNow + Math.max(0, run.layer - 2) * CONFIG.ROGUE.CONTRACTS.loan.maxHpPerLayer : 0;   // 借据：签时-5上限，进第N关再-(N-2)（用户定：上限没了吸血吸不回来）
+    const loanCut = run.contract === 'loan' ? CONFIG.ROGUE.CONTRACTS.loan.maxHpNow + Math.max(0, run.layer - 2) * CONFIG.ROGUE.CONTRACTS.loan.maxHpPerLayer : 0;   // 借据：签时-5上限，进第N关再-(N-2)（用户定：上限没了借寿借不回来）
     return Math.round((CONFIG.ROGUE.MODES[run.mode].hearts + run.maxHpBonus + this.stack(run, 3) + (Events.has(run, 'jingang') ? 2 : 0) + (eq.hpFlat || 0) + Origins.hpFlat(run) + (this.count(run, 53) ? this.gstage(run, 53) : 0) + 3 * this.stack(run, 75) - loanCut) * (1 - (eq.yaoMaxHpCut || 0) / 100));   // v9.5：基础心=难度分化；强体+1心/层，金刚+2心，心火（成长）随波+心，命硬+3心/层（七彩·读狗氪佬限定）
   },
   atk(run) {

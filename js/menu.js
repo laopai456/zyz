@@ -951,8 +951,7 @@ const MenuUI = {
       : dl || U.pick(['再来一把就回本', '输了不要紧，悟了就是赚了']), W / 2, y + 46);   // 兜底也上赌博梗，「力尽身陨」退役（用户点破）；爆仓线用自己的死题（杠杆书专属）
     ctx.restore();
     ctx.font = 'bold 13px "Microsoft YaHei", sans-serif';
-    if (S.cashout) { ctx.fillStyle = '#e8d9a0'; ctx.fillText('老实修炼，很枯燥吧？', W / 2, y + 72); }
-    else if (S.win) { ctx.fillStyle = '#ffe66d'; ctx.fillText('十局九输？你就是那十分之一', W / 2, y + 72); }
+    if (S.win) { ctx.fillStyle = '#ffe66d'; ctx.fillText('十局九输？你就是那十分之一', W / 2, y + 72); }   // 收手屏副标题「老实修炼，很枯燥吧？」已删（用户拍板：与怂恿弹窗「老实修仙」撞车，一张屏不重张大嘴）
     ctx.font = '13px "Microsoft YaHei", sans-serif';
     // 流式排版：内容从上往下排，按钮区让位——装不下先砍梗行、再截清单，宝物再多也不挤爆
     let cy = y + 96;
@@ -968,9 +967,9 @@ const MenuUI = {
       line('本局功德 +0');   // 两个按钮各干什么，按钮底下有小字，不在这里绕圈
     }
     else if (st.paid != null) {
-      if (S.win) line(`头奖+150 · 盘缠+${st.base} · 功德带四成+${st.keep} → 共 ${st.paid}`);
-      else if (S.cashout) line(`盘缠+${st.base} · 功德带四成+${st.keep} → 共 ${st.paid}`);
-    } else line(`本局功德 +${S.merit != null ? S.merit : 0}（存进香火了）`);
+      if (S.win) line(`头奖+150 · 带走+${st.base + st.keep} → 功德+${st.paid}`);   // 存款并入功德（用户定）：账行只留两个数名，构成盘缠/四成不展示
+      else if (S.cashout) line(`带走+${st.base + st.keep} → 功德+${st.paid}`);
+    } else line(`本局功德 +${S.merit != null ? S.merit : 0}（已存）`);
     line(`${S.death ? '倒在了' : '走到了'}第 ${S.layer} 层 · 第 ${S.wave != null ? S.wave : '?'} 波 · Lv.${S.lv} · 斩妖 ${S.kills}`);   // 活着收手/通关不说「倒在」（盲测赵姐：我人没死怎么就倒了）
     // 梗行（上面已攒好）：给心法/装备两节留足位置，有富余才上，装不下从尾砍
     const reserve = 18 + talH + 18 + 18 + Math.min(nEq, 4) * 16 + 15;

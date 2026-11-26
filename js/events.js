@@ -16,7 +16,7 @@ const Events = {
     jianmang: { name: '剑芒',   desc: '普攻弹射最近另一妖50%伤害', qj: true },
     lianzhu:  { name: '连珠',   desc: '每第3次普攻必定暴击', qj: true },
     jiali:    { name: '借力打力', desc: '荆棘反伤×3并减速攻击者', qj: true },
-    shixue:   { name: '噬血',   desc: '普攻命中吸血2点', qj: true },
+    shixue:   { name: '噬血',   desc: '普攻命中借寿2点', qj: true },
     yushuang: { name: '余霜',   desc: '技能命中后下一普攻+50%', qj: true },
     dizhen:   { name: '震地',   desc: '暴击附带0.8秒眩晕', qj: true },
     guihuo:   { name: '鬼火',   desc: '灼杀爆火，波及60px并延烧', qj: true },
