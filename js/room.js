@@ -218,8 +218,9 @@ class RoomScene {
 
   _spawnPoints() {
     const R = CONFIG.ROOM, sp = [];
-    for (const [c, r] of [[1, 1], [7, 1], [4, 3], [1, 6], [7, 6]]) {
-      sp.push({ x: c * R.TILE + R.TILE / 2, y: this.mapY + r * R.TILE + R.TILE / 2 });
+    for (let i = 0; i < 12; i++) {                    // 刷新点全图随机撒（用户令：不再固定点位/固定从上方来），取用时再按离玩家距离过滤
+      const cx = U.randInt(0, R.COLS - 1), ry = U.randInt(1, R.ROWS - 2);
+      sp.push({ x: cx * R.TILE + R.TILE / 2, y: this.mapY + ry * R.TILE + R.TILE / 2 });
     }
     return sp;
   }
@@ -253,7 +254,8 @@ class RoomScene {
     if (Origins.has(Rogue.run, 'chiyi')) this._graceT = 3;   // 迟疑：新窝落地，妖物愣三秒
     const remain = this.quota - this.roomKills;
     const capBase = C.spawnCap + (this.waveMode ? Math.floor((Rogue.run.wave - 1) / 5) : 0);   // 同屏上限随波放宽（波30=+5）
-    const cap = (this.cfg.layer <= 2 && Rogue.run.mode !== 'lever') ? Math.min(capBase, 4) : capBase;   // 序章同屏≤4（原3玩家嫌空）；读狗要压迫感不受序章温和限制
+    let cap = (this.cfg.layer <= 2 && Rogue.run.mode !== 'lever') ? Math.min(capBase, 4) : capBase;   // 序章同屏≤4（原3玩家嫌空）；读狗要压迫感不受序章温和限制
+    if (Rogue.run.mode === 'normal') cap = Math.max(cap, 8);   // 平民同屏≥8（用户令：怪要密）
     const n = Math.max(1, Math.min(C.waveSize, cap - this.mobs.length, remain));
     const list = Rogue.spawnWave(this.cfg.layer, n);
     this._tagEliteList(list);
@@ -265,7 +267,7 @@ class RoomScene {
       const s = this._mobStats(m.variant, this.cfg.layer, { elite: m.elite, miniboss: m.miniboss, buff: m.buff });
       if (m.skin) s.skin = m.skin;
       const p = pool[i % pool.length];
-      s.x = p.x + U.randInt(-12, 12); s.y = p.y + U.randInt(-12, 12);
+      s.x = p.x + U.randInt(-20, 20); s.y = p.y + U.randInt(-20, 20);
       s.home = { x: s.x, y: s.y };
       this.mobs.push(s);
       this._ringFx(s.x, s.y - 10, m.buff ? CONFIG.ROGUE.MOB_AFFIX[m.buff].color : '#7f5ddf', 26, 0.35);
@@ -285,12 +287,14 @@ class RoomScene {
   }
 
   _spawnMobs(list) {
-    const sp = this._spawnPoints();
+    const sp0 = this._spawnPoints();
+    const spf = sp0.filter(p => U.dist(p.x, p.y, this.px || 180, this.py || 400) > 80);   // 随机点位也避开玩家
+    const sp = spf.length ? spf : sp0;
     list.forEach((m, i) => {
       const s = this._mobStats(m.variant, this.cfg.layer, { elite: m.elite, miniboss: m.miniboss, buff: m.buff });
       if (m.skin) s.skin = m.skin;                   // 随机皮肤贴图（矢量史莱姆兜底）
       const p = sp[i % sp.length];
-      s.x = p.x + U.randInt(-12, 12); s.y = p.y + U.randInt(-12, 12);
+      s.x = p.x + U.randInt(-20, 20); s.y = p.y + U.randInt(-20, 20);
       s.home = { x: s.x, y: s.y };
       this.mobs.push(s);
       if (m.elite) this.float('精英现身！', '#ff9f6b', s.x, s.y - 44, 12);
@@ -421,8 +425,9 @@ class RoomScene {
         h.t += dt;
         if (h.kind === 'meteor') {
           if (h.t >= h.tele) {                            // 落点结算：圈内=1心
-            this._fireFx(h.x, h.y, h.r);
-            this.shake = Math.max(this.shake, 4);
+            this._fireFx(h.x, h.y, Math.round(h.r * 1.4), 20);
+            this._ringFx(h.x, h.y, '#ffd166', h.r * 2.4, 0.4);   // 落地火光冲击环（用户令：要看得见落石火光）
+            this.shake = Math.max(this.shake, 5);
             if (U.dist(this.px, this.py, h.x, h.y) <= h.r + 10) this._hurtPlayer(1);
             this.hazards.splice(i, 1);
           }
@@ -581,9 +586,9 @@ class RoomScene {
         }
       }
       if (this.quota) {                               // 讨伐配额房：配额=房长，杀满即开门（余妖撤退，不要求清场）
-        const floorN = this.cfg.layer <= 2 ? Math.min(C.spawnCap, 3) : C.spawnCap;   // 单屏下限（用户令：X是「场上始终保持」的下限，不是总额——死一只当场补齐，紧迫感不歇）
+        const floorN = Rogue.run.mode === 'normal' ? 8 : (this.cfg.layer <= 2 ? Math.min(C.spawnCap, 3) : C.spawnCap);   // 单屏下限（用户令：场上始终保持的下限，死一只当场补齐；平民≥8）
         if (this.roomKills < this.quota && this.mobs.length < floorN &&
-            !(this.cfg.layer <= 2 && this.roomKills === 0)) {   // 序章杀过妖才补波：开局2只打完才进下一波
+            !(Rogue.run.mode !== 'normal' && this.cfg.layer <= 2 && this.roomKills === 0)) {   // 序章杀过妖才补波：开局2只打完才进下一波（平民要密度，开局就补满）
           this._nextWave(C);
         } else if (this.roomKills >= this.quota && !(this._wipeWait > 0)) {   // 灭杀清屏后停一拍再走清波流程
           if (this.mobs.length) {                     // 讨伐已满：余妖遁走（不算击杀）
@@ -652,11 +657,11 @@ class RoomScene {
     this.parts.push({ x: x1, y: y1, vx: 30, vy: -20, t: 0, dur: 0.25, color: T.slip, size: 3 });   // 起手光×2（随流派）
     this.parts.push({ x: x1 - 5, y: y1 + 3, vx: -22, vy: -16, t: 0, dur: 0.2, color: T.trail, size: 2 });
   }
-  _fireFx(x, y, rad) {
+  _fireFx(x, y, rad, sparks = 12) {
     this.parts.push({ fire: true, x, y, r: rad, t: 0, dur: 0.5, color: 'rgba(255,105,40,0.5)' });
     this.parts.push({ fire: true, x, y, r: rad * 0.6, t: 0, dur: 0.35, color: 'rgba(255,180,80,0.55)' });   // 内焰双层
     this.parts.push({ scorch: true, x, y, r: rad * 0.8, t: 0, dur: 1.4, color: '' });   // 地表烧痕
-    for (let i = 0; i < 12; i++) {                    // 火星外溅（特效×2）
+    for (let i = 0; i < sparks; i++) {                    // 火星外溅（特效×2）
       const a = Math.random() * Math.PI * 2, v = 40 + Math.random() * 60;
       this.parts.push({ x, y: y - 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.5 - 40, t: 0, dur: 0.5, color: '#ff9f6b', size: 3 });
     }
@@ -1510,8 +1515,10 @@ class RoomScene {
     if (m.bombFuse != null) {
       m.bombFuse -= dt;
       if (m.bombFuse <= 0) {
-        this._fireFx(m.x, m.y, 66);
-        this.shake = 7; this._hitstop(0.05);
+        this._fireFx(m.x, m.y, 84, 20);
+        this._ringFx(m.x, m.y, '#fff2c8', 100, 0.3);    // 白色冲击波（用户令：自爆要炸得显眼）
+        this._ringFx(m.x, m.y, '#ff6b40', 160, 0.45);   // 橙色外环扩散
+        this.shake = 8; this._hitstop(0.05);
         Sfx.play('summon');
         if (d < 74) this._hurtPlayer(Math.round(m.atk * 1.5), m);
         this._killMob(m);
@@ -3128,6 +3135,17 @@ class RoomScene {
         ctx.setLineDash([]);
         ctx.fillStyle = h.kind === 'meteor' ? 'rgba(255,107,129,0.12)' : 'rgba(125,232,154,0.10)';
         ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2); ctx.fill();
+        if (h.kind === 'meteor' && h.t >= h.tele - 0.35) {   // 末0.35秒：陨石本体从画面上方砸下来（用户令补落石）
+          const fp = (h.t - (h.tele - 0.35)) / 0.35;
+          const top = this.mapY - 40;
+          const ry = top + (h.y - top) * fp * fp;              // 平方=加速下坠
+          ctx.strokeStyle = 'rgba(255,159,107,0.55)'; ctx.lineWidth = 3;   // 火尾
+          ctx.beginPath(); ctx.moveTo(h.x, ry - 54 * (1 - fp) - 12); ctx.lineTo(h.x, ry - 8); ctx.stroke();
+          ctx.fillStyle = '#4a3226';                                     // 陨石本体
+          ctx.beginPath(); ctx.arc(h.x, ry, 9, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ff9f6b';                                     // 火头
+          ctx.beginPath(); ctx.arc(h.x, ry + 3, 5, 0, Math.PI * 2); ctx.fill();
+        }
       } else if (h.kind === 'poison' && h.live > 0) {
         ctx.fillStyle = 'rgba(125,232,154,0.16)';
         ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2); ctx.fill();
