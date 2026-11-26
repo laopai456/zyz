@@ -304,6 +304,13 @@ const Main = {
 
   startNextLayer(layer) {
     Rogue._enterLayer(layer);
+    {   // 平民过了第一关：怂恿重开读狗（用户令）——福利都是真的：origins两红一金起手+开局上品宝物自动装备
+      const r = Rogue.run;
+      if (r.mode === 'normal' && !r._recruitShown && layer >= 2) {
+        r._recruitShown = true;
+        r._recruitTips = ['老实修仙，很枯燥吧？ · 想搏一把？重开选读狗', '读狗：风浪越大鱼越贵 · 开局送高级天赋（两红一金） · 开局送上品宝物一件'];
+      }
+    }
     this.startRoom('combat');
     if (this.room && Rogue.run._waveBet === Rogue.run.wave)
       this.room.banner = { text: '会赢的（押注局）', t: 2.5 };   // 押波注命中横幅（跨关进房；同关推波由 room._waveNext 喊）

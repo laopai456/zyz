@@ -158,6 +158,15 @@ class RoomScene {
       }
     }
 
+    {   // 平民过了第一关的怂恿弹窗（startNextLayer 播种在 run 上）：随本房教学提示一起定格弹出，排最前
+      const rr = Rogue.run;
+      if (rr._recruitTips) {
+        this._tipQueue = this._tipQueue || [];
+        this._tipQueue.unshift(...rr._recruitTips);
+        rr._recruitTips = null;
+      }
+    }
+
     this._flushTips('fight');                         // 教学提示定格收口：关头机制/第1波生死规则（馈赠台等弹窗在台则让位）
   }
 
