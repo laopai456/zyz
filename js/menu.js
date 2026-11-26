@@ -946,7 +946,8 @@ const MenuUI = {
     UI.panel(ctx, x, y, w, h, { border: S.win ? '#4a9a6a' : S.cashout ? '#9a8a4a' : '#9a4a5a', corner: S.win ? '#66cc88' : S.cashout ? '#e8d9a0' : '#ff8a9a' });
     ctx.textAlign = 'center';
     const md = !S.win && !S.cashout && Rogue.run ? CONFIG.ROGUE.MODES[Rogue.run.mode] : null;
-    const dl = md ? (S._dl || (S._dl = U.pick(md.deathLines || [md.deathLine]))) : null;   // 失败标题按档随机抽，钉在本屏结算对象上（每帧重画不闪换）
+    const seaTier = !!md && Rogue.run.mode === 'lever' && (Rogue.run.merit || 0) >= -99;   // 沉海档（爬得到-99，含转正上岸）：上岸梗池，天台档走老池（注意此处 md 是 MODES 对象不是模式名）
+    const dl = md ? (S._dl || (S._dl = U.pick(seaTier && md.deathLinesSea ? md.deathLinesSea : md.deathLines || [md.deathLine]))) : null;   // 失败标题按档随机抽（沉海/天台两池分家），钉在本屏结算对象上（每帧重画不闪换）
     ctx.font = dl ? 'bold 19px "Microsoft YaHei", sans-serif' : 'bold 26px "Microsoft YaHei", sans-serif';
     ctx.save();
     ctx.shadowColor = S.win ? 'rgba(46,204,113,0.5)' : S.cashout ? 'rgba(232,217,160,0.4)' : 'rgba(255,107,129,0.5)'; ctx.shadowBlur = 12;
