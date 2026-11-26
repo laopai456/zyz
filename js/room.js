@@ -2301,19 +2301,19 @@ class RoomScene {
         }
         this.modal = null;
         this._waveDrop();
-      } else if (bid === 'wa_pay') {                  // 交钱过闸：闸口波专用，付清后本台上「继续深入」解锁
-        if (!gate || M.gatePaid || !Rogue.spendMerit(r, gate.toll)) return;
+      } else if (bid === 'wa_pay') {                  // 交钱过闸：闸口波专用，付清后本台上「继续深入」解锁（读狗功德不够=赊账欠更深）
+        if (!gate || M.gatePaid || !Rogue.spendMerit(r, gate.toll, r.mode === 'lever')) return;
         M.gatePaid = true;
-        this.float(`交了买路钱 -${gate.toll}（功德没丢，庄家替你存着）`, '#ffd166', 180, 300, 13);
+        this.float(r.mode === 'lever' ? `欠账过闸 -${gate.toll}（越欠越深，庄家笑纳）` : `交了买路钱 -${gate.toll}（功德没丢，庄家替你存着）`, '#ffd166', 180, 300, 13);
       } else if (bid === 'wa_pledge') {               // 押命抵半：付一成半上限血，闸费对折（每局限2次）
         if (!gate || M.gatePaid || r._pledgeLeft <= 0) return;
         const cost = Math.max(1, Math.round(Talents.maxHp(r) * CONFIG.ROGUE.PLEDGE_PCT));
         const toll = Math.ceil(gate.toll / 2);
         if (r.hp <= cost + 1) { this.float('命不够押的 · 见好就收吧', '#ff9f9f', 180, 300, 12); return; }
-        if (r.merit < toll) { this.float('押了命也凑不齐半价 · 见好就收吧', '#ff9f9f', 180, 300, 12); return; }
+        if (r.mode !== 'lever' && r.merit < toll) { this.float('押了命也凑不齐半价 · 见好就收吧', '#ff9f9f', 180, 300, 12); return; }   // 读狗半价也赊
         r.hp -= cost;
         r._pledgeLeft--;
-        Rogue.spendMerit(r, toll);
+        Rogue.spendMerit(r, toll, r.mode === 'lever');
         M.gatePaid = true;
         const cry = r._pledgeLeft === 0 ? '别人恐惧我贪婪 · 命-' + cost + ' 功德-' + toll + '，买路钱两讫'
                                         : '梭哈是一种智慧 · 命-' + cost + ' 功德-' + toll + '，买路钱两讫';
@@ -2411,8 +2411,8 @@ class RoomScene {
       if (bid === 'ly_go') {                            // 深入 / 缴买路钱过闸
         const next = M.nextLayer, gate = M.gate;
         if (gate) {
-          if (!Rogue.spendMerit(r, gate.toll)) { this.float('功德不够 · 押命抵半或见好就收', '#ff9f9f', 180, 300, 13); return; }
-          this.float(`交了买路钱 -${gate.toll}（功德没丢，庄家替你存着）`, '#ffd166', 180, 300, 13);
+          if (!Rogue.spendMerit(r, gate.toll, r.mode === 'lever')) { this.float('功德不够 · 押命抵半或见好就收', '#ff9f9f', 180, 300, 13); return; }   // 读狗赊账：不够也放行欠更深
+          this.float(r.mode === 'lever' ? `欠账过闸 -${gate.toll}（越欠越深，庄家笑纳）` : `交了买路钱 -${gate.toll}（功德没丢，庄家替你存着）`, '#ffd166', 180, 300, 13);
         } else {
           r.yaoqi = Math.min(CONFIG.ROGUE.YAO_CAP, (r.yaoqi || 0) + 1);   // 深入=贪一刀：妖气+1（守宝妖概率同步上浮）
           const mk = r.yaoqi >= 12 ? '警告无效' : r.yaoqi >= 9 ? '警告两次' : r.yaoqi >= 6 ? '警告一次' : r.yaoqi >= 5 ? '大的要来了' : null;
@@ -2426,10 +2426,10 @@ class RoomScene {
         const cost = Math.max(1, Math.round(Talents.maxHp(r) * CONFIG.ROGUE.PLEDGE_PCT));
         const toll = Math.ceil(gate.toll / 2);
         if (r.hp <= cost + 1) { this.float('命不够押的 · 见好就收吧', '#ff9f9f', 180, 300, 12); return; }
-        if (r.merit < toll) { this.float('押了命也凑不齐半价 · 见好就收吧', '#ff9f9f', 180, 300, 12); return; }
+        if (r.mode !== 'lever' && r.merit < toll) { this.float('押了命也凑不齐半价 · 见好就收吧', '#ff9f9f', 180, 300, 12); return; }   // 读狗半价也赊
         r.hp -= cost;
         r._pledgeLeft--;
-        Rogue.spendMerit(r, toll);
+        Rogue.spendMerit(r, toll, r.mode === 'lever');
         const cry = r._pledgeLeft === 0 ? '别人恐惧我贪婪 · 命-' + cost + ' 功德-' + toll + '，过闸'
                                         : '梭哈是一种智慧 · 命-' + cost + ' 功德-' + toll + '，过闸';
         this.float(cry, '#ff9f6b', 180, 300, 13);
@@ -2568,10 +2568,10 @@ class RoomScene {
       ctx.font = 'bold 12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ff6b81';
       ctx.fillText('此山是我开', W / 2, cy + 12);
       const pledgeCost = Math.max(1, Math.round(Talents.maxHp(r) * CONFIG.ROGUE.PLEDGE_PCT));
-      const canPledge = !M.gatePaid && r._pledgeLeft > 0 && r.hp > pledgeCost + 1 && r.merit >= Math.ceil(gate.toll / 2);
+      const canPledge = !M.gatePaid && r._pledgeLeft > 0 && r.hp > pledgeCost + 1;   // 读狗总台：半价也赊账，功德深浅不论（普通档照旧查功德）
       ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#c9b291';
-      ctx.fillText(`要打此路过，留下买路钱：${gate.toll} 功德。`, W / 2, cy + 26, w - 36);
-      UI.button(ctx, x + 12, cy + 32, 154, 28, M.gatePaid ? '已交钱' : '交买路钱', { id: 'wa_pay', enabled: !M.gatePaid && r.merit >= gate.toll && !lock, color: '#1f6f43', size: 12 });
+      ctx.fillText(`要打此路过，留下买路钱：${gate.toll} 功德。不够？欠着照样过。`, W / 2, cy + 26, w - 36);
+      UI.button(ctx, x + 12, cy + 32, 154, 28, M.gatePaid ? '已交钱' : '交买路钱', { id: 'wa_pay', enabled: !M.gatePaid && !lock, color: '#1f6f43', size: 12 });
       UI.button(ctx, x + w - 166, cy + 32, 154, 28, '押命抵半', { id: 'wa_pledge', enabled: canPledge && !lock, color: '#6d4a2f', border: '#ff9f6b', size: 12 });
       ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';
       ctx.fillText('砍掉一成半上限的命，买路钱减半。每局限两次。', W / 2, cy + 70, w - 36);
@@ -3638,7 +3638,7 @@ class RoomScene {
       if (M.bet) { ctx.font = 'bold 13px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ff9f6b'; ctx.fillText('押层注命中 · 本层收获已×2', W / 2, y + (gate ? 148 : 108)); }
       const bw = 138, bh = 38, bx1 = x + 16, bx2 = x + w - 16 - bw;
       if (gate) {
-        UI.button(ctx, bx1, y + h - 108, bw, bh, `缴钱过闸`, { id: 'ly_go', enabled: r.merit >= gate.toll, color: '#1f6f43' });
+        UI.button(ctx, bx1, y + h - 108, bw, bh, `缴钱过闸`, { id: 'ly_go', enabled: r.mode === 'lever' || r.merit >= gate.toll, color: '#1f6f43' });   // 读狗赊账：欠着照样亮
         UI.button(ctx, bx2, y + h - 108, bw, bh, `押命抵半`, { id: 'ly_pledge', enabled: r._pledgeLeft > 0, color: '#6d4a2f', border: '#ff9f6b' });
         ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';
         ctx.fillText('梭哈是一种智慧', bx2 + bw / 2, y + h - 62);
