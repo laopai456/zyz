@@ -932,7 +932,7 @@ const MenuUI = {
     const nTal = S.talents.length, nEq = S.equip ? S.equip.length : 0;
     const nMisc = (S.gongfa && S.gongfa.length ? 1 : 0) + (S.items && S.items.length ? 1 : 0) + (S.newCodex && S.newCodex.length ? 1 : 0);
     const talH = nTal > 5 ? Math.ceil(nTal / 4) * 16 : nTal ? nTal * 17 : 15;   // 超过5条打包写×数字（用户定），否则屏幕装不下
-    const contentH = (S.retry || st.paid == null ? 21 : 42) + flavor.length * 18     // 正账 + 梗行
+    const contentH = (S.retry || st.paid == null || (!S.win && !S.cashout) ? 21 : 42) + flavor.length * 18   // 死亡屏不再有账目行，正账只占一行     // 正账 + 梗行
       + 18 + talH                                                                    // 心法节
       + 18 + (nEq ? Math.min(nEq, 4) * 16 + (nEq > 4 ? 15 : 0) : 15)                 // 装备节
       + nMisc * 16;
@@ -969,7 +969,6 @@ const MenuUI = {
     else if (st.paid != null) {
       if (S.win) line(`头奖+150 · 收手奖+${st.base} · 净剩+${st.keep} → 共 ${st.paid}`);
       else if (S.cashout) line(`收手奖+${st.base} · 净剩带走+${st.keep} → 共 ${st.paid}`);
-      else line(`应收 ${st.base + st.keep} · 力尽折半 → 入账 ${st.paid}`);
     } else line(`本局功德 +${S.merit != null ? S.merit : 0}（已入账）`);
     line(`${S.death ? '倒在了' : '走到了'}第 ${S.layer} 层 · 第 ${S.wave != null ? S.wave : '?'} 波 · Lv.${S.lv} · 斩妖 ${S.kills}`);   // 活着收手/通关不说「倒在」（盲测赵姐：我人没死怎么就倒了）
     // 梗行（上面已攒好）：给心法/装备两节留足位置，有富余才上，装不下从尾砍
