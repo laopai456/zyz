@@ -968,9 +968,9 @@ const MenuUI = {
       line('本局功德 +0');   // 两个按钮各干什么，按钮底下有小字，不在这里绕圈
     }
     else if (st.paid != null) {
-      if (S.win) line(`头奖+150 · 收手奖+${st.base} · 净剩+${st.keep} → 共 ${st.paid}`);
-      else if (S.cashout) line(`收手奖+${st.base} · 净剩带走+${st.keep} → 共 ${st.paid}`);
-    } else line(`本局功德 +${S.merit != null ? S.merit : 0}（已入账）`);
+      if (S.win) line(`头奖+150 · 盘缠+${st.base} · 功德带四成+${st.keep} → 共 ${st.paid}`);
+      else if (S.cashout) line(`盘缠+${st.base} · 功德带四成+${st.keep} → 共 ${st.paid}`);
+    } else line(`本局功德 +${S.merit != null ? S.merit : 0}（存进香火了）`);
     line(`${S.death ? '倒在了' : '走到了'}第 ${S.layer} 层 · 第 ${S.wave != null ? S.wave : '?'} 波 · Lv.${S.lv} · 斩妖 ${S.kills}`);   // 活着收手/通关不说「倒在」（盲测赵姐：我人没死怎么就倒了）
     // 梗行（上面已攒好）：给心法/装备两节留足位置，有富余才上，装不下从尾砍
     const reserve = 18 + talH + 18 + 18 + Math.min(nEq, 4) * 16 + 15;

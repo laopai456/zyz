@@ -2297,8 +2297,8 @@ class RoomScene {
         if (!gate || M.gatePaid || r._pledgeLeft <= 0) return;
         const cost = Math.max(1, Math.round(Talents.maxHp(r) * CONFIG.ROGUE.PLEDGE_PCT));
         const toll = Math.ceil(gate.toll / 2);
-        if (r.hp <= cost + 1) { this.float('血不够押的 · 收手吧', '#ff9f9f', 180, 300, 12); return; }
-        if (r.merit < toll) { this.float('押了血也凑不齐半价 · 收手吧', '#ff9f9f', 180, 300, 12); return; }
+        if (r.hp <= cost + 1) { this.float('血不够押的 · 见好就收吧', '#ff9f9f', 180, 300, 12); return; }
+        if (r.merit < toll) { this.float('押了血也凑不齐半价 · 见好就收吧', '#ff9f9f', 180, 300, 12); return; }
         r.hp -= cost;
         r._pledgeLeft--;
         Rogue.spendMerit(r, toll);
@@ -2399,7 +2399,7 @@ class RoomScene {
       if (bid === 'ly_go') {                            // 深入 / 缴买路钱过闸
         const next = M.nextLayer, gate = M.gate;
         if (gate) {
-          if (!Rogue.spendMerit(r, gate.toll)) { this.float('功德不够 · 押血抵半或收手', '#ff9f9f', 180, 300, 13); return; }
+          if (!Rogue.spendMerit(r, gate.toll)) { this.float('功德不够 · 押血抵半或见好就收', '#ff9f9f', 180, 300, 13); return; }
           this.float(`交了买路钱 -${gate.toll}（功德没丢，庄家替你存着）`, '#ffd166', 180, 300, 13);
         } else {
           r.yaoqi = Math.min(CONFIG.ROGUE.YAO_CAP, (r.yaoqi || 0) + 1);   // 深入=贪一刀：妖气+1（守宝妖概率同步上浮）
@@ -2413,8 +2413,8 @@ class RoomScene {
         if (!gate || r._pledgeLeft <= 0) return;
         const cost = Math.max(1, Math.round(Talents.maxHp(r) * CONFIG.ROGUE.PLEDGE_PCT));
         const toll = Math.ceil(gate.toll / 2);
-        if (r.hp <= cost + 1) { this.float('血不够押的 · 收手吧', '#ff9f9f', 180, 300, 12); return; }
-        if (r.merit < toll) { this.float('押了血也凑不齐半价 · 收手吧', '#ff9f9f', 180, 300, 12); return; }
+        if (r.hp <= cost + 1) { this.float('血不够押的 · 见好就收吧', '#ff9f9f', 180, 300, 12); return; }
+        if (r.merit < toll) { this.float('押了血也凑不齐半价 · 见好就收吧', '#ff9f9f', 180, 300, 12); return; }
         r.hp -= cost;
         r._pledgeLeft--;
         Rogue.spendMerit(r, toll);
@@ -2550,7 +2550,7 @@ class RoomScene {
     UI.button(ctx, x + w - 166, cy + 4, 154, 34, '见好就收', { id: 'wa_cash', enabled: !lock, color: '#4a4480', size: 13 });
     ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';
     ctx.fillText('妖气 +1，之后每波奖励更多，也更危险。', x + 89, cy + 50, 160);
-    ctx.fillText('带走净剩的四成（最多 120）。', x + w - 89, cy + 50, 160);
+    ctx.fillText('这局功德能带走四成（最多 120）。', x + w - 89, cy + 50, 160);
     cy += 58;
     if (gate) {                                     // 闸口区（读狗×3闸费照旧；牌局进行中同置灰）
       ctx.font = 'bold 12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ff6b81';
@@ -3465,7 +3465,7 @@ class RoomScene {
         ctx.font = 'bold 17px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#e8d9a0';
         ctx.fillText(`第 ${r.wave} 波清完`, W / 2, y + 40);
         ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#9aa8dd';
-        ctx.fillText('带走一件＝这局就收手，宝物下局开局上身', W / 2, y + 62);
+        ctx.fillText('带走一件＝这局就到头，宝物下局开局上身', W / 2, y + 62);
         const cw = 96, gap = 8, x0 = x + (w - (n * cw + (n - 1) * gap)) / 2, cy0 = y + 80;
         M.opts.forEach((it, i) => {                   // 货摆台面：一件一卡一「带走」（2026-11-25 赵姐盲测：三件货叠三条带走它=眼晕）
           const cx0 = x0 + i * (cw + gap);
@@ -3500,7 +3500,7 @@ class RoomScene {
       ctx.font = 'bold 17px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#e8d9a0';
       ctx.fillText(`第 ${r.wave} 波清完了`, W / 2, y + 28);
       ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#9aa8dd';
-      ctx.fillText('带走一件＝收手离场（宝物下局开局上身）；继续深入不带走。', W / 2, y + 48);
+      ctx.fillText('带走一件＝这局到头（宝物下局开局上身）；继续深入不带走。', W / 2, y + 48);
       let cy = y + 58;
       const cw = 104, gap = 8, x0 = x + (w - (n * cw + (n - 1) * gap)) / 2;
       M.opts.forEach((it, i) => {                     // 挑宝区：一件一卡一「带走」，品阶色卡面
@@ -3519,10 +3519,10 @@ class RoomScene {
       });
       cy += cardH + 10;
       UI.button(ctx, x + 12, cy + 4, 154, 34, '继续深入', { id: 'wa_go', enabled: !(gate && !M.gatePaid), color: '#1f6f43', border: '#7fce9e', size: 13 });
-      UI.button(ctx, x + w - 166, cy + 4, 154, 34, '收手离场', { id: 'wa_cash', color: '#4a4480', size: 13 });
+      UI.button(ctx, x + w - 166, cy + 4, 154, 34, '见好就收', { id: 'wa_cash', color: '#4a4480', size: 13 });
       ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';
       ctx.fillText('妖气 +1，之后每波奖励更多，也更危险。', x + 89, cy + 50, 160);
-      ctx.fillText('带走净剩的四成（最多 120）。', x + w - 89, cy + 50, 160);
+      ctx.fillText('这局功德能带走四成（最多 120）。', x + w - 89, cy + 50, 160);
       cy += 58;
       if (gate) {                                     // 闸口区：付不起可押血抵半，再不行只能收手
         ctx.font = 'bold 12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ff6b81';
@@ -3630,7 +3630,7 @@ class RoomScene {
         UI.button(ctx, bx2, y + h - 108, bw, bh, `押血抵半`, { id: 'ly_pledge', enabled: r._pledgeLeft > 0, color: '#6d4a2f', border: '#ff9f6b' });
         ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';
         ctx.fillText('梭哈是一种智慧', bx2 + bw / 2, y + h - 62);
-        UI.button(ctx, bx1, y + h - 52, bw, bh, '收手离场', { id: 'ly_cash', color: '#4a4480' });
+        UI.button(ctx, bx1, y + h - 52, bw, bh, '见好就收', { id: 'ly_cash', color: '#4a4480' });
       } else {
         UI.button(ctx, bx1, y + h - 108, bw, bh, '深 入', { id: 'ly_go', color: '#1f6f43' });
         const betCost = CONFIG.ROGUE.LAYER_BET.base + CONFIG.ROGUE.LAYER_BET.per * M.nextLayer;
@@ -3638,7 +3638,7 @@ class RoomScene {
         ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';
         ctx.fillText((r.yaoqi || 0) >= 5 ? '小玩怡情 · 上头灰飞烟灭' : '别人恐惧我贪婪', bx1 + bw / 2, y + h - 62);
         ctx.fillText('打工一辈子还在打工，梭哈一把住皇宫', bx2 + bw / 2, y + h - 62);
-        UI.button(ctx, bx1, y + h - 52, bw, bh, '收手结算', { id: 'ly_cash', color: '#4a4480' });
+        UI.button(ctx, bx1, y + h - 52, bw, bh, '见好就收', { id: 'ly_cash', color: '#4a4480' });
         if (canRedraw) {
           const afford = Save.data.daily.amount >= CONFIG.ROGUE.XIANG_REROLL_COST;
           UI.button(ctx, bx2, y + h - 52, bw, bh, '重玩·香火100', { id: 'ly_redraw', enabled: afford, size: 11, color: '#5a4326', border: '#d9b45a' });
