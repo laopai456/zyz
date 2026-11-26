@@ -29,7 +29,7 @@ const Events = {
     ranxue:   { name: '燃血诀', desc: '伤害+30%；每秒流失1%上限气血', shuang: true },
     pofu:     { name: '破釜',   desc: '满血时伤害+50%；掉血即失效', shuang: true },
     gudu:     { name: '搏命',   desc: '血<40%伤害+30%；血>70%受伤+50%', shuang: true },
-    xueji:    { name: '血祭',   desc: '击杀回10气血；灵力获取减半', shuang: true },
+    xueji:    { name: '血祭',   desc: '击杀回 10 心；灵力获取减半', shuang: true },
     xunlei:   { name: '迅雷罡', desc: '攻速+35%；伤害-20%', shuang: true },
     huangquan:{ name: '黄泉逆行', desc: '血<20%受伤减半且伤害+50%；血>80%受伤+20%', shuang: true },
     sanwei:   { name: '三昧真火', desc: '技能范围+40%；技能冷却+30%', shuang: true },

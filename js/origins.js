@@ -22,13 +22,13 @@ const Origins = {
     { id: 'jianzhong', name: '剑冢悟剑', tier: 2, desc: '技能冷却 -10%' },
     // ---- 异命（紫） ----
     { id: 'tiansha', name: '天煞孤星', tier: 3, desc: '攻击 +12%，受伤 +8%', unlock: 300 },
-    { id: 'buzhui',  name: '不堕轮回', tier: 3, desc: '每层开始回复 15% 气血', unlock: 300 },
+    { id: 'buzhui',  name: '不堕轮回', tier: 3, desc: '每层开始回复 15% 心', unlock: 300 },
     // ---- 仙命（金） ----
-    { id: 'shashen', name: '煞气护体', tier: 4, desc: '击杀回复 +6 气血', unlock: 800 },
+    { id: 'shashen', name: '煞气护体', tier: 4, desc: '击杀回复 +6 心', unlock: 800 },
     { id: 'gongde',  name: '功德金身', tier: 4, desc: '击杀功德获取 +20%', unlock: 800 },
     { id: 'xianlin', name: '仙人指路', tier: 4, desc: '移速 +15%，技能冷却 -15%', unlock: 800 },
     // ---- 禁忌命（红） ----
-    { id: 'tidie',   name: '禁忌·替死', tier: 5, desc: '致命伤免死回30%气血（每层一次）', unlock: 1500 },
+    { id: 'tidie',   name: '禁忌·替死', tier: 5, desc: '致命伤免死回 30% 的心（每层一次）', unlock: 1500 },
     { id: 'duoshe',  name: '夺舍重修', tier: 5, desc: '攻击 +25%，受伤 +15%', unlock: 1500 },
     { id: 'nitian',  name: '逆天改命', tier: 5, desc: '心上限 +2，开局功德 +200', unlock: 1500 },
     { id: 'buhua',   name: '不坏金身', tier: 4, desc: '受控时长减半，每中一次控回 1 灵力', unlock: 800 },
@@ -48,7 +48,7 @@ const Origins = {
     // ---- 成长命格（绿起步，随波蜕变；越往后越慢：4/10/18/26 波四道坎，金→红最难破） ----
     { id: 'xuejingG', name: '血晶', tier: 1, growth: true,
       names: ['血晶', '血玉', '血珀', '血河图', '禁忌·血河'],
-      descs: ['击杀回复 +2 气血', '击杀回复 +4 气血', '击杀回复 +8 气血', '击杀回复 +14 气血', '击杀回复 +24 气血'],
+      descs: ['击杀回复 +2 心', '击杀回复 +4 心', '击杀回复 +8 心', '击杀回复 +14 心', '击杀回复 +24 心'],
       thresholds: [4, 10, 18, 26] },
     { id: 'potongG', name: '破铜', tier: 1, growth: true,
       names: ['破铜', '铜精', '铜魂', '金铁图', '禁忌·金铁'],
@@ -76,7 +76,7 @@ const Origins = {
     { id: 'shuangtiao', name: '挑花眼', tier: 4, desc: '收手挑宝变四选一', unlock: 800 },
     { id: 'zhaocaijin', name: '开箱有喜', tier: 4, desc: '波间补给功德翻倍，附带装备品阶更亮', unlock: 800 },
     { id: 'jubao',      name: '聚宝盆', tier: 4, desc: '奇遇功德翻倍', unlock: 800 },
-    { id: 'yaoxiang',   name: '药力浑厚', tier: 4, desc: '行囊里的回血丹药效力 +50%', unlock: 800 },
+    { id: 'yaoxiang',   name: '药力浑厚', tier: 4, desc: '行囊里的回春丹效力 +50%', unlock: 800 },
     { id: 'sanjia',     name: '回头客', tier: 4, desc: '妖商心情好，买丹送一颗', unlock: 800 },
     { id: 'jianduo',    name: '长见识', tier: 4, desc: '每件事处理完，功德 +5', unlock: 800 },
     { id: 'touzhu',     name: '灵台清明', tier: 4, desc: '每层开始灵力 +3', unlock: 800 },
