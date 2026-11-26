@@ -995,7 +995,7 @@ const MenuUI = {
         ctx.fillText(`${e.t.name} ×${e.n}`, W / 2 - 64, cy, 104);
         ctx.textAlign = 'left';
         ctx.fillStyle = '#6f7590';
-        ctx.fillText(e.t.desc, x + 116, cy, w - 136);
+        ctx.fillText(e.t.desc, x + 152, cy, w - 172);   // 词条列从名字格右缘(168)外起笔，留固定间隔（用户点破两列挤一起）
         ctx.textAlign = 'center';
         cy += 17;
       });
@@ -1021,11 +1021,6 @@ const MenuUI = {
     if (S.retry) {
       UI.button(ctx, x + 24, y + h - 46, 124, 36, '我命由我不由天', { id: 'retryRoom', color: '#1f6f43', border: '#7fce9e', size: 12 });
       UI.button(ctx, x + 156, y + h - 46, 124, 36, '认命', { id: 'toMenu', color: '#4a4480' });
-      ctx.font = '10px "Microsoft YaHei", sans-serif';   // 按钮底下各一行小字：干什么一眼对上号
-      ctx.fillStyle = '#9fd8b2';
-      ctx.fillText('重打这一波 · 功德先不算', x + 86, y + h - 2);
-      ctx.fillStyle = '#9aa3c4';
-      ctx.fillText('功德入账 · 回山门', x + 218, y + h - 2);
     } else {
       UI.button(ctx, x + 80, y + h - 46, w - 160, 36, '返回山门', { id: 'toMenu', color: '#4a4480' });
     }
