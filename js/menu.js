@@ -926,14 +926,8 @@ const MenuUI = {
     if (S.cashout && S.layer < 5) flavor.push('庄家嘀咕：格局小了');
     if (!S.win && !S.retry && st.paid != null) {
       if (st.paid <= 10) flavor.push('这是一个从零到负数的故事');            // 拟股喵喵开场白：负债人生
-      else if (st.paid < 80) flavor.push('本局战绩：关灯吃面');
-      const lever = Rogue.run && Rogue.run.mode === 'lever';               // 读狗：失败标题池自带味，行内不再叠层嘲讽
       if (Rogue.run && Rogue.run._waveBet) flavor.push('问你赢了输了——你说悟了');
-      if (!lever) {
-        if (S.layer <= 3) flavor.push('谁家孩子天天哭，哪个上桌天天输');
-        else if (S.layer <= 5) flavor.push('不是妖物害了你，是这乱世害了你啊');
-        else if (S.layer <= 6) flavor.push('事到如今，最对不起的就是家人……');
-      }
+      // 战绩评级行（关灯吃面）+输家嘲讽三连已删（用户令：抢死亡大标题的注意力，多余）
     }
     const nTal = S.talents.length, nEq = S.equip ? S.equip.length : 0;
     const nMisc = (S.gongfa && S.gongfa.length ? 1 : 0) + (S.items && S.items.length ? 1 : 0) + (S.newCodex && S.newCodex.length ? 1 : 0);
