@@ -127,6 +127,7 @@ const CONFIG = {
             windupRing: 0.8, windupCharge: 0.7, windupSummon: 0.9 },
     MOBS_PER_ROOM: [3, 5],   // (已废弃，被讨伐配额制取代，留作兼容)
     XP_PER_KILL: 8, MERIT_PER_KILL: 1, SHENLI_PER_KILL: 1, SHENLI_CAP: 20,
+    SKILL_SHENLI: 10,                     // 一转后技能每次吃灵力（用户定起步值10；一转前照旧免费自动放；CD保留当节奏闸，灵力不够=哑火）
     ELITE_WIN: { merit: 25, shenli: 3 },               // （缚妖阵已退役，字段留作兼容）
     ELITE_LOSE_PENALTY: 20,
     ELITE_TEACH: { bonusMerit: 45, bonusShenli: 3 },

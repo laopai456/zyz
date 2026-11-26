@@ -482,6 +482,7 @@ class RoomScene {
     if (this.lungeT > 0) this.lungeT = Math.max(0, this.lungeT - dt);
     if (this.swingT > 0) this.swingT = Math.max(0, this.swingT - dt);
     this.atkTimer -= dt; this.skillCd = Math.max(0, this.skillCd - dt);
+    if (this._shenliTipT > 0) this._shenliTipT -= dt;
     this._dashCd = Math.max(0, this._dashCd - dt);
     if (this._graceT > 0) this._graceT -= dt;         // 迟疑：波开头三秒妖物慢半拍的计时
     if (this.frozen > 0) { this.frozen -= dt; this.walkTo = null; }   // 冰冻：移动锁（解除前走不动）
@@ -968,7 +969,17 @@ class RoomScene {
   // 返回 true=已施放（消耗冷却）；false=落空/条件不足（不耗冷却）
   _castSkill(mult, center) {
     const r = Rogue.run;
-    if (r.branch1 === 'gui') return this._castGui(mult);
+    const sc = r.branch1 ? CONFIG.ROGUE.SKILL_SHENLI : 0;       // 一转后技能吃灵力（用户定起步10；一转前照旧免费——新手期不添负担）
+    if (sc && r.shenli < sc) {                                  // 灵力不够：哑火，半秒后再试，三秒提一句免刷屏
+      this.skillCd = Math.max(this.skillCd, 0.5);
+      if (!(this._shenliTipT > 0)) { this._shenliTipT = 3; this.float('灵力不够 · 技能哑火', '#9aa0b5', 180, this.mapY + 100, 11); }
+      return false;
+    }
+    if (r.branch1 === 'gui') {
+      const ok = this._castGui(mult);
+      if (ok && sc) r.shenli -= sc;                             // 鬼仙技能同样吃灵力：召出去了才扣
+      return ok;
+    }
     const S = this._fuSkill(r);
     if (this.skillCd > 0) return false;
     const dmgM = mult * (1 + 0.2 * Talents.count(r, 42));       // 敕令：技能伤害+20%
@@ -1019,6 +1030,7 @@ class RoomScene {
       if (r.branch2 === 'tianshi') SkillFx.play('skill_taoist_tianshi', this, { cx, cy, rad });   // 五雷正法：独立条目
       else SkillFx.play('skill_taoist', this, { cx, cy, rad, branch2: r.branch2 });   // 撒火符：独立条目（含流派色环）
       this.float(`${S.name}！`, '#c8a2ff', cx, cy - 34, 13);
+      if (sc) r.shenli -= sc;                         // 灵力账：真放出去了才扣（落空免扣）
       if (r.branch1 === 'fu') {                         // 符修一转：散符——左右两枚副符齐掷
         for (const off of [-60, 60]) {
           const ox = U.clamp(cx + off, 16, CONFIG.ROOM.COLS * CONFIG.ROOM.TILE - 16), oy = cy + U.randInt(-15, 15);
@@ -2672,7 +2684,7 @@ class RoomScene {
     ctx.fillStyle = inDebt ? '#ff6b81' : '#ffd166';
     ctx.fillText(inDebt ? `功德 ${r.mode === 'lever' ? '-99999' : r.merit} · 透支`
       : `功德 ${r.merit}`, W - 10, 20);
-    ctx.fillStyle = '#c8a2ff'; ctx.fillText(`灵力 ${r.shenli}/${CONFIG.ROGUE.SHENLI_CAP}`, W - 10, 38);
+    ctx.fillStyle = '#c8a2ff'; ctx.fillText(`灵力 ${r.shenli}/${CONFIG.ROGUE.SHENLI_CAP}${r.branch1 ? ' · 技能-' + CONFIG.ROGUE.SKILL_SHENLI + '/次' : ''}`, W - 10, 38);
     ctx.fillStyle = '#7de89a'; ctx.fillText(`战力 ${Equip.power(r)}`, W - 10, 56);
     ctx.fillStyle = (r.yaoqi || 0) >= 5 ? '#ff6b81' : '#ff9f6b';   // 红字阈值适配波流（最多深入8次）：≥5 就上头警告
     ctx.fillText((r.yaoqi || 0) >= 5 ? `妖气 ${r.yaoqi} · 上头灰飞烟灭`
