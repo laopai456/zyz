@@ -642,6 +642,60 @@ const Events = {
         } },
       ],
     },
+    {
+      id: 'dangxin', title: '妖市当铺 · 当心根',
+      text: '柜后的老妖咧着嘴：「命根子也能当。利息嘛——嘿嘿，当出去的，可就长不回来了。」',
+      cond: r => r.mode === 'lever' || r.mode === 'whale',   // 赌狗/氪佬限定（平民心太少，扣不起）
+      choices: [
+        { label: '当两条心根', fx: r => {
+          r.maxHpBonus -= 2;
+          r.hp = Math.min(r.hp, Talents.maxHp(r));
+          r.merit += Math.round(180 * Talents.evMult(r));
+          return '两条心根进了柜台，当票飘进钱袋。心上限 -2——长不回来了，功德 +180。';
+        } },
+        { label: '攥紧胸口走人', fx: r => '你捂着心口出去。老妖在背后笑：「还会回来的。」' },
+      ],
+    },
+    {
+      id: 'xuechou', title: '桌角血筹',
+      text: '赌桌缝里卡着一支血筹，筹身刻着小字：「按指为誓，一命换一物。」',
+      cond: r => r.mode === 'lever' || r.mode === 'whale',
+      choices: [
+        { label: '按指接筹', fx: r => {
+          r.maxHpBonus -= 1;
+          r.hp = Math.min(r.hp, Talents.maxHp(r));
+          r.stoneHave = (r.stoneHave || 0) + 2;   // 不给宝物：随机宝物可能带hpFlat词缀净赚心上限，白嫖洞（实测+15）——改奇石充能，血换灭杀爆发
+          return '血珠按进筹身，一颗温热的奇石滚了出来。（心上限 -1，长不回来；奇石 +2）';
+        } },
+        { label: '不碰它', fx: r => '血筹上的小字好像在笑。你没接。' },
+      ],
+    },
+    {
+      id: 'rengxin', title: '没人认领的心',
+      text: '台角滚着一颗温热的心，庄家一拍惊堂木：「三局无人认领——归你了。」',
+      choices: [
+        { label: '收下', fx: r => {
+          r.maxHpBonus += 1;
+          r.hp = Math.min(Talents.maxHp(r), r.hp + 1);   // 照洗髓丹先例补一颗当前心
+          return '它跳得很欢，像刚赢了一把。心上限 +1。';
+        } },
+        { label: '不捡，怕烫手', fx: r => '你没碰。那颗心自己跳下台，不知滚去了哪局。' },
+      ],
+    },
+    {
+      id: 'zhuanggu', title: '壮骨汤',
+      text: '后厨老妖守着一锅浓汤：「喝了它，骨头扛打——灵力结算，概不赊欠。」',
+      choices: [
+        { label: '喝一碗（灵力 -4）', fx: r => {
+          if (r.shenli < 4) return '灵力不够，汤再香也只能咽口水。';
+          r.shenli -= 4;
+          r.maxHpBonus += 1;
+          r.hp = Math.min(Talents.maxHp(r), r.hp + 1);
+          return '汤入喉，骨头发暖。心上限 +1。';
+        } },
+        { label: '不喝', fx: r => '老妖撇撇嘴：「不喝拉倒，别挡着锅。」' },
+      ],
+    },
   ],
 
 

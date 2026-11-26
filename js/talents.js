@@ -9,8 +9,12 @@
 // 三选一按品阶加权抽，开局无重抽；重玩唯一途径见过层弹窗
 // ============================================================
 const Talents = {
-  TIERS: ['白', '绿', '蓝', '紫', '金', '红'],
+  TIERS: ['白', '绿', '蓝', '紫', '金', '红', '七彩'],
   TIER_COLOR: ['#e6eaf4', '#7de89a', '#6ab4f0', '#c8a2ff', '#ffd166', '#ff6b81'],
+  tierColor(tier) {                                // 七彩档流动光效：色相循环（每帧重画自带动画）；其余档静态
+    if (tier === 6) return `hsl(${Math.floor(performance.now() / 12) % 360},85%,62%)`;
+    return this.TIER_COLOR[tier] || '#ffe66d';
+  },
 
   DATA: [
     // ---- 白阶（tier0）：基础战斗层数，随层指数爆发 ----
@@ -122,6 +126,8 @@ const Talents = {
     { id: 73, name: '虚弱符', desc: '命中的妖移速 -15%，叠3层', tier: 1, max: 1, unlock: 0 },
     // ---- 动态系（每关随机激活一条未拥有天赋，本关有效） ----
     { id: 74, name: '随缘', desc: '每关随机激活一条天赋（本关有效）', tier: 4, max: 1, unlock: 800 },
+    { id: 75, name: '命硬', desc: '心上限 +3/层（读狗·氪佬限定）', tier: 6, max: 2, unlock: 0, modes: ['lever', 'whale'],
+      v: s => `心上限+${Math.round(3 * s)}` },   // 七彩首条：赌狗局心是赌本，氪佬吃复活的肉盾盘
     // ---- 转职系天赋（branch 限定：一转后入池，系内三流派共用） ----
     { id: 42, name: '敕令', desc: '技能伤害 +20%',             tier: 3, max: 1, unlock: 0, branch: 'fu' },
     { id: 43, name: '符阵', desc: '技能范围+25%·剑客攻距+12',  tier: 4, max: 1, unlock: 0, branch: 'fu' },
@@ -168,6 +174,7 @@ const Talents = {
       case 2: return 0.8 + n / (2.5 * h);                          // 蓝：L1 0.8 → 终关1.2
       case 3: return 1.0;                                          // 紫：恒定
       case 4: return Math.max(0.4, 1.3 - n / (2.5 * h));           // 金：L1 1.30 → 终关0.9
+      case 6: return 1.0;                                          // 七彩：恒定（心数要可预期，不随层漂）
       default: return Math.max(0.3, 1.6 - n / h);                  // 红：L1 1.59 → 终关0.6
     }
   },
@@ -191,7 +198,8 @@ const Talents = {
     const pool = this.DATA.filter(t =>
       (t.junk || Save.data.unlockedTalents.includes(t.id)) && this.count(run, t.id) < t.max &&
       (!t.cls || t.cls === run.cls) && (!t.branch || t.branch === run.branch1) &&
-      (!t.eliteOnly || run.layer >= CONFIG.diffOf(run).curve.eliteAt));   // 盘面/精英房专属天赋按档 eliteAt 前不进池（一场就废的陷阱 pick）
+      (!t.eliteOnly || run.layer >= CONFIG.diffOf(run).curve.eliteAt) &&
+      (!t.modes || t.modes.includes(run.mode)));   // 模式限定天赋：七彩命硬只进读狗/氪佬池
     const picks = [];
     let guard = 0;
     while (picks.length < 3 && pool.length && guard++ < 12) {
@@ -299,7 +307,7 @@ const Talents = {
   onPick(run, id) {
     const mhBefore = this.maxHp(run);
     this.add(run, id);
-    if (id === 3) {                                   // 强体：只补上限差值（血是押注本金，白送回满口已封）
+    if (id === 3 || id === 75) {                      // 强体/命硬：只补上限差值（血是押注本金，白送回满口已封）
       const gain = this.maxHp(run) - mhBefore;
       if (gain > 0) run.hp = Math.min(this.maxHp(run), run.hp + gain);
     }
@@ -311,7 +319,7 @@ const Talents = {
   },
   maxHp(run) {
     const eq = Equip.stats(run);
-    return Math.round((CONFIG.ROGUE.MODES[run.mode].hearts + run.maxHpBonus + this.stack(run, 3) + (Events.has(run, 'jingang') ? 2 : 0) + (eq.hpFlat || 0) + Origins.hpFlat(run) + (this.count(run, 53) ? this.gstage(run, 53) : 0)) * (1 - (eq.yaoMaxHpCut || 0) / 100));   // v9.5：基础心=难度分化；强体+1心/层，金刚+2心，心火（成长）随波+心
+    return Math.round((CONFIG.ROGUE.MODES[run.mode].hearts + run.maxHpBonus + this.stack(run, 3) + (Events.has(run, 'jingang') ? 2 : 0) + (eq.hpFlat || 0) + Origins.hpFlat(run) + (this.count(run, 53) ? this.gstage(run, 53) : 0) + 3 * this.stack(run, 75)) * (1 - (eq.yaoMaxHpCut || 0) / 100));   // v9.5：基础心=难度分化；强体+1心/层，金刚+2心，心火（成长）随波+心，命硬+3心/层（七彩·读狗氪佬限定）
   },
   atk(run) {
     let a = heroAtk(run.cls, run.lv) * this.atkMult(run);

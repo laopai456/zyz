@@ -3300,7 +3300,7 @@ class RoomScene {
       M.picks.forEach((t0, i) => {
         const t = Talents.tview(t0, Rogue.run);         // 成长天赋：显示当前阶段名/阶/描述
         const x = 24 + i * 106, y = 170, w = 100, h = 170;
-        const tcv = t.tier !== undefined ? Talents.TIER_COLOR[t.tier] : '#ffe66d';
+        const tcv = t.tier !== undefined ? Talents.tierColor(t.tier) : '#ffe66d';   // 七彩档流动光效
         UI.button(ctx, x, y, w, h, ' ', { id: 'talent' + i, color: '#2b3050' });
         ctx.fillStyle = tcv; ctx.fillRect(x + 4, y + 4, w - 8, 3);       // 品阶色条（白绿蓝紫金红）
         ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = tcv;

@@ -133,7 +133,7 @@ const CONFIG = {
     AMBUSH: { count: 3, merit: 6 },
     CHEST: { meritMin: 6, meritMax: 14, shenli: 2 },
     DRAFT_TIER_W: [50, 25, 12, 8, 3.5, 1.5],  // 命格六档权重（凡/灵/玄/异/仙/禁忌）
-    TALENT_TIER_W: [40, 24, 16, 10, 6, 4],    // 天赋六档权重（白/绿/蓝/紫/金/红）
+    TALENT_TIER_W: [40, 24, 16, 10, 6, 4, 1.2],    // 天赋七档权重（白/绿/蓝/紫/金/红/七彩）——七彩仅读狗/氪佬入池
     XIANG_RATE: 5,               // 今日香火：挂机每分钟累积（午夜清零）
     XIANG_REROLL_COST: 100,      // 香火兑换一次命格重抽的价钱
     IDLE_DMG_MULT: 0.7,          // 挂机托管伤害折损（手动操作全额，鼓励动手）
