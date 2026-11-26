@@ -358,7 +358,9 @@ const Main = {
   // 首败重打：恢复到本波开打前（midrun 快照，每波开打前落盘），HP 回满——是重开本波，不是继续，也不回退到关头
   retryRoom() {
     if (!Save.data.midrun) return this.abandonRun();
+    const deaths = Rogue.run ? (Rogue.run._deaths || 0) : 0;   // 死亡数不随快照回滚（用户令封无限卡：快照里 _deaths=0，重打后再死会重新算首死）
     this.resumeRun();
+    Rogue.run._deaths = Math.max(Rogue.run._deaths || 0, deaths);
     Rogue.run.hp = Talents.maxHp(Rogue.run);        // 重打按文案回满
   },
 
