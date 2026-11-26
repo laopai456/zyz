@@ -1471,7 +1471,8 @@ class RoomScene {
     const r = Rogue.run;
     if (this.waveMode && r.wave === 1) {              // 新手第一课：第1波定格弹窗讲生死规则（2026-11-25 赵姐盲测：被碰死一脸懵；用户令定格）
       this._tipQueue = this._tipQueue || [];
-      this._tipQueue.unshift('被妖物碰到就会掉心 · 心空了就出局');
+      this._tipQueue.unshift(Talents.maxHp(r) <= 1 ? '被妖物碰到也会阵亡 · 你只有一条命'   // 一条命的档（平民）：掉心话不通，说人话
+                                                   : '被妖物碰到就会掉心 · 心空了就出局'); // 多心的档：掉的确实是心
       return;
     }
     this.banner = { text: stg && stg.note ? `第 ${r.wave} 波 · ${stg.note}` : `第 ${r.wave} 波`, t: 2.2 };
