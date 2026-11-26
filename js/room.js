@@ -2838,8 +2838,15 @@ class RoomScene {
           ctx.strokeStyle = `rgba(255,107,129,${(0.28 + 0.12 * Math.sin(tw / 160)).toFixed(3)})`; ctx.lineWidth = 3;
           ctx.beginPath(); ctx.arc(m.x, m.y - 12, 30 * m.scale / 1.5 + 4, 0, Math.PI * 2); ctx.stroke();
         }
-        if (m.bombFuse != null && m.bombFuse > 0) {       // 自爆引信：红闪
-          ctx.fillStyle = `rgba(255,90,60,${(0.3 + 0.3 * Math.abs(Math.sin(tw / 55))).toFixed(3)})`;
+        if (m.bombFuse != null && m.bombFuse > 0) {       // 自爆引信：红闪 + 地上虚化爆圈（74=真实炸伤半径，边缘渐隐不给像素线）
+          const pulse = Math.abs(Math.sin(tw / 55));
+          const g2 = ctx.createRadialGradient(m.x, m.y, 12, m.x, m.y, 74);
+          g2.addColorStop(0, `rgba(255,90,60,${(0.20 + 0.12 * pulse).toFixed(3)})`);
+          g2.addColorStop(0.7, `rgba(255,90,60,${(0.08 + 0.06 * pulse).toFixed(3)})`);
+          g2.addColorStop(1, 'rgba(255,90,60,0)');
+          ctx.fillStyle = g2;
+          ctx.beginPath(); ctx.arc(m.x, m.y, 74, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = `rgba(255,90,60,${(0.3 + 0.3 * pulse).toFixed(3)})`;
           ctx.beginPath(); ctx.arc(m.x, m.y - 10, 22 * m.scale, 0, Math.PI * 2); ctx.fill();
         }
         if (m.sumW != null && m.sumW > 0) {               // 唤妖读条：紫圈
@@ -3127,14 +3134,27 @@ class RoomScene {
 
     // ---- v9 关卡机制绘制：预警圈/毒沼/冲撞瞄线 ----
     for (const h of this.hazards) {
-      if (h.t < h.tele) {                               // 预警：圈从大往小收拢（落点可读）
+      if (h.t < h.tele) {                               // 预警：虚化光斑往里收（边缘渐隐不给像素线，用户令：别让人贴线卡距离）
         const p = h.t / h.tele;
-        ctx.strokeStyle = h.kind === 'meteor' ? '#ff6b81' : '#7de89a';
-        ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
-        ctx.beginPath(); ctx.arc(h.x, h.y, h.r * (1.6 - 0.6 * p), 0, Math.PI * 2); ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.fillStyle = h.kind === 'meteor' ? 'rgba(255,107,129,0.12)' : 'rgba(125,232,154,0.10)';
-        ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2); ctx.fill();
+        if (h.kind === 'meteor') {
+          const R2 = h.r + 10;                          // 真实伤害半径（圈内+10都算中），虚化圈直接画准它
+          const rr = R2 * (1.3 - 0.3 * p);
+          const g = ctx.createRadialGradient(h.x, h.y, rr * 0.15, h.x, h.y, rr);
+          g.addColorStop(0, 'rgba(255,107,129,0.20)');
+          g.addColorStop(0.6, 'rgba(255,107,129,0.10)');
+          g.addColorStop(1, 'rgba(255,107,129,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(h.x, h.y, rr, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(255,107,129,0.28)'; ctx.lineWidth = 6;   // 极淡粗描当呼吸边，无硬虚线
+          ctx.beginPath(); ctx.arc(h.x, h.y, rr, 0, Math.PI * 2); ctx.stroke();
+        } else {
+          ctx.strokeStyle = '#7de89a';
+          ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
+          ctx.beginPath(); ctx.arc(h.x, h.y, h.r * (1.6 - 0.6 * p), 0, Math.PI * 2); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = 'rgba(125,232,154,0.10)';
+          ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2); ctx.fill();
+        }
         if (h.kind === 'meteor' && h.t >= h.tele - 0.35) {   // 末0.35秒：陨石本体从画面上方砸下来（用户令补落石）
           const fp = (h.t - (h.tele - 0.35)) / 0.35;
           const top = this.mapY - 40;
