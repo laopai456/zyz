@@ -13,24 +13,23 @@
 </head>
 <body>
 <canvas id="game"></canvas>
-<script src="js/config.js"></script>
-<script src="js/utils.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/pixel.js"></script>
-<script src="js/assets.js"></script>
-<script src="js/moblook.js"></script>
-<script src="js/save.js"></script>
-<script src="js/origins.js"></script>
-<script src="js/codex.js"></script>
-<script src="js/talents.js"></script>
-<script src="js/events.js"></script>
-<script src="js/equip.js"></script>
-<script src="js/board.js"></script>
-<script src="js/battle.js"></script>
-<script src="js/rogue.js"></script>
-<script src="js/skillfx.js"></script>
-<script src="js/room.js"></script>
-<script src="js/menu.js"></script>
-<script src="js/main.js"></script>
+<!-- 加载顺序即依赖顺序，勿乱：core（地基）→ view（画面）→ content（数值文案）→ game（玩法场景） -->
+<script src="js/core/config.js"></script>
+<script src="js/core/utils.js"></script>
+<script src="js/core/audio.js"></script>
+<script src="js/view/pixel.js"></script>
+<script src="js/view/assets.js"></script>
+<script src="js/view/moblook.js"></script>
+<script src="js/core/save.js"></script>
+<script src="js/content/origins.js"></script>
+<script src="js/content/codex.js"></script>
+<script src="js/content/talents.js"></script>
+<script src="js/content/events.js"></script>
+<script src="js/content/equip.js"></script>
+<script src="js/game/rogue.js"></script>
+<script src="js/view/skillfx.js"></script>
+<script src="js/game/room.js"></script>
+<script src="js/game/menu.js"></script>
+<script src="js/game/main.js"></script>
 </body>
 </html>
