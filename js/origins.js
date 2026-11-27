@@ -91,6 +91,11 @@ const Origins = {
     { id: 'taotie',     name: '饕餮', tier: 4, desc: '服食任何道具，附带灵力 +1', unlock: 800 },
     { id: 'chiyi',      name: '妖怯场', tier: 4, desc: '每波开头三秒，妖物慢半拍', unlock: 800 },
     { id: 'shoulu',     name: '熬出头', tier: 4, desc: '撑到终关，妖王奖励 +50%', unlock: 800 },
+    // ---- v9.6.1 金红档大规则批（2026-11-27 用户挑号 5/6/7/8 落地；1~4 号未选作废） ----
+    { id: 'hongyun', name: '禁忌·鸿运当头', tier: 5, desc: '奖励宝物×2：押一把赢到手两件，当场生效；收手时挑一件带走', unlock: 1500, modes: ['lever'] },
+    { id: 'yiya',    name: '禁忌·以牙还牙', tier: 5, desc: '挨打的瞬间反震一圈：身边小妖跟着挨一刀，杀一片', unlock: 1500 },
+    { id: 'duoshi',  name: '仙命·妖口夺食', tier: 4, desc: '带词缀的妖，死了必掉一颗奇石', unlock: 800 },
+    { id: 'duoyi',   name: '仙命·多一件', tier: 4, desc: '每波清完的结算界面，永远多摆一件宝物', unlock: 800 },
   ],
 
   byId(id) { return this.DATA.find(o => o.id === id); },

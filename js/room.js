@@ -1750,6 +1750,21 @@ class RoomScene {
       this.float('寿命快没了！', '#ff6b81', this.px, this.py - 58, 14);
       Sfx.play('hurt');
     }
+    if (!died && !(Rogue._absorbed > 0) && src && src.hp > 0 && Origins.has(Rogue.run, 'yiya')) {   // 以牙还牙：挨打反震一圈，只杀小妖（精英免伤=代价b，用户拍 2026-11-27）
+      const dmg = Math.max(1, Math.round(Talents.atk(Rogue.run) * 3));
+      let hits = 0;
+      for (const m of [...this.mobs]) {
+        if (m.elite || m.boss) continue;
+        if (U.dist(m.x, m.y, this.px, this.py) > 120) continue;
+        m.hp -= dmg; hits++;
+        this._spark(m.x, m.y - 12, '#ff6b81', 6, 40);
+        if (m.hp <= 0) this._killMob(m);
+      }
+      if (hits) {
+        this._ringFx(this.px, this.py - 10, '#ff6b81', 120, 0.35);
+        this.float('以牙还牙 · 反震杀一片', '#ff6b81', this.px, this.py - 72, 13);
+      }
+    }
     {   // 赌梗血线梗：半血=技术性调整（网贷换贷夫对账）/ 濒死=未识别到人脸（各局一次）
       const rr = Rogue.run;
       if (!died && rr.hp > 0) {
@@ -1789,6 +1804,17 @@ class RoomScene {
     if (Events.has(r, 'xueji')) {                                   // 血祭：击杀回10
       const h = Math.min(Talents.maxHp(r) - r.hp, 10);
       if (h > 0) { r.hp += h; this.float(`血祭 +${h}`, '#ff6b81', this.px, this.py - 30, 11); }
+    }
+    if (m.buff && !m.elite && Origins.has(r, 'duoshi')) {           // 妖口夺食：带词缀的小妖必掉一颗奇石（精英不重复掉，用户拍 2026-11-27）
+      if ((r.stoneHave || 0) + 1 >= (r.stoneNeed || 999)) {
+        r.stoneHave = r.stoneNeed || 1;
+        this.float('奇石集满 · 灭杀技就绪！', '#ffe66d', this.px, this.py - 56, 14);
+        this.banner = { text: '灭杀技就绪 · 底栏点亮，想清哪波点哪波', t: 2.5 };
+      } else {
+        r.stoneHave = (r.stoneHave || 0) + 1;
+        this.float(`妖口夺食 · 奇石 +1（${r.stoneHave}/${r.stoneNeed}）`, '#ffd166', this.px, this.py - 56, 13);
+      }
+      Sfx.play('levelup');
     }
     if (r.cls === 'swordsman' && Talents.count(r, 25) > 0) r._zhuFengT = performance.now();   // 逐风：击杀起攻速窗
     if (m.boss) {
@@ -1937,7 +1963,7 @@ class RoomScene {
     const askWave = full || Origins.has(r, 'guzhu');       // 孤注：每波都开台（只挑宝不问深入，M5 口径）
     if (askWave) {
       this.state = 'waveask';
-      const n = Origins.has(r, 'shuangtiao') ? 4 : Origins.has(r, 'guzhu') ? 2 : 3;   // 双挑四件 / 孤注两件 / 常规三件
+      const n = (Origins.has(r, 'shuangtiao') ? 4 : Origins.has(r, 'guzhu') ? 2 : 3) + (Origins.has(r, 'duoyi') ? 1 : 0);   // 双挑四件 / 孤注两件 / 常规三件；多一件：永远再+1（全模式）
       const opts = [];
       for (let i = 0; i < n; i++) opts.push(Equip.roll(r.layer + 2));
       this.modal = { kind: 'waveask', opts, full, gate: full ? Rogue.gateFor(r) : null, gatePaid: false,
@@ -2013,7 +2039,13 @@ class RoomScene {
     if (c.kind === 'item') {                          // 押一把：赢=货到手；输=货退庄家+开局扣的1心照扣+本波功德-20%
       if (c.win) {
         M.stake = { item: c.item, raises: 0 };
-        M.wonItem = true;                             // 同一台面只许赢一件（carry 槽只有一格）
+        M.wonItem = true;                             // 同一结算界面只许赢一件（carry 槽只有一格）
+        if (Origins.has(r, 'hongyun')) {              // 鸿运当头：奖励宝物×2——第二件同层另掷，两件当场生效，见好就收时二选一落袋
+          M.stake.extra = Equip.roll(r.layer + 2);
+          Equip.putOn(r, c.item);
+          Equip.putOn(r, M.stake.extra);
+          this.float('鸿运当头 · 宝物×2 当场生效', '#ffd166', 180, this.mapY + 144, 13);
+        }
         Sfx.play('chest');
         this.float(`你的牌大 · 【${c.item.name}】到手`, '#ffd166', 180, this.mapY + 120, 13);
       } else {
@@ -2028,6 +2060,7 @@ class RoomScene {
       if (c.win) {
         M.stake.item = Equip.raiseTier(M.stake.item, r.layer);
         M.stake.raises++;
+        if (Origins.has(r, 'hongyun')) Equip.putOn(r, M.stake.item);   // 鸿运当头：抬的是上身第一件，同步换装
         Sfx.play('levelup');
         this.float(`品质提升到${Equip.TIERS[Math.min(M.stake.item.tier, 4)]} · 【${M.stake.item.name}】`, '#c8a2ff', 180, this.mapY + 120, 13);
       } else {
@@ -2077,10 +2110,23 @@ class RoomScene {
       Sfx.play('event');
       return true;
     }
-    if (bid === 'bagIt') {                            // 见好就收：手货落袋（carry 槽），牌局台收场
+    if (bid === 'bagIt') {                            // 见好就收：手货落袋（carry 槽），牌局台收场；鸿运当头先进二选一
       if (!M.stake || (M.cards && M.cards.stage !== 'done')) return true;
+      if (M.stake.extra && !M.stake.picking) {
+        M.stake.picking = true;
+        return true;
+      }
       this._carryWrite(M.stake.item);
       this.float(`见好就收 · 【${M.stake.item.name}】入行囊`, '#ffd166', 180, this.mapY + 120, 12);
+      Sfx.play('chest');
+      M.stake = null; M.cards = null;
+      return true;
+    }
+    if (bid === 'pickA' || bid === 'pickB') {         // 鸿运当头二选一：带走选中件，另一件局末消失（两件本局都已生效）
+      if (!M.stake || !M.stake.extra) return true;
+      const it = bid === 'pickA' ? M.stake.item : M.stake.extra;
+      this._carryWrite(it);
+      this.float(`见好就收 · 【${it.name}】入行囊`, '#ffd166', 180, this.mapY + 120, 12);
       Sfx.play('chest');
       M.stake = null; M.cards = null;
       return true;
@@ -2641,8 +2687,12 @@ class RoomScene {
       else if (c.kind === 'raise') { line = c.win ? `品质提升到${Equip.TIERS[Math.min(M.stake.item.tier, 4)]} · 【${M.stake.item.name}】` : '输了 · 白扣1条命，宝物还在'; col = c.win ? '#c8a2ff' : '#ff9f6b'; }
       else { line = c.win ? `赢了 · +${c.N}条命` : `输了 · -${c.N}条命`; col = c.win ? '#7de89a' : '#ff6b81'; }
       ctx.font = 'bold 12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = col;
+      if (M.stake && M.stake.picking) { line = '两件都已生效，挑一件带走下局'; col = '#ffd166'; }   // 鸿运当头二选一：结果行改挑件提示
       ctx.fillText(line, ox + ow / 2, oy + 158);
-      if (M.stake) {                                // 手货收尾：见好就收 / 加注抬阶（连抬两次后加注钮消失）
+      if (M.stake && M.stake.picking) {             // 鸿运当头二选一：两件都已上身，挑一件带走
+        UI.button(ctx, ox + 14, oy + oh - 44, (ow - 42) / 2, 32, `带走「${M.stake.item.name.split('·').pop()}」`, { id: 'pickA', size: 11, color: '#1f6f43', border: '#7fce9e' });
+        UI.button(ctx, ox + ow / 2 + 7, oy + oh - 44, (ow - 42) / 2, 32, `带走「${M.stake.extra.name.split('·').pop()}」`, { id: 'pickB', size: 11, color: '#1f6f43', border: '#7fce9e' });
+      } else if (M.stake) {                         // 手货收尾：见好就收 / 加注抬阶（连抬两次后加注钮消失）
         if (M.stake.raises < CONFIG.ROGUE.LEVER.RAISE_MAX) {
           UI.button(ctx, ox + 14, oy + oh - 44, 130, 32, '见好就收', { id: 'bagIt', size: 12, color: '#1f6f43', border: '#7fce9e' });
           UI.button(ctx, ox + ow - 144, oy + oh - 44, 130, 32, '押1条命·升品质', { id: 'raiseIt', size: 12, enabled: Rogue.run.hp >= 2, color: '#6d4a2f', border: '#ff9f6b' });
