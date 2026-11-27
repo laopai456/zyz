@@ -2539,7 +2539,7 @@ class RoomScene {
     ctx.fillText('翻开两张牌，跟庄家比点数。你的大，宝物归你。', W / 2, y + 66, w - 24);
     ctx.fillText('想跳过比点数，按标价直接买走。', W / 2, y + 80, w - 24);
     ctx.fillText('比输了：宝物退回庄家，押的那条命不退，功德再扣20%（至少10）。', W / 2, y + 94, w - 24);
-    ctx.fillText('一个台面只许赢一件。', W / 2, y + 108, w - 24);
+    ctx.fillText('一个结算界面只许赢一件。', W / 2, y + 108, w - 24);
     let cy = y + 116;
     M.opts.forEach((it, i) => {                     // 挑宝区：货摆台面，押/买同一行（赢过一件后全部置灰）
       const cost = Equip.BUYOUT_HEARTS[Math.min(it.tier, Equip.BUYOUT_HEARTS.length - 1)];
@@ -2558,7 +2558,7 @@ class RoomScene {
       UI.button(ctx, x + 12 + si * 108, cy + 18, 100, 26, `押${N}条命`, { id: 'heart_' + N, size: 12, enabled: !lock && M.tablePlays < CONFIG.ROGUE.LEVER.TABLE_PLAY_MAX && r.hp >= N + 1, color: '#6d4a2f', border: '#ff9f6b' });
     });
     ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';
-    ctx.fillText('押N条命开一把生死局：赢，命的条数翻倍；输，押的条命没了。每个台子最多玩三把。', W / 2, cy + 54, w - 24);
+    ctx.fillText('押N条命开一把生死局：赢，翻倍；输，赔光。每个结算界面最多玩三把。', W / 2, cy + 54, w - 24);
     cy += 60;
     UI.button(ctx, x + 12, cy + 4, 154, 34, '狂赌之渊', { id: 'wa_go', enabled: !(gate && !M.gatePaid) && !lock, color: '#1f6f43', border: '#7fce9e', size: 13 });
     UI.button(ctx, x + w - 166, cy + 4, 154, 34, '见好就收', { id: 'wa_cash', enabled: !lock, color: '#4a4480', size: 13 });
@@ -2606,7 +2606,7 @@ class RoomScene {
     ctx.fillText('翻开两张牌，跟庄家比点数。你的大，宝物归你。', W / 2, y + 62, w - 24);
     ctx.fillText('想跳过比点数，按标价直接买走。', W / 2, y + 76, w - 24);
     ctx.fillText('比输了：宝物退回庄家，押的那条命不退，功德再扣20%（至少10）。', W / 2, y + 90, w - 24);
-    ctx.fillText('一个台面只许赢一件。', W / 2, y + 104, w - 24);
+    ctx.fillText('一个结算界面只许赢一件。', W / 2, y + 104, w - 24);
     M.opts.forEach((it, i) => {
       const cost = Equip.BUYOUT_HEARTS[Math.min(it.tier, Equip.BUYOUT_HEARTS.length - 1)];
       const oy = y + 124 + i * 78;
