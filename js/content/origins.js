@@ -21,7 +21,7 @@ const Origins = {
     { id: 'tiegu',   name: '铁骨凡胎', tier: 2, desc: '每波开始，护盾+1层' },
     { id: 'jianzhong', name: '剑冢悟剑', tier: 2, desc: '技能冷却 -10%' },
     // ---- 异命（紫） ----
-    { id: 'tiansha', name: '天煞孤星', tier: 3, desc: '攻击 +12%，寿命上限 -1', unlock: 300 },
+    { id: 'tiansha', name: '天煞孤星', tier: 3, desc: '攻击 +12%，寿命上限 -1', unlock: 300, capCut: 1 },
     { id: 'buzhui',  name: '不堕轮回', tier: 3, desc: '每层开始回 15% 寿命', unlock: 300 },
     // ---- 仙命（金） ----
     { id: 'shashen', name: '煞气护体', tier: 4, desc: '击杀回复 +6 条命', unlock: 800 },
@@ -29,7 +29,7 @@ const Origins = {
     { id: 'xianlin', name: '仙人指路', tier: 4, desc: '移速 +15%，技能冷却 -15%', unlock: 800 },
     // ---- 禁忌命（红） ----
     { id: 'tidie',   name: '禁忌·替死', tier: 5, desc: '致命伤免死回 30% 的寿命（每层一次）', unlock: 1500 },
-    { id: 'duoshe',  name: '夺舍重修', tier: 5, desc: '攻击 +25%，寿命上限 -2', unlock: 1500 },
+    { id: 'duoshe',  name: '夺舍重修', tier: 5, desc: '攻击 +25%，寿命上限 -2', unlock: 1500, capCut: 2 },
     { id: 'nitian',  name: '逆天改命', tier: 5, desc: '寿命上限 +2，开局功德 +200', unlock: 1500 },
     { id: 'buhua',   name: '不坏金身', tier: 4, desc: '受控时长减半，每中一次控回 1 灵力', unlock: 800 },
     // ---- v9.1 反制/遭遇流批（命格管「你会遇到什么」，天赋管「遇到之后榨多少」） ----
@@ -157,21 +157,23 @@ const Origins = {
     const W = CONFIG.ROGUE.DRAFT_TIER_W;
     const mode = r && r.mode;
     const okM = o => !o.modes || o.modes.includes(mode);   // 模式限定命格（鸿运当头=读狗专属）：不匹配的不进池（天赋侧命硬 L183 同款规矩）
+    const mh = r ? Talents.maxHp(r) : 99;                  // 当前寿命上限：上限不够扣的卡不上桌（用户拍A 2026-11-27：平民1命时天煞/夺舍的扣上限被max(1)兜底=空代价白送）
+    const okCap = o => !o.capCut || mh > o.capCut;
     if (mode === 'whale' || mode === 'lever') {
       const tier = mode === 'whale' ? 4 : 5;
-      const picks = this.DATA.filter(o => o.tier === tier && okM(o)).sort(() => Math.random() - 0.5).slice(0, mode === 'lever' ? 2 : 3);
+      const picks = this.DATA.filter(o => o.tier === tier && okM(o) && okCap(o)).sort(() => Math.random() - 0.5).slice(0, mode === 'lever' ? 2 : 3);
       if (mode === 'lever') {                        // 读狗：红池就3张，三红=局局同款——两红保底+一金凑变化（红池扩容后再回三红）
-        const golds = this.DATA.filter(o => o.tier === 4 && okM(o)).sort(() => Math.random() - 0.5);
+        const golds = this.DATA.filter(o => o.tier === 4 && okM(o) && okCap(o)).sort(() => Math.random() - 0.5);
         if (golds.length) picks.push(golds[0]);
       }
       for (let i = picks.length; i < 3; i++) {       // 池子不足时往高档补位（防御性）
-        const rest = this.DATA.filter(o => !picks.includes(o) && okM(o)).sort((a, b) => b.tier - a.tier);
+        const rest = this.DATA.filter(o => !picks.includes(o) && okM(o) && okCap(o)).sort((a, b) => b.tier - a.tier);
         if (!rest.length) break;
         picks.push(rest[0]);
       }
       return picks;
     }
-    const bag = this.DATA.filter(o => this.unlocked(o) && okM(o));
+    const bag = this.DATA.filter(o => this.unlocked(o) && okM(o) && okCap(o));
     const picks = [];
     const rest = bag.filter(o => !picks.includes(o));
     while (picks.length < 3 && rest.length) {

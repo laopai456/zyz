@@ -98,7 +98,7 @@ const Talents = {
     { id: 64, name: '功德圆满', desc: '功德如山 · +88', tier: 4, max: 99, junk: 'pie' },         // 画饼：实发+8
     { id: 65, name: '富甲一方', desc: '财源滚滚来', tier: 4, max: 99, junk: 'pie' },             // 画饼：实发+3
     { id: 66, name: '押上全部', desc: '攻 +40%，寿命只剩 1', tier: 3, max: 99, junk: 'edge' },
-    { id: 67, name: '破釜沉舟', desc: '攻 +25%，寿命上限 -3', tier: 3, max: 99, junk: 'edge' },
+    { id: 67, name: '破釜沉舟', desc: '攻 +25%，寿命上限 -3', tier: 3, max: 99, junk: 'edge', capCut: 3 },
     { id: 68, name: '借东风', desc: '移速 +30%，冷却 +30%', tier: 3, max: 99, junk: 'edge' },
     // ---- 反制系（v9.1 词缀妖控场压力的对策位） ----
     { id: 70, name: '净符', desc: '受控时长减半（叠2次减75%）', tier: 0, max: 2, unlock: 0 },
@@ -180,7 +180,8 @@ const Talents = {
       (t.junk || Save.data.unlockedTalents.includes(t.id)) && this.count(run, t.id) < t.max &&
       (!t.cls || t.cls === run.cls) && (!t.branch || t.branch === run.branch1) &&
       (!t.eliteOnly || run.layer >= CONFIG.diffOf(run).curve.eliteAt) &&
-      (!t.modes || t.modes.includes(run.mode)));   // 模式限定天赋：七彩命硬只进读狗/氪佬池
+      (!t.modes || t.modes.includes(run.mode)) &&   // 模式限定天赋：七彩命硬只进读狗/氪佬池
+      (!t.capCut || this.maxHp(run) > t.capCut));   // 上限不够扣不上桌（用户拍A 2026-11-27）：破釜沉舟-3在寿命上限≤3时=空代价，不进池（含垃圾稀释路径，同一pool）
     const picks = [];
     let guard = 0;
     while (picks.length < 3 && pool.length && guard++ < 12) {
