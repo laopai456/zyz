@@ -156,21 +156,22 @@ const Origins = {
   draw3(r) {
     const W = CONFIG.ROGUE.DRAFT_TIER_W;
     const mode = r && r.mode;
+    const okM = o => !o.modes || o.modes.includes(mode);   // 模式限定命格（鸿运当头=读狗专属）：不匹配的不进池（天赋侧命硬 L183 同款规矩）
     if (mode === 'whale' || mode === 'lever') {
       const tier = mode === 'whale' ? 4 : 5;
-      const picks = this.DATA.filter(o => o.tier === tier).sort(() => Math.random() - 0.5).slice(0, mode === 'lever' ? 2 : 3);
+      const picks = this.DATA.filter(o => o.tier === tier && okM(o)).sort(() => Math.random() - 0.5).slice(0, mode === 'lever' ? 2 : 3);
       if (mode === 'lever') {                        // 读狗：红池就3张，三红=局局同款——两红保底+一金凑变化（红池扩容后再回三红）
-        const golds = this.DATA.filter(o => o.tier === 4).sort(() => Math.random() - 0.5);
+        const golds = this.DATA.filter(o => o.tier === 4 && okM(o)).sort(() => Math.random() - 0.5);
         if (golds.length) picks.push(golds[0]);
       }
       for (let i = picks.length; i < 3; i++) {       // 池子不足时往高档补位（防御性）
-        const rest = this.DATA.filter(o => !picks.includes(o)).sort((a, b) => b.tier - a.tier);
+        const rest = this.DATA.filter(o => !picks.includes(o) && okM(o)).sort((a, b) => b.tier - a.tier);
         if (!rest.length) break;
         picks.push(rest[0]);
       }
       return picks;
     }
-    const bag = this.DATA.filter(o => this.unlocked(o));
+    const bag = this.DATA.filter(o => this.unlocked(o) && okM(o));
     const picks = [];
     const rest = bag.filter(o => !picks.includes(o));
     while (picks.length < 3 && rest.length) {
