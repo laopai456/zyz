@@ -15,22 +15,22 @@ const Origins = {
     { id: 'jianbu',  name: '轻身健步', tier: 0, desc: '移动速度 +8%' },
     { id: 'yaodao',  name: '行囊阔绰', tier: 0, desc: '行囊扩至四格（能多存一件）' },
     // ---- 灵命（绿） ----
-    { id: 'xuewang', name: '气血旺盛', tier: 1, desc: '心上限 +1' },
+    { id: 'xuewang', name: '气血旺盛', tier: 1, desc: '寿命上限 +1' },
     { id: 'jingli',  name: '精神饱满', tier: 1, desc: '每层开始 +2 灵力' },
     // ---- 玄命（蓝） ----
     { id: 'tiegu',   name: '铁骨凡胎', tier: 2, desc: '受到伤害 -8%' },
     { id: 'jianzhong', name: '剑冢悟剑', tier: 2, desc: '技能冷却 -10%' },
     // ---- 异命（紫） ----
     { id: 'tiansha', name: '天煞孤星', tier: 3, desc: '攻击 +12%，受伤 +8%', unlock: 300 },
-    { id: 'buzhui',  name: '不堕轮回', tier: 3, desc: '每层开始回复 15% 心', unlock: 300 },
+    { id: 'buzhui',  name: '不堕轮回', tier: 3, desc: '每层开始回 15% 寿命', unlock: 300 },
     // ---- 仙命（金） ----
-    { id: 'shashen', name: '煞气护体', tier: 4, desc: '击杀回复 +6 心', unlock: 800 },
+    { id: 'shashen', name: '煞气护体', tier: 4, desc: '击杀回复 +6 条命', unlock: 800 },
     { id: 'gongde',  name: '功德金身', tier: 4, desc: '击杀功德获取 +20%', unlock: 800 },
     { id: 'xianlin', name: '仙人指路', tier: 4, desc: '移速 +15%，技能冷却 -15%', unlock: 800 },
     // ---- 禁忌命（红） ----
-    { id: 'tidie',   name: '禁忌·替死', tier: 5, desc: '致命伤免死回 30% 的心（每层一次）', unlock: 1500 },
+    { id: 'tidie',   name: '禁忌·替死', tier: 5, desc: '致命伤免死回 30% 的寿命（每层一次）', unlock: 1500 },
     { id: 'duoshe',  name: '夺舍重修', tier: 5, desc: '攻击 +25%，受伤 +15%', unlock: 1500 },
-    { id: 'nitian',  name: '逆天改命', tier: 5, desc: '心上限 +2，开局功德 +200', unlock: 1500 },
+    { id: 'nitian',  name: '逆天改命', tier: 5, desc: '寿命上限 +2，开局功德 +200', unlock: 1500 },
     { id: 'buhua',   name: '不坏金身', tier: 4, desc: '受控时长减半，每中一次控回 1 灵力', unlock: 800 },
     // ---- v9.1 反制/遭遇流批（命格管「你会遇到什么」，天赋管「遇到之后榨多少」） ----
     { id: 'shigu',   name: '蚀骨蛊', tier: 1, growth: true,
@@ -48,7 +48,7 @@ const Origins = {
     // ---- 成长命格（绿起步，随波蜕变；越往后越慢：4/10/18/26 波四道坎，金→红最难破） ----
     { id: 'xuejingG', name: '血晶', tier: 1, growth: true,
       names: ['血晶', '血玉', '血珀', '血河图', '禁忌·血河'],
-      descs: ['击杀回复 +2 心', '击杀回复 +4 心', '击杀回复 +8 心', '击杀回复 +14 心', '击杀回复 +24 心'],
+      descs: ['击杀回复 +2 条命', '击杀回复 +4 条命', '击杀回复 +8 条命', '击杀回复 +14 条命', '击杀回复 +24 条命'],
       thresholds: [4, 10, 18, 26] },
     { id: 'potongG', name: '破铜', tier: 1, growth: true,
       names: ['破铜', '铜精', '铜魂', '金铁图', '禁忌·金铁'],
@@ -84,7 +84,7 @@ const Origins = {
     { id: 'shiyi',      name: '路上捡钱', tier: 4, desc: '空手也有拾获：无事波折功德 +8', unlock: 800 },
     { id: 'yingming',   name: '命硬', tier: 4, desc: '挨打后无敌更久（连招容错）', unlock: 800 },
     { id: 'qinggong',   name: '轻功', tier: 4, desc: '翻滚滑得更远（+30%）', unlock: 800 },
-    { id: 'qianzhuang', name: '落袋为安', tier: 4, desc: '收手多带一成净剩', unlock: 800 },
+    { id: 'qianzhuang', name: '落袋为安', tier: 4, desc: '见好就收多带10%', unlock: 800 },
     { id: 'yaotanmi',   name: '妖谭常客', tier: 4, desc: '怪谈更容易找上门', unlock: 800 },
     { id: 'shuangdan',  name: '师门厚礼', tier: 4, desc: '开局师门多给一颗回春丹', unlock: 800 },
     { id: 'wendang',    name: '先礼后兵', tier: 4, desc: '每层第一波不出精英', unlock: 800 },

@@ -241,7 +241,7 @@ const Main = {
       this._modeCried = true;
       const cry = {
         whale: '氪是一种智慧 · 无限复活已到账',
-        loan: '贷款武圣 · 升舱的钱我来出，功德先花血来还',
+        loan: '贷款武圣 · 升舱的钱我来出，功德先花命来还',
         lever: '给我一个杠杆，我能撬动妖王',
       }[Rogue.run.mode];
       if (cry) this.room.banner = { text: cry, t: 2.5 };

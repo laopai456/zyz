@@ -6,11 +6,11 @@
 const Events = {
   // ---- 功法 ----
   GONGFA: {
-    tuna:    { name: '吐纳诀',   desc: '每进入新房间回复15%气血' },
+    tuna:    { name: '吐纳诀',   desc: '每进入新房间回15%寿命' },
     chiyang: { name: '赤阳功',   desc: '攻击+12%，每次受伤额外+2' },
     guixi:   { name: '龟息功',   desc: '受到的伤害-25%' },
     yufeng:  { name: '御风步',   desc: '移动速度+15%' },
-    jingang: { name: '金刚体',   desc: '气血上限+40' },
+    jingang: { name: '金刚体',   desc: '寿命上限+2' },
     jianxin: { name: '剑心通明', desc: '技能冷却-30%' },
     // ---- 奇功·规则改写（拿到之后打法就变了） ----
     jianmang: { name: '剑芒',   desc: '普攻弹射最近另一妖50%伤害', qj: true },
@@ -26,14 +26,14 @@ const Events = {
     jinzhao:  { name: '金身残照', desc: '护盾存在时普攻+20%', qj: true },
     yaochao:  { name: '妖潮',   desc: '本房每杀一妖伤害+3%（上限45%）', qj: true },
     // ---- 奇功·双刃（强上限+明确代价，残卷所载） ----
-    ranxue:   { name: '燃血诀', desc: '伤害+30%；每秒流失1%上限气血', shuang: true },
-    pofu:     { name: '破釜',   desc: '满血时伤害+50%；掉血即失效', shuang: true },
-    gudu:     { name: '搏命',   desc: '血<40%伤害+30%；血>70%受伤+50%', shuang: true },
-    xueji:    { name: '血祭',   desc: '击杀回 10 心；灵力获取减半', shuang: true },
+    ranxue:   { name: '燃血诀', desc: '伤害+30%；每秒流失1%寿命', shuang: true },
+    pofu:     { name: '破釜',   desc: '满寿命时伤害+50%；掉寿命即失效', shuang: true },
+    gudu:     { name: '搏命',   desc: '寿命<40%伤害+30%；寿命>70%受伤+50%', shuang: true },
+    xueji:    { name: '血祭',   desc: '击杀回 10 条命；灵力获取减半', shuang: true },
     xunlei:   { name: '迅雷罡', desc: '攻速+35%；伤害-20%', shuang: true },
-    huangquan:{ name: '黄泉逆行', desc: '血<20%受伤减半且伤害+50%；血>80%受伤+20%', shuang: true },
+    huangquan:{ name: '黄泉逆行', desc: '寿命<20%受伤减半且伤害+50%；寿命>80%受伤+20%', shuang: true },
     sanwei:   { name: '三昧真火', desc: '技能范围+40%；技能冷却+30%', shuang: true },
-    wuxiang:  { name: '伏魔无相', desc: '念咒伤害×1.5；念咒不再回血', shuang: true },
+    wuxiang:  { name: '伏魔无相', desc: '念咒伤害×1.5；念咒不再回寿命', shuang: true },
   },
   has(r, id) { return (r.gongfa || []).includes(id); },
   learn(r, id) { if (!this.has(r, id)) r.gongfa.push(id); },
@@ -58,19 +58,19 @@ const Events = {
 
   // ---- 道具（w=随机池权重，缺省1；清心/天雷/迷魂三件战斗现场结算在 room.js，use 只管纯 run 结算） ----
   ITEMS: {
-    huichun:    { name: '回春丹', desc: '回复50%气血', w: 3 },
+    huichun:    { name: '回春丹', desc: '回50%寿命', w: 3 },
     hufu:       { name: '护身符', desc: '致命伤免死并回30%（自动）', w: 2 },
     yaodan:     { name: '妖丹',   desc: '使用：功德+25', w: 2 },
     linglu:     { name: '灵露',   desc: '使用：灵力+5', w: 3 },
-    jinchuang:  { name: '金疮药', desc: '回复30%气血（至少1点）', w: 2 },
-    dahuandan:  { name: '大还丹', desc: '回复全部气血', w: 1 },
+    jinchuang:  { name: '金疮药', desc: '回30%寿命（至少1点）', w: 2 },
+    dahuandan:  { name: '大还丹', desc: '回满寿命', w: 1 },
     gaoxiang:   { name: '高香',   desc: '使用：功德+60', w: 1 },
     lingye:     { name: '灵液',   desc: '使用：灵力+8', w: 2 },
     anshenxiang:{ name: '安神香', desc: '使用：妖气-2（倍率回落）', w: 2 },
     jinzhongfu: { name: '金钟符', desc: '使用：护盾+2（通常挡两次受击）', w: 2 },
     qingxinfu:  { name: '清心符', desc: '使用：解冰冻·石化·减速，1.5秒内免控', w: 2 },
     tianleifu:  { name: '天雷符', desc: '使用：天雷洗地，全场妖物受3×攻伤害', w: 1 },
-    xisuidan:   { name: '洗髓丹', desc: '使用：心上限+1（本局）', w: 1 },
+    xisuidan:   { name: '洗髓丹', desc: '使用：寿命上限+1（本局）', w: 1 },
     zhuxingjiu: { name: '壮行酒', desc: '使用：本波伤害+25%', w: 2 },
     shenxingfu: { name: '神行符', desc: '使用：本关移速+20%', w: 2 },
     mihunxiang: { name: '迷魂香', desc: '使用：全场妖物减速4秒（妖王减半）', w: 2 },
@@ -95,10 +95,10 @@ const Events = {
     let text = '';
     const debt = r.merit < 0;                            // 底层设定：功德为负=透支状态=回血道具锁死（任何模式适用；读狗开局欠400，还清自动解锁）
     if (id === 'huichun') {
-      if (debt) return '功德是负的，身体透支着，回血的药没用。';
+      if (debt) return '功德是负的，身体透支着，回春丹也没用。';
       const mh = Talents.maxHp(r), heal = Math.max(1, Math.round(mh * 0.5 * (1 + 0.3 * Talents.count(r, 16)) * (Origins.has(r, 'yaoxiang') ? 1.5 : 1)));   // 药匣 + 仙·药香
       r.hp = Math.min(mh, r.hp + heal);
-      text = `回春化雾，气血 +${heal}。`;
+      text = `回春化雾，补${heal}条命。`;
     } else if (id === 'yaodan') {
       r.merit += Math.round(25 * Talents.evMult(r));
       text = '药力化开，功德 +25。';
@@ -106,14 +106,14 @@ const Events = {
       r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 5);
       text = '灵露入腹，灵力 +5。';
     } else if (id === 'jinchuang') {
-      if (debt) return '功德是负的，身体透支着，回血的药没用。';
+      if (debt) return '功德是负的，身体透支着，回春丹也没用。';
       const mh = Talents.maxHp(r), heal = Math.max(1, Math.round(mh * 0.3 * (Origins.has(r, 'yaoxiang') ? 1.5 : 1)));   // 仙·药香
       r.hp = Math.min(mh, r.hp + heal);
-      text = `金疮药止血，气血 +${heal}。`;
+      text = `金疮药下肚，补${heal}条命。`;
     } else if (id === 'dahuandan') {
-      if (debt) return '功德是负的，身体透支着，回血的药没用。';
+      if (debt) return '功德是负的，身体透支着，回春丹也没用。';
       r.hp = Talents.maxHp(r);
-      text = '大还丹入腹，气血全满。';
+      text = '大还丹入腹，寿命全满。';
     } else if (id === 'gaoxiang') {
       r.merit += Math.round(60 * Talents.evMult(r));
       text = '高香一炷，功德 +60。';
@@ -129,7 +129,7 @@ const Events = {
     } else if (id === 'xisuidan') {
       r.maxHpBonus += 1;
       r.hp = Math.min(Talents.maxHp(r), r.hp + 1);       // 照升级先例补一颗当前心
-      text = '洗髓伐毛，心上限 +1（本局）。';
+      text = '洗髓伐毛，寿命上限 +1（本局）。';
     } else if (id === 'zhuxingjiu') {
       r._zhuxingWave = r.wave;                           // 本波有效，跨波自动失效（等值比较，无清理点）
       text = '酒壮怂人胆，本波伤害 +25%。';
@@ -151,7 +151,7 @@ const Events = {
         { label: '掬水饮下', fx: r => {
           const mh = Talents.maxHp(r), h = Math.round(mh * U.randInt(25, 40) / 100);
           r.hp = Math.min(mh, r.hp + h);
-          return `清泉入腹，气血 +${h}。`;
+          return `清泉入腹，补${h}条命。`;
         } },
         { label: '汲水携行', fx: r => {
           if (Events.add(r, 'huichun')) return '你灌满水壶，凝成一枚【回春丹】。';
@@ -196,7 +196,7 @@ const Events = {
         { label: '掀了它的摊子', fx: r => {
           const mh = Talents.maxHp(r), hurt = Math.round(mh * 0.2);
           r.hp = Math.max(1, r.hp - hurt);
-          return Events.randItem(r, '妖物反噬咬了你一口（气血 -' + hurt + '），但') ;
+          return Events.randItem(r, '妖物反噬咬了你一口（命 -' + hurt + '），但') ;
         } },
       ],
     },
@@ -208,7 +208,7 @@ const Events = {
           r.merit += Math.round(8 * Talents.evMult(r));
           const mh = Talents.maxHp(r), h = Math.round(mh * 0.15);
           r.hp = Math.min(mh, r.hp + h);
-          return `亡者安息，功德 +8，气血 +${h}。`;
+          return `亡者安息，功德 +8，补${h}条命。`;
         } },
         { label: '搜寻遗物', fx: r => {
           if (Math.random() < 0.6) return Events.randItem(r, '你从旧棺中翻出一物，');
@@ -237,7 +237,7 @@ const Events = {
         { label: '钟下默祷', fx: r => {
           const mh = Talents.maxHp(r), h = Math.round(mh * 0.2);
           r.hp = Math.min(mh, r.hp + h);
-          return `心神安宁，气血 +${h}。`;
+          return `心神安宁，补${h}条命。`;
         } },
       ],
     },
@@ -269,7 +269,7 @@ const Events = {
           r.hp = Math.max(1, r.hp - hurt);
           Events.add(r, 'huichun');
           Events.add(r, 'huichun');
-          return `归途中被守园妖鹊啄伤（气血 -${hurt}），但得【回春丹】×2。`;
+          return `归途中被守园妖鹊啄伤（-${hurt}条命），但得【回春丹】×2。`;
         } },
       ],
     },
@@ -282,7 +282,7 @@ const Events = {
           r.merit += Math.round(10 * Talents.evMult(r));
           const mh = Talents.maxHp(r), hurt = Math.round(mh * 0.1);
           r.hp = Math.max(1, r.hp - hurt);
-          return `洞底有妖兽巢穴遗落的宝物：灵力 +4，功德 +10（气血 -${hurt}）。`;
+          return `洞底有妖兽巢穴遗落的宝物：灵力 +4，功德 +10（-${hurt}条命）。`;
         } },
         { label: '绕开走', fx: r => '腥风太重，你掩鼻绕行。' },
       ],
@@ -295,7 +295,7 @@ const Events = {
         { label: '掬水洗伤', fx: r => {
           const mh = Talents.maxHp(r), h = Math.round(mh * 0.25);
           r.hp = Math.min(mh, r.hp + h);
-          return `月光似有凉意，气血 +${h}。`;
+          return `月光似有凉意，补${h}条命。`;
         } },
       ],
     },
@@ -313,7 +313,7 @@ const Events = {
           r.merit += Math.round(12 * Talents.evMult(r));
           const mh = Talents.maxHp(r), hurt = Math.round(mh * 0.15);
           r.hp = Math.max(1, r.hp - hurt);
-          return `供品值些钱，功德 +12——夜里却辗转难眠（气血 -${hurt}）。`;
+          return `供品值些钱，功德 +12——夜里却辗转难眠（-${hurt}条命）。`;
         } },
       ],
     },
@@ -365,7 +365,7 @@ const Events = {
         { label: '咬牙攀回原层', fx: r => {
           const mh = Talents.maxHp(r), hurt = Math.round(mh * 0.2);
           r.hp = Math.max(1, r.hp - hurt);
-          return `指尖磨血，攀回崖顶（气血 -${hurt}）。`;
+          return `指尖磨破，攀回崖顶（-${hurt}条命）。`;
         } },
       ],
     },
@@ -401,17 +401,17 @@ const Events = {
       id: 'blood_stone', cat: 'risk', cond: r => r.layer >= 3, title: '血契石像',
       text: '荒径尽头立着一尊裂口石像，底座刻着两个凹槽：一个盛血，一个盛钱。',
       choices: [
-        { label: '刻血换宝（-2成血）', fx: r => {
+        { label: '刻血换宝（-20%寿命）', fx: r => {
           const mh = Talents.maxHp(r), hurt = Math.round(mh * 0.2);
           r.hp = Math.max(1, r.hp - hurt);
-          return Equip.gainOrMerit(r, r.layer, `血渗进石纹，凹槽里吐出一物（气血 -${hurt}）：`);
+          return Equip.gainOrMerit(r, r.layer, `血渗进石纹，凹槽里吐出一物（-${hurt}条命）：`);
         } },
-        { label: '焚香还愿（-10功德，回三成血）', fx: r => {
+        { label: '焚香还愿（-10功德，回30%寿命）', fx: r => {
           if (r.merit < 10) return '功德不足，石像闭目不理。';
           r.merit -= 10;
           const mh = Talents.maxHp(r), h = Math.round(mh * 0.3);
           r.hp = Math.min(mh, r.hp + h);
-          return `石像睁眼，血槽泛光，气血 +${h}。`;
+          return `石像睁眼，血槽泛光，补${h}条命。`;
         } },
       ],
     },
@@ -425,7 +425,7 @@ const Events = {
           r.merit -= 8;
           return '骰子停住——荷官笑出了声。功德 -8。';
         } },
-        { label: '押20功德 · 三成胜', fx: r => {
+        { label: '押20功德 · 30%胜', fx: r => {
           if (r.merit < 20) return '荷官掂了掂你的钱袋：「不够格。」';
           if (Math.random() < 0.3) { r.merit += Math.round(50 * Talents.evMult(r)); return '豹！满桌妖物都静了。功德 +50。'; }
           r.merit -= 20;
@@ -447,7 +447,7 @@ const Events = {
         { label: '借火歇脚', fx: r => {
           const mh = Talents.maxHp(r), h = Math.round(mh * 0.1);
           r.hp = Math.min(mh, r.hp + h);
-          return `老人往旁边挪了挪。火光烘着肩膀，气血 +${h}。`;
+          return `老人往旁边挪了挪。火光烘着肩膀，补${h}条命。`;
         } },
       ],
     },
@@ -491,7 +491,7 @@ const Events = {
           const mh = Talents.maxHp(r), hurt = Math.max(1, Math.round(mh * 0.1));
           r.hp = Math.max(1, r.hp - hurt);
           r.merit += Math.round(15 * Talents.evMult(r));
-          return `衣裳到手，田里所有稻草人的头一齐转了过来。功德 +15，气血 -${hurt}。`;
+          return `衣裳到手，田里所有稻草人的头一齐转了过来。功德 +15，-${hurt}条命。`;
         } },
       ],
     },
@@ -503,7 +503,7 @@ const Events = {
           const mh = Talents.maxHp(r), h = Math.max(1, Math.round(mh * 0.15));
           r.hp = Math.min(mh, r.hp + h);
           r.merit += Math.round(6 * Talents.evMult(r));
-          return `灶火烘了一夜，睡得出奇踏实。气血 +${h}，功德 +6。`;
+          return `灶火烘了一夜，睡得出奇踏实。命 +${h}，功德 +6。`;
         } },
         { label: '翻柜台账本', fx: r => {
           r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 4);
@@ -522,7 +522,7 @@ const Events = {
         { label: '抢它的包袱', fx: r => {
           const mh = Talents.maxHp(r), hurt = Math.max(1, Math.round(mh * 0.1));
           r.hp = Math.max(1, r.hp - hurt);
-          return `山魈哭得像漏了气的风箱，包袱倒是沉（气血 -${hurt}）。` + Events.randItem(r, '翻到底有一件，');
+          return `山魈哭得像漏了气的风箱，包袱倒是沉（-${hurt}条命）。` + Events.randItem(r, '翻到底有一件，');
         } },
       ],
     },
@@ -568,7 +568,7 @@ const Events = {
           if (Math.random() < 0.5) {
             const mh = Talents.maxHp(r), h = Math.max(1, Math.round(mh * 0.25));
             r.hp = Math.min(mh, r.hp + h);
-            return `秤杆稳稳落下。她说：「虚的。」药汤一碗下肚，气血 +${h}。`;
+            return `秤杆稳稳落下。她说：「虚的。」药汤一碗下肚，补${h}条命。`;
           }
           return '秤杆翘了翘，她说：「你缺的不是药。」';
         } },
@@ -586,7 +586,7 @@ const Events = {
           }
           const hurt = Math.max(1, Math.round(mh * 0.05));
           r.hp = Math.max(1, r.hp - hurt);
-          return `雷气还在果子里炸开（气血 -${hurt}）。嘴里却泛起一丝回甘。`;
+          return `雷气还在果子里炸开（-${hurt}条命）。嘴里却泛起一丝回甘。`;
         } },
         { label: '削片焦木佩身', fx: r => Equip.gainOrMerit(r, r.layer, '焦木削成一片小牌，贴身戴上——') },
       ],
@@ -605,7 +605,7 @@ const Events = {
           const mh = Talents.maxHp(r), hurt = Math.max(1, Math.round(mh * 0.1));
           r.hp = Math.max(1, r.hp - hurt);
           r.merit += Math.round(10 * Talents.evMult(r));
-          return `铜钱是沾了水的凉（气血 -${hurt}）。功德 +10。`;
+          return `铜钱是沾了水的凉（-${hurt}条命）。功德 +10。`;
         } },
       ],
     },
@@ -643,43 +643,43 @@ const Events = {
       ],
     },
     {
-      id: 'dangxin', title: '妖市当铺 · 当心根',
+      id: 'dangxin', title: '妖市当铺 · 当命根',
       text: '柜后的老妖咧着嘴：「命根子也能当。利息嘛——嘿嘿，当出去的，可就长不回来了。」',
       cond: r => r.mode === 'lever' || r.mode === 'whale',   // 赌狗/氪佬限定（平民心太少，扣不起）
       choices: [
-        { label: '当两条心根', fx: r => {
+        { label: '当两条命根', fx: r => {
           r.maxHpBonus -= 2;
           r.hp = Math.min(r.hp, Talents.maxHp(r));
           r.merit += Math.round(180 * Talents.evMult(r));
-          return '两条心根进了柜台，当票飘进钱袋。心上限 -2——长不回来了，功德 +180。';
+          return '两条命根进了柜台，当票飘进钱袋。寿命上限 -2——长不回来了，功德 +180。';
         } },
-        { label: '攥紧胸口走人', fx: r => '你捂着心口出去。老妖在背后笑：「还会回来的。」' },
+        { label: '攥紧胸口走人', fx: r => '你捂着胸口出去。老妖在背后笑：「还会回来的。」' },
       ],
     },
     {
-      id: 'xuechou', title: '桌角血筹',
-      text: '赌桌缝里卡着一支血筹，筹身刻着小字：「按指为誓，一命换一物。」',
+      id: 'xuechou', title: '桌角筹码',
+      text: '庄家收摊，桌角落下一支筹码没人收。筹身刻着小字：「按指为誓，一命换一物。」',
       cond: r => r.mode === 'lever' || r.mode === 'whale',
       choices: [
         { label: '按指接筹', fx: r => {
           r.maxHpBonus -= 1;
           r.hp = Math.min(r.hp, Talents.maxHp(r));
           r.stoneHave = (r.stoneHave || 0) + 2;   // 不给宝物：随机宝物可能带hpFlat词缀净赚心上限，白嫖洞（实测+15）——改奇石充能，血换灭杀爆发
-          return '血珠按进筹身，一颗温热的奇石滚了出来。（心上限 -1，长不回来；奇石 +2）';
+          return '指腹一按，小字亮起，一颗温热的奇石滚了出来。（寿命上限 -1，长不回来；奇石 +2）';
         } },
-        { label: '不碰它', fx: r => '血筹上的小字好像在笑。你没接。' },
+        { label: '不碰它', fx: r => '筹码上的小字好像在笑。你没接。' },
       ],
     },
     {
-      id: 'rengxin', title: '没人认领的心',
-      text: '台角滚着一颗温热的心，庄家一拍惊堂木：「三局无人认领——归你了。」',
+      id: 'rengxin', title: '没人认领的命',
+      text: '台角滚着一条还温的命，庄家一拍惊堂木：「三局无人认领——归你了。」',
       choices: [
         { label: '收下', fx: r => {
           r.maxHpBonus += 1;
           r.hp = Math.min(Talents.maxHp(r), r.hp + 1);   // 照洗髓丹先例补一颗当前心
-          return '它跳得很欢，像刚赢了一把。心上限 +1。';
+          return '它跳得很欢，像刚赢了一把。寿命上限 +1。';
         } },
-        { label: '不捡，怕烫手', fx: r => '你没碰。那颗心自己跳下台，不知滚去了哪局。' },
+        { label: '不捡，怕烫手', fx: r => '你没碰。那条命自己跳下台，不知滚去了哪局。' },
       ],
     },
     {
@@ -691,7 +691,7 @@ const Events = {
           r.shenli -= 4;
           r.maxHpBonus += 1;
           r.hp = Math.min(Talents.maxHp(r), r.hp + 1);
-          return '汤入喉，骨头发暖。心上限 +1。';
+          return '汤入喉，骨头发暖。寿命上限 +1。';
         } },
         { label: '不喝', fx: r => '老妖撇撇嘴：「不喝拉倒，别挡着锅。」' },
       ],
@@ -709,7 +709,7 @@ const Events = {
         { label: '蒙头睡去', fx: r => {
           const mh = Talents.maxHp(r), h = Math.min(1, Math.round(mh * 0.15));
           r.hp = Math.min(mh, r.hp + h);
-          return `磨牙声竟成了摇篮曲，你睡得出奇安稳，回了一颗心。`;
+          return `磨牙声竟成了摇篮曲，你睡得出奇安稳，回了一条命。`;
         } },
       ],
     },
@@ -741,7 +741,7 @@ const Events = {
         { label: '让灯先走', fx: r => {
           const mh = Talents.maxHp(r);
           r.hp = Math.min(mh, r.hp + 1);
-          return '你侧身让路，雾气忽然散开一角，月色入怀，回了一颗心。';
+          return '你侧身让路，雾气忽然散开一角，月色入怀，回了一条命。';
         } },
       ],
     },
@@ -804,7 +804,7 @@ const Events = {
         } },
         { label: '偏要回头', fx: r => {
           r.hp = Math.min(Talents.maxHp(r), r.hp + 1);
-          return '你回头看见的，是自己来时的路。眼泪掉下去，心口却热了。回了一颗心。';
+          return '你回头看见的，是自己来时的路。眼泪掉下去，胸口却热了。回了一条命。';
         } },
       ],
     },
@@ -832,7 +832,7 @@ const Events = {
         } },
         { label: '陪他走一更', fx: r => {
           r.hp = Math.min(Talents.maxHp(r), r.hp + 1);
-          return '一更走完，梆子声里你的脚步稳了很多。回了一颗心。';
+          return '一更走完，梆子声里你的脚步稳了很多。回了一条命。';
         } },
       ],
     },
@@ -847,7 +847,7 @@ const Events = {
           }
           r.merit -= 8;
           r.hp = Math.min(Talents.maxHp(r), r.hp + 1);
-          return '走过桥，脚步轻得不像自己。回了一颗心。';
+          return '走过桥，脚步轻得不像自己。回了一条命。';
         } },
         { label: '蹚水绕过去', fx: r => {
           r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 2);
@@ -885,7 +885,7 @@ const Events = {
         { label: '圈外歇脚', fx: r => {
           const mh = Talents.maxHp(r), h = Math.max(1, Math.round(mh * 0.1));
           r.hp = Math.min(mh, r.hp + h);
-          return `圈外也有荫，只是没那么凉快。气血 +${h}。`;
+          return `圈外也有荫，只是没那么凉快。命 +${h}。`;
         } },
       ],
     },

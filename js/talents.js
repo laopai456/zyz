@@ -23,8 +23,8 @@ const Talents = {
       v: s => `ATK+${(10 * s).toFixed(1)}%` },
     { id: 2,  name: '迅捷',     desc: '攻速提升·随层爆发',               tier: 0, max: 3, unlock: 0,
       v: s => `攻速+${(6 * s).toFixed(1)}%` },
-    { id: 3,  name: '强体',     desc: '心上限 +1（可叠）',           tier: 0, max: 3, unlock: 0,
-      v: s => `心+${Math.max(1, Math.round(s))}` },
+    { id: 3,  name: '强体',     desc: '寿命上限 +1（可叠）',           tier: 0, max: 3, unlock: 0,
+      v: s => `寿命+${Math.max(1, Math.round(s))}` },
     { id: 10, name: '溅射',     desc: '普攻溅射周围妖物',                tier: 0, max: 2, unlock: 0,
       v: s => `溅射${Math.round(15 * s)}%` },
     { id: 19, name: '连刃',     desc: '普攻10%/层概率追击一段',          tier: 0, max: 2, unlock: 0 },
@@ -32,7 +32,7 @@ const Talents = {
     { id: 4,  name: '疾风步',   desc: '移速提升·后期爆发',             tier: 1, max: 2, unlock: 0,
       v: s => `移速+${(10 * s).toFixed(1)}%` },
     { id: 5,  name: '借寿',     desc: '击杀借寿·随层增长',             tier: 1, max: 3, unlock: 0,
-      v: s => `击杀回${Math.round(4 * s)}血` },
+      v: s => `击杀回${Math.round(4 * s)}条命` },
     { id: 14, name: '灵力充沛', desc: '每层开始多得灵力',              tier: 1, max: 2, unlock: 0,
       v: s => `每层+${Math.round(2 * s)}灵力` },
     { id: 15, name: '贪狼',     desc: '击杀功德 +20%/层',              tier: 1, max: 2, unlock: 0 },
@@ -58,19 +58,19 @@ const Talents = {
       gnames: ['影足', '影足·二重', '影足·三重', '影足·极意', '禁忌·影足'],
       gvals: ['移速 +3%', '移速 +8%', '移速 +14%', '移速 +20%', '移速 +28%'],
       gthresholds: [4, 10, 18, 26] },
-    { id: 53, name: '心火', desc: '心上限随波生长', tier: 1, max: 1, growth: true,
+    { id: 53, name: '心火', desc: '寿命上限随波生长', tier: 1, max: 1, growth: true,
       gnames: ['心火', '心火·二重', '心火·三重', '心火·极意', '禁忌·心火'],
-      gvals: ['蓄势（心 +0）', '心上限 +1', '心上限 +2', '心上限 +3', '心上限 +4'],
+      gvals: ['蓄势（寿命 +0）', '寿命上限 +1', '寿命上限 +2', '寿命上限 +3', '寿命上限 +4'],
       gthresholds: [4, 10, 18, 26] },
     // ---- 蓝阶（tier2）：平缓成长 ----
     { id: 11, name: '铁骨',     desc: '受到伤害减少',                    tier: 2, max: 2, unlock: 0,
       v: s => `受伤−${Math.round(10 * s)}%` },
     { id: 13, name: '稳手',     desc: '波间奖励 +30%',                   tier: 2, max: 2, unlock: 0 },
     { id: 16, name: '药匣',     desc: '回春丹回复 +30%',                 tier: 2, max: 1, unlock: 0 },
-    { id: 17, name: '妖骨',     desc: '气血<30% 时受伤 -25%',            tier: 2, max: 1, unlock: 0 },
+    { id: 17, name: '妖骨',     desc: '寿命<30% 时受伤 -25%',            tier: 2, max: 1, unlock: 0 },
     // ---- 紫阶（tier3）：全程恒定 ----
     { id: 7,  name: '连斩',     desc: '击杀功德 +1',                     tier: 3, max: 1, unlock: 0 },
-    { id: 9,  name: '血怒',     desc: 'HP<50% 时伤害 +15%',              tier: 3, max: 1, unlock: 0 },
+    { id: 9,  name: '血怒',     desc: '寿命<50% 时伤害 +15%',              tier: 3, max: 1, unlock: 0 },
     { id: 20, name: '荆棘',     desc: '受击反伤 2点/层',                 tier: 3, max: 2, unlock: 60 },
     // ---- 金阶（tier4）：前期强，缓降 ----
     { id: 12, name: '余烬',     desc: '事件收益 +20%',                   tier: 4, max: 1, unlock: 60 },
@@ -87,7 +87,7 @@ const Talents = {
       v: s => `攻速+${Math.round(25 * s)}%` },
     { id: 26, name: '破绽', desc: '连打同怪伤害递增',       tier: 2, max: 2, unlock: 0, cls: 'swordsman',
       v: s => `连打+${Math.round(20 * s)}%` },
-    { id: 29, name: '枭首', desc: '可斩精英·斩杀回5%气血',  tier: 5, max: 2, unlock: 0, cls: 'swordsman' },
+    { id: 29, name: '枭首', desc: '可斩精英·斩杀回5%寿命',  tier: 5, max: 2, unlock: 0, cls: 'swordsman' },
     // 道士·玄冰线：符击减速控场 + 灼烧火伤（冰火双符）
     { id: 30, name: '凝霜', desc: '符击减速妖物1.5秒',      tier: 0, max: 2, unlock: 0, cls: 'taoist',
       v: s => `减速${Math.round((1 - Math.max(0.35, 0.75 - 0.08 * s)) * 100)}%` },
@@ -101,14 +101,14 @@ const Talents = {
       v: s => `叠${1 + Math.floor(s)}层` },
     // 和尚·叠盾线：念咒积金钟罩，盾越叠越厚
     { id: 36, name: '金钟', desc: '念咒得护盾·随层增厚',    tier: 0, max: 2, unlock: 0, cls: 'monk',
-      v: s => `盾${Math.round(5 + 3 * s)}%血` },
+      v: s => `盾${Math.round(5 + 3 * s)}%寿命` },
     { id: 37, name: '叠嶂', desc: '护盾上限提升',           tier: 1, max: 2, unlock: 0, cls: 'monk',
       v: s => `盾上限+${Math.round(8 * s)}%` },
     { id: 38, name: '慈悲', desc: '念咒范围增大',           tier: 2, max: 2, unlock: 0, cls: 'monk',
       v: s => `半径+${Math.round(10 * s)}` },
     { id: 39, name: '伏魔', desc: '念咒伤害 +20%',             tier: 3, max: 1, unlock: 60, cls: 'monk' },
-    { id: 40, name: '舍利', desc: '濒血念咒伤害×1.5',           tier: 4, max: 1, unlock: 80, cls: 'monk' },
-    { id: 41, name: '明王', desc: '盾满溢出化为回血',           tier: 5, max: 2, unlock: 0, cls: 'monk' },
+    { id: 40, name: '舍利', desc: '寿命见底念咒伤害×1.5',           tier: 4, max: 1, unlock: 80, cls: 'monk' },
+    { id: 41, name: '明王', desc: '盾满溢出化为寿命',           tier: 5, max: 2, unlock: 0, cls: 'monk' },
     // ---- 垃圾卡（赌感稀释：明弱/画饼/双刃。平民池 1/3 概率刷出——垃圾越多，金卡越香，读狗三红越诱人） ----
     { id: 60, name: '小功德', desc: '功德 +8', tier: 0, max: 99, junk: 'weak' },
     { id: 61, name: '磨刀', desc: '攻击 +1%', tier: 0, max: 99, junk: 'weak' },
@@ -116,7 +116,7 @@ const Talents = {
     { id: 63, name: '天命所归', desc: '天道亲女儿，妖物绕行', tier: 4, max: 99, junk: 'pie' },   // 画饼：金阶卡面，无事发生
     { id: 64, name: '功德圆满', desc: '功德如山 · +88', tier: 4, max: 99, junk: 'pie' },         // 画饼：实发+8
     { id: 65, name: '富甲一方', desc: '财源滚滚来', tier: 4, max: 99, junk: 'pie' },             // 画饼：实发+3
-    { id: 66, name: '押上全部', desc: '攻 +40%，心只剩 1', tier: 3, max: 99, junk: 'edge' },
+    { id: 66, name: '押上全部', desc: '攻 +40%，寿命只剩 1', tier: 3, max: 99, junk: 'edge' },
     { id: 67, name: '破釜沉舟', desc: '受伤 +25%，攻 +25%', tier: 3, max: 99, junk: 'edge' },
     { id: 68, name: '借东风', desc: '移速 +30%，冷却 +30%', tier: 3, max: 99, junk: 'edge' },
     // ---- 反制系（v9.1 词缀妖控场压力的对策位） ----
@@ -126,14 +126,14 @@ const Talents = {
     { id: 73, name: '虚弱符', desc: '命中的妖移速 -15%，叠3层', tier: 1, max: 1, unlock: 0 },
     // ---- 动态系（每关随机激活一条未拥有天赋，本关有效） ----
     { id: 74, name: '随缘', desc: '每关随机激活一条天赋（本关有效）', tier: 4, max: 1, unlock: 800 },
-    { id: 75, name: '命硬', desc: '心上限 +3/层（读狗·氪佬限定）', tier: 6, max: 2, unlock: 0, modes: ['lever', 'whale'],
-      v: s => `心上限+${Math.round(3 * s)}` },   // 七彩首条：赌狗局心是赌本，氪佬吃复活的肉盾盘
+    { id: 75, name: '命硬', desc: '寿命上限 +3/层（读狗·氪佬限定）', tier: 6, max: 2, unlock: 0, modes: ['lever', 'whale'],
+      v: s => `寿命上限+${Math.round(3 * s)}` },   // 七彩首条：命是赌本，氪佬吃复活的肉盾盘
     // ---- 转职系天赋（branch 限定：一转后入池，系内三流派共用） ----
     { id: 42, name: '敕令', desc: '技能伤害 +20%',             tier: 3, max: 1, unlock: 0, branch: 'fu' },
     { id: 43, name: '符阵', desc: '技能范围+25%·剑客攻距+12',  tier: 4, max: 1, unlock: 0, branch: 'fu' },
     { id: 44, name: '万法归一', desc: '技能冷却 -25%',         tier: 5, max: 1, unlock: 0, branch: 'fu' },
     { id: 45, name: '养鬼', desc: '鬼仆伤害 +30%',             tier: 3, max: 1, unlock: 0, branch: 'gui' },
-    { id: 46, name: '尸变', desc: '鬼仆气血 +60%',             tier: 4, max: 1, unlock: 0, branch: 'gui' },
+    { id: 46, name: '尸变', desc: '鬼仆抗打 +60%',             tier: 4, max: 1, unlock: 0, branch: 'gui' },
     { id: 47, name: '役鬼通神', desc: '鬼仆上限 +1',           tier: 5, max: 1, unlock: 0, branch: 'gui' },
   ],
   CLS_TAG: { swordsman: '剑', taoist: '符', monk: '禅' },

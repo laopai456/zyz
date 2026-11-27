@@ -314,7 +314,7 @@ const MenuUI = {
     const desc = {
       swordsman: ['剑气双线 · 近战稳定', '长按：破风斩直线三刀', '大招：王不留行'],
       taoist: ['符击减速 · 灼烧跳伤', '长按：指尖撒火符AOE', '大招：咏唱灼烧'],
-      monk: ['念咒叠盾+AOE回血', '长按：金刚念咒', '大招：同心祈祷'],
+      monk: ['念咒叠盾+AOE回寿命', '长按：金刚念咒', '大招：同心祈祷'],
     };
     const ids = ['swordsman', 'taoist', 'monk'];
     const accents = { swordsman: '#3fa7c4', taoist: '#e8b23a', monk: '#e8952f' };
@@ -920,7 +920,7 @@ const MenuUI = {
     // 梗行先攒好：面板要多高、梗行有没有富余，都得先知道账
     const flavor = [];
     if (S.win) {                                      // 终关妖王被击败的临终台词（2026-11-25 用户逐字拍板）
-      flavor.push('妖王："赌神？已经很久没人这么叫我了。"');
+      flavor.push('妖王："押神？已经很久没人这么叫我了。"');
       flavor.push('伟大，无需多言');
     }
     if (S.cashout && S.layer < 5) flavor.push('庄家嘀咕：格局小了');
@@ -947,7 +947,7 @@ const MenuUI = {
     ctx.shadowColor = S.win ? 'rgba(46,204,113,0.5)' : S.cashout ? 'rgba(232,217,160,0.4)' : 'rgba(255,107,129,0.5)'; ctx.shadowBlur = 12;
     ctx.fillStyle = S.win ? '#2ecc71' : S.cashout ? '#e8d9a0' : '#ff6b81';
     ctx.fillText(S.win ? '大的要来了' : S.cashout ? '问你赢了输了，你说悟了'
-      : S.blownUp ? '爆仓了 · 手里不够10颗心'
+      : S.blownUp ? '爆仓了 · 手里不够10条命'
       : dl || U.pick(['再来一把就回本', '输了不要紧，悟了就是赚了']), W / 2, y + 46);   // 兜底也上赌博梗，「力尽身陨」退役（用户点破）；爆仓线用自己的死题（杠杆书专属）
     ctx.restore();
     ctx.font = 'bold 13px "Microsoft YaHei", sans-serif';

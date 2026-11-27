@@ -14,7 +14,7 @@ const Equip = {
   // 词缀池（fmt 用于面板显示；数值随品阶与掉落层缩放）
   AFFIX: {
     atkPct:    { name: '攻击', fmt: v => `攻击 +${v}%` },
-    hpFlat:    { name: '气血', fmt: v => `气血 +${v}` },
+    hpFlat:    { name: '寿命上限', fmt: v => `寿命上限 +${v}` },
     speedPct:  { name: '移速', fmt: v => `移速 +${v}%` },
     cutPct:    { name: '受伤', fmt: v => `受伤 -${v}%` },
     cdPct:     { name: '冷却', fmt: v => `技能冷却 -${v}%` },
@@ -35,7 +35,7 @@ const Equip = {
   // 妖咒：妖物血淬炼的强词条+代价（极品/仙品掉落概率附加）——拿到它要掂量代价
   YAOZHU: [
     { curse: 'yaoRecv',     bonus: 'atkPct',    cname: '重伤', cfmt: v => `重伤：受伤 +${v}%` },
-    { curse: 'yaoMaxHpCut', bonus: 'atkPct',    cname: '虚弱', cfmt: v => `虚弱：气血上限 -${v}%` },
+    { curse: 'yaoMaxHpCut', bonus: 'atkPct',    cname: '虚弱', cfmt: v => `虚弱：寿命上限 -${v}%` },
     { curse: 'yaoSpeed',    bonus: 'atkIntPct', cname: '迟缓', cfmt: v => `迟缓：移速 -${v}%` },
     { curse: 'yaoCd',       bonus: 'atkPct',    cname: '硬直', cfmt: v => `硬直：技能冷却 +${v}%` },
     { curse: 'yaoGain',     bonus: 'gainPct',   cname: '厄运', cfmt: v => `厄运：功德获取 -${v}%` },
