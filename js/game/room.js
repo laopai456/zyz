@@ -2066,6 +2066,12 @@ class RoomScene {
     const bid = UI.hit(x, y);
     if (!bid) return;
     if (this.modal && this.modal.kind === 'tip') {    // 教学定格：点确定才走，一条出完出下一条
+      if (bid === 'tipBet') {                         // 怂恿offer「搏一把」：当场转投读狗新局（2026-11-27 用户令：点击后提示正在进入读狗模式）
+        const diff = Rogue.run.diff;
+        Main.launchRun('taoist', diff, 'lever');      // 走选档同一条launch链（读狗馈赠/上品宝物/-99999赊账全套自带），落命格三选一
+        Rogue.run._recruitTips = ['正在进入读狗模式'];   // 提示复用教学tip通道：新局进房定格弹出，点确定开打
+        return;
+      }
       if (bid !== 'tipOk') return;
       this.modal.texts.shift();
       if (!this.modal.texts.length) { this.state = this.modal.after || 'fight'; this.modal = null; }
@@ -2898,14 +2904,26 @@ class RoomScene {
         const rows = [];
         let cur = '';
         for (let s of segs) {
-          while (s.length > 13) { rows.push(s.slice(0, 13)); s = s.slice(13); }
+          while (s.length > 13) {           // 断行优先找空格（2026-11-27 怂恿tip逐字稿用空格不用·，别把「搏一把」拆断）；无空格退回硬切
+            let cut = 13;
+            const sp = s.lastIndexOf(' ', 13);
+            if (sp > 3) cut = sp;
+            rows.push(s.slice(0, cut));
+            s = s.slice(cut);
+            if (s[0] === ' ') s = s.slice(1);
+          }
           if (cur && (cur + ' · ' + s).length > 13) { rows.push(cur); cur = s; }
           else cur = cur ? cur + ' · ' + s : s;
         }
         if (cur) rows.push(cur);
         rows.slice(0, 4).forEach((rw, ln) => ctx.fillText(rw, W / 2, y + 64 + ln * 22));
       }
-      UI.button(ctx, W / 2 - 60, y + h - 46, 120, 34, '确定', { id: 'tipOk', color: '#1f6f43', border: '#7fce9e' });
+      if ((M.texts[0] || '').indexOf('修仙的钱我出了') >= 0) {   // 怂恿offer双钮：搏一把=接「钱我出了」的约转投读狗；确定=婉拒继续平民
+        UI.button(ctx, x + 20, y + h - 46, 112, 34, '搏一把', { id: 'tipBet', color: '#7a4a2a', border: '#ff9f6b' });
+        UI.button(ctx, x + w - 132, y + h - 46, 112, 34, '确定', { id: 'tipOk', color: '#1f6f43', border: '#7fce9e' });
+      } else {
+        UI.button(ctx, W / 2 - 60, y + h - 46, 120, 34, '确定', { id: 'tipOk', color: '#1f6f43', border: '#7fce9e' });
+      }
     } else if (M.kind === 'branch1' || M.kind === 'branch2') {
       const is1 = M.kind === 'branch1';
       const r0 = Rogue.run;
