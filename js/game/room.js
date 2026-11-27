@@ -2444,6 +2444,8 @@ class RoomScene {
       // 呼吸压扁：妖物有活着的感觉（各相位不同步）；朝向玩家翻转
       const squash = 1 + Math.sin(performance.now() / 170 + m.x * 0.07) * 0.045;
       if (stg > 1) MobLook.aura(ctx, m.x, m.y, m.scale, stg);
+      const isVar = m.variant !== 'boss' && typeof m.skin === 'string' && m.skin.endsWith('_d');   // 变种=异色皮（_d 后缀）
+      if (isVar) MobLook.variantRing(ctx, m.x, m.y, m.scale);
       Pixel.drawSprite(ctx, spr, m.x, m.y, m.scale, m.flash, squash, this.px < m.x);
       // 血条贴在精灵头顶上方（按实际精灵高度偏移）；满血小怪不画，减少画面噪音
       const barY = m.y - spr.height * m.scale - 7;
@@ -2456,6 +2458,11 @@ class RoomScene {
       if (m.affix) {
         ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'center';
         ctx.fillStyle = '#ffe66d'; ctx.fillText('精英·' + m.affix, m.x, barY - 5);
+      }
+      if (isVar) {                                        // 变种灰字：有精英字时上移一行让位
+        ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#8a93a8';
+        ctx.fillText('变种', m.x, m.affix ? barY - 16 : barY - 5);
       }
       if (m.alertT > 0) {                                 // 仇恨标记：发现玩家
         ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center';
@@ -2918,9 +2925,9 @@ class RoomScene {
         if (cur) rows.push(cur);
         rows.slice(0, 4).forEach((rw, ln) => ctx.fillText(rw, W / 2, y + 64 + ln * 22));
       }
-      if ((M.texts[0] || '').indexOf('修仙的钱我出了') >= 0) {   // 怂恿offer双钮：搏一把=接「钱我出了」的约转投读狗；确定=婉拒继续平民
+      if ((M.texts[0] || '').indexOf('修仙的钱我出了') >= 0) {   // 怂恿offer双钮：搏一把=接「钱我出了」的约转投读狗；不碰理财产品=婉拒继续平民（2026-11-27 用户逐字亲点）
         UI.button(ctx, x + 20, y + h - 46, 112, 34, '搏一把', { id: 'tipBet', color: '#7a4a2a', border: '#ff9f6b' });
-        UI.button(ctx, x + w - 132, y + h - 46, 112, 34, '确定', { id: 'tipOk', color: '#1f6f43', border: '#7fce9e' });
+        UI.button(ctx, x + w - 132, y + h - 46, 112, 34, '不碰理财产品', { id: 'tipOk', color: '#1f6f43', border: '#7fce9e' });
       } else {
         UI.button(ctx, W / 2 - 60, y + h - 46, 120, 34, '确定', { id: 'tipOk', color: '#1f6f43', border: '#7fce9e' });
       }
