@@ -872,7 +872,7 @@ const MenuUI = {
     // 梗行先攒好：面板要多高、梗行有没有富余，都得先知道账
     const flavor = [];
     if (S.win) {                                      // 终关妖王被击败的临终台词（2026-11-25 用户逐字拍板）
-      flavor.push('妖王："押神？已经很久没人这么叫我了。"');
+      flavor.push('妖王："赌神？已经很久没人这么叫我了。"');
       flavor.push('伟大，无需多言');
     }
     if (S.cashout && S.layer < 5) flavor.push('庄家嘀咕：格局小了');
