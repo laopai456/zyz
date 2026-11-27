@@ -8,7 +8,7 @@ const Events = {
   GONGFA: {
     tuna:    { name: '吐纳诀',   desc: '每进入新房间回15%寿命' },
     chiyang: { name: '赤阳功',   desc: '攻击+12%，每次受伤额外+2' },
-    guixi:   { name: '龟息功',   desc: '受到的伤害-25%' },
+    guixi:   { name: '龟息功',   desc: '悟得时护盾+3层' },
     yufeng:  { name: '御风步',   desc: '移动速度+15%' },
     jingang: { name: '金刚体',   desc: '寿命上限+2' },
     jianxin: { name: '剑心通明', desc: '技能冷却-30%' },
@@ -28,12 +28,12 @@ const Events = {
     // ---- 奇功·双刃（强上限+明确代价，残卷所载） ----
     ranxue:   { name: '燃血诀', desc: '伤害+30%；每秒流失1%寿命', shuang: true },
     pofu:     { name: '破釜',   desc: '满寿命时伤害+50%；掉寿命即失效', shuang: true },
-    gudu:     { name: '搏命',   desc: '寿命<40%伤害+30%；寿命>70%受伤+50%', shuang: true },
+    gudu:     { name: '搏命',   desc: '寿命<40%伤害+30%；寿命>70%护盾禁用', shuang: true },   // 受伤+%是空代价（1心制），2026-11-27改护盾禁用
     xueji:    { name: '血祭',   desc: '击杀回 10 条命；灵力获取减半', shuang: true },
     xunlei:   { name: '迅雷罡', desc: '攻速+35%；伤害-20%', shuang: true },
-    huangquan:{ name: '黄泉逆行', desc: '寿命<20%受伤减半且伤害+50%；寿命>80%受伤+20%', shuang: true },
+    huangquan:{ name: '黄泉逆行', desc: '寿命<20%伤害+50%；寿命>80%伤害-50%', shuang: true },   // 受伤两段是空代价（1心制），2026-11-27改健康虚弱双向真实
     sanwei:   { name: '三昧真火', desc: '技能范围+40%；技能冷却+30%', shuang: true },
-    wuxiang:  { name: '伏魔无相', desc: '念咒伤害×1.5；念咒不再回寿命', shuang: true },
+    // wuxiang 伏魔无相 已退役（2026-11-27）：钩子全在和尚死分支里，道士没有念咒回血，整条是空头卡——随斩妖行残留一并清
   },
   has(r, id) { return (r.gongfa || []).includes(id); },
   learn(r, id) { if (!this.has(r, id)) r.gongfa.push(id); },
@@ -44,6 +44,7 @@ const Events = {
     if (!missing.length) { r.merit += Math.round(15 * Talents.evMult(r)); return '你已尽悟诸法，化为功德 +15。'; }
     const id = U.pick(missing);
     this.learn(r, id);
+    if (id === 'guixi') r.shield = Math.min(Talents.shieldCap(r), (r.shield || 0) + 3);   // 龟息功：悟得即罩体（1心制护盾批）
     return `你悟得【${this.GONGFA[id].name}】—— ${this.GONGFA[id].desc}。`;
   },
 
@@ -124,7 +125,7 @@ const Events = {
       r.yaoqi = Math.max(0, (r.yaoqi || 0) - 2);
       text = '安神香一点，妖气 -2（收益倍率回落）。';
     } else if (id === 'jinzhongfu') {
-      r.shield += 2;
+      r.shield = Math.min(Talents.shieldCap(r), (r.shield || 0) + 2);   // 盾顶=寿命上限一半（2026-11-27 用户拍3）
       text = '金钟罩体，护盾 +2。';
     } else if (id === 'xisuidan') {
       r.maxHpBonus += 1;

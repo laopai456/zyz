@@ -26,7 +26,7 @@ const Rogue = {
       layer: 1, kills: 0, pendingPicks: 0,
       layerState: null, doors: [],
       ambushMerit: 0, _tidieLayer: 0,            // 禁忌·替死：本层已发动标记
-      shield: 0,                                 // 金钟罩：和尚念咒叠盾（先吃盾再掉血）
+      shield: 0,                                 // 金钟罩：先吃盾再掉命（词条/金钟符给的护盾，1层=挡1条命）
       yaoqi: 0,                                  // 妖气：总台选「继续深入」+1，波间保底倍率 +0.1/点（贪欲温度计）
       _pledgeLeft: CONFIG.ROGUE.PLEDGE_MAX,      // 押血抵半：每局限用次数
       _waveBet: 0,                               // 押波注：目标波号（该波波间保底 ×2；终关波30不算兑现）
@@ -160,48 +160,6 @@ const Rogue = {
     return list;
   },
 
-  // 精英房消消配置（应用天赋修饰）+ 英雄快照
-  eliteSetup() {
-    const r = this.run;
-    // 三套手调关卡按难度总层数三等分映射（凡间1-10壹/11-20贰/21-30叁；直接 LEVELS[layer-1] 在 15+ 层越界必崩）
-    const H = CONFIG.diffOf(r).layers;
-    const base = CONFIG.BATTLE.LEVELS[Math.min(CONFIG.BATTLE.LEVELS.length - 1, Math.floor((r.layer - 1) * 3 / H))];
-    const cfg = {
-      ...base,
-      slashes: Math.max(5, base.slashes - Talents.eliteSlashCut(r)),
-      cascadeBonus: Talents.cascadeBonus(r),
-      burnTurns: Talents.burnTurns(r),
-      priestErrBonus: Talents.priestErrBonus(r),
-      ultUses: base.ultUses + Talents.ultAddUses(r),
-      eliteRoom: true,
-    };
-    const hero = { cls: r.cls, hp: r.hp, maxHp: Talents.maxHp(r), divine: r.shenli };
-    return { cfg, hero };
-  },
-
-  // 精英房结算（由 battle 的 onEnd 回调驱动）：胜利奖励随层缩放，永远压过绕阵（否则理性玩家必绕）
-  eliteEnd(result, hero) {
-    const r = this.run, DL = CONFIG.diffOf(r);
-    const teach = r.layer === (DL.curve.eliteTeach || -1);
-    r.shenli = hero.divine;                          // 灵力消耗带回
-    r.hp = Talents.maxHp(r);                         // 无论胜败回满
-    if (result === 'win') {
-      const firstTeach = teach && !r._teachDone;
-      r.merit += CONFIG.ROGUE.ELITE_WIN.merit + r.layer * 6 +
-        (firstTeach ? CONFIG.ROGUE.ELITE_TEACH.bonusMerit : 0);
-      r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + CONFIG.ROGUE.ELITE_WIN.shenli +
-        (firstTeach ? CONFIG.ROGUE.ELITE_TEACH.bonusShenli : 0));
-      if (firstTeach) {                              // 教学首胜：赠一件装备（保底良品以上，首胜大奖不掉价）
-        r._teachDone = true;
-        let eq = Equip.roll(r.layer + 4), tries = 0;
-        while (eq.tier < 1 && ++tries < 10) eq = Equip.roll(r.layer + 4);
-        r._teachEquip = eq;
-      }
-    } else {
-      r.merit = Math.max(0, r.merit - CONFIG.ROGUE.ELITE_LOSE_PENALTY);
-    }
-  },
-
   // ---- v8 赌桌出口（功德统一走收支口；押血是玩家签字的账，不走护盾/替死链） ----
   leverMult(r) { return r.mode === 'lever' ? (CONFIG.ROGUE.MODES.lever.rewardMult || 3) : 1; },
   gainMerit(r, n) { r.merit += Math.max(0, Math.round(n * this.leverMult(r) * (r.contract === 'leverage' ? CONFIG.ROGUE.CONTRACTS.leverage.meritMult : 1))); },   // 杠杆书：功德奖励再×1.5（用户定）
@@ -278,8 +236,7 @@ const Rogue = {
 
   hurtPlayer(n) {
     const r = this.run;
-    let dmg = Math.max(1, Math.round(n * Talents.damageCut(r)));
-    if (Events.has(r, 'guixi')) dmg = Math.max(1, Math.round(dmg * 0.75));   // 龟息功
+    let dmg = Math.max(1, Math.round(n));                                    // 1心制：减伤乘区已退役（乘完也被max(1)兜回1），来多少算多少
     if (Events.has(r, 'chiyang')) dmg += 2;                                  // 赤阳功反噬
     this._absorbed = 0;
     if (r.shield > 0 && dmg > 0) {                 // 金钟罩：先吃盾再掉血

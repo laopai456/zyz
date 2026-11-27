@@ -2,7 +2,7 @@
 // 素材加载层（三层替换链，方便占位素材批量换正版）：
 //   ① assets/sets/{activeSet}/{kind}/{槽位}.png   ← 当前套件（占位/成稿），由
 //      assets/manifest.json 的 activeSet 驱动，台账也记在该文件（出处/状态）
-//   ② assets/{kind}/{槽位}.png                     ← 旧路径定稿家（v3 剑客在此层）
+//   ② assets/{kind}/{槽位}.png                     ← 旧路径定稿家
 //   ③ Pixel 矢量烘焙                               ← 永远兜底，游戏不会缺图
 // 槽位见 LOGICAL（方形透明 PNG，脚底贴边，四周留白自动裁掉）。
 // 换素材 = 换 sets/ 目录文件 + manifest 一行，零代码改动。
@@ -11,7 +11,7 @@
 // ============================================================
 const Assets = {
   LOGICAL: {
-    sprites: { swordsman: 48, taoist: 48, monk: 48, elite: 32,
+    sprites: { taoist: 48, elite: 32,
       mob_green: 24, mob_red: 24, mob_purple: 24, mob_gold: 24, tree: 24, rock: 24,
       boss_05: 40, boss_10: 40, boss_15: 40, boss_20: 40, boss_25: 40,
       boss_30: 40, boss_40: 40, boss_35: 40, boss_45: 40, boss_50: 40,
@@ -20,11 +20,12 @@ const Assets = {
       mobsk_tree: 24, mobsk_mist: 24, mobsk_mummy: 24,
       mobsk_wolf: 24, mobsk_redbat: 24, mobsk_rat: 24,
       mobsk_drop: 24, mobsk_oneeye: 24, mobsk_wraith: 24,
-      mobsk_skull: 24, mobsk_scarab: 24, mobsk_warlock: 24 },
-    portraits: { swordsman: 64, taoist: 64, monk: 64 },
+      mobsk_skull: 24, mobsk_scarab: 24, mobsk_warlock: 24,
+      mobcq_shuiyu: 24, mobcq_feiyang: 24, mobcq_tutiaozi: 24 },
+    portraits: { taoist: 64 },
   },
-  // 大招特写横图（整图直接用，不归一化）：assets/ult/{cls}.png
-  ULT: { swordsman: 'assets/ult/swordsman.png' },
+  // 大招特写横图（整图直接用，不归一化）：assets/ult/{cls}.png——灭杀切屏槽，道士图未接入前回退立绘卡版
+  ULT: {},
   ultImgs: {},
 
   ASSET_SET: '',   // 当前素材套件名，由 manifest.activeSet 驱动；'' = 只用旧路径

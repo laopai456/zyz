@@ -1,12 +1,12 @@
 // ============================================================
 // 入口：画布缩放、输入路由、场景切换（v5 肉鸽版）
-// 场景：menu → class → draft → room ↔ battle → settle / enlighten / codex
+// 场景：menu → diff → draft → room → settle / enlighten / codex（class/battle 择角与消消战斗已退役，2026-11-27 清）
 // ============================================================
 const Main = {
   canvas: null, ctx: null,
   keys: {},
-  scene: 'menu',                 // menu | class | room | battle | enlighten | settle
-  room: null, battle: null, battleCfg: null,
+  scene: 'menu',                 // menu | diff | draft | room | enlighten | settle
+  room: null,
   settle: null,
   _pid: null, _pd: null, _pl: null, _swiped: false, _held: false,   // 手势：手指 / 起点 / 末点 / 滑动 / 长按已施法
   _last: 0, _lastFrameAt: 0,
@@ -48,8 +48,7 @@ const Main = {
       this._kick();                                   // 主循环停摆时（窗口被遮挡 rAF 停发/后台定时器节流）先补一帧：点按要读新按钮表
       try { this.canvas.setPointerCapture(e.pointerId); } catch (err) { /* 合成指针可忽略 */ }
       const { x, y } = pt(e);
-      if (this.scene === 'battle') this.battle.onDown(x, y);
-      else if (this.scene === 'room' && this.room) {
+      if (this.scene === 'room' && this.room) {
         // 手势自愈：旧手势丢了 pointerup（系统接管/合成事件丢帧/换 id 重按）会卡死全部输入——
         // 按压 2 秒内的异 id 才当作真多点触控忽略；超时或同 id 的重新按下=旧手势已死，直接重开
         if (this._pid != null && e.pointerId !== this._pid &&
@@ -76,8 +75,7 @@ const Main = {
     this.canvas.addEventListener('pointerleave', e => { if (this._pid === e.pointerId) clearGesture(); MenuUI._mx = MenuUI._my = null; });
     this.canvas.addEventListener('pointermove', e => {
       const { x, y } = pt(e);
-      if (this.scene === 'battle') this.battle.onMove(x, y);
-      else if (this.scene === 'menu') { MenuUI._mx = x; MenuUI._my = y; }   // 悬浮跟踪：符箓主钮发光放大
+      if (this.scene === 'menu') { MenuUI._mx = x; MenuUI._my = y; }   // 悬浮跟踪：符箓主钮发光放大
       else if (this.scene === 'room' && this.room && this._pd && e.pointerId === this._pid) {
         const dd = Math.hypot(x - this._pd.x, y - this._pd.y);
         if (!this._swiped && dd > 70 && performance.now() - this._pd.t < 350) {   // 快滑=翻滚冲刺：350ms 内拉出 70px
@@ -92,15 +90,13 @@ const Main = {
     this.canvas.addEventListener('pointerup', e => {
       const { x, y } = pt(e);
       const roomGesture = this.scene === 'room' && this.room && this._pd && e.pointerId === this._pid;
-      if (this.scene === 'battle') this.battle.onUp(x, y);
-      else if (roomGesture) {
+      if (roomGesture) {
         if (!this._held) {                                  // 翻滚已在滑动中触发：松手只补点按
           if (!this._swiped) this.room.onTap(x, y);
         }
         this._pid = null; this._pd = null; this._pl = null; this._swiped = false; this._held = false;
       }
       else if (this.scene === 'menu') { MenuUI._press = null; MenuUI.clickMenu(x, y); }
-      else if (this.scene === 'class') MenuUI.clickClass(x, y);
       else if (this.scene === 'diff') MenuUI.clickDiff(x, y);
       else if (this.scene === 'trial') MenuUI.clickTrial(x, y);
       else if (this.scene === 'draft') MenuUI.clickDraft(x, y);
@@ -122,7 +118,6 @@ const Main = {
       if (performance.now() - (this._lastPtrUp || 0) < 600) return;
       if (this.scene === 'room' && this.room) { this.room.onTap(x, y); return; }
       if (this.scene === 'menu') MenuUI.clickMenu(x, y);
-      else if (this.scene === 'class') MenuUI.clickClass(x, y);
       else if (this.scene === 'diff') MenuUI.clickDiff(x, y);
       else if (this.scene === 'trial') MenuUI.clickTrial(x, y);
       else if (this.scene === 'draft') MenuUI.clickDraft(x, y);
@@ -403,7 +398,6 @@ const Main = {
     const ctx = this.ctx;
     try {
       if (this.scene === 'menu') MenuUI.drawMenu(ctx);
-      else if (this.scene === 'class') MenuUI.drawClass(ctx);
       else if (this.scene === 'diff') MenuUI.drawDiff(ctx);
       else if (this.scene === 'trial') MenuUI.drawTrial(ctx);
       else if (this.scene === 'draft') MenuUI.drawDraft(ctx);
@@ -411,7 +405,6 @@ const Main = {
       else if (this.scene === 'enlighten') MenuUI.drawEnlighten(ctx);
       else if (this.scene === 'settle') MenuUI.drawSettle(ctx);
       else if (this.scene === 'room') { this.room.update(dt); this.room.draw(ctx); }
-      else { this.battle.update(dt); this.battle.draw(ctx); }
     } catch (e) { window.__lastErr = e; }
   },
 };

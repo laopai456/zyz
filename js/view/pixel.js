@@ -2,8 +2,8 @@
 // 矢量立绘系统：角色/妖物全部改为 Canvas 矢量绘制，
 // 启动时以 8 倍超采样烘焙成离屏画布（无外部素材依赖）。
 // 对外 API 与旧像素系统完全一致：
-//   Pixel.sprites.{swordsman,taoist,monk,mob_*,elite,tree,rock}
-//   Pixel.portraits.{swordsman,taoist,monk}
+//   Pixel.sprites.{taoist,mob_*,elite,tree,rock}
+//   Pixel.portraits.{taoist}
 //   Pixel.drawSprite(ctx, spr, x, y, scale, flash, squash)
 // 风格：不休战队式的 Q 版质感——渐变上色 + 深色描边 + 高光 + 大眼睛
 // ============================================================
@@ -207,121 +207,6 @@ const Pixel = {
       c.beginPath(); c.arc(cx, cy, r, a0, a1); c.stroke(); c.restore();
     }
 
-    // ================= 剑客（克鲁赛德式：纯平涂 + 粗描边 + 平色大眼） =================
-    function paintSwordsman(c) {
-      const OL = '#2f2a3c', lw = 1.5;
-      // ---- Q版大剑（平涂：底色 + 右半硬边阴影）----
-      c.save();
-      c.translate(12.8, 36.0); c.rotate(-0.2);
-      const blade = () => {
-        c.moveTo(-2.2, -2); c.lineTo(-1.9, -19.5);
-        c.quadraticCurveTo(-1.7, -21.8, 0, -22.5);
-        c.quadraticCurveTo(1.7, -21.8, 1.9, -19.5);
-        c.lineTo(2.2, -2);
-        c.closePath();
-      };
-      shape(c, blade, '#d7e0ea', OL, lw);
-      c.save(); blade(); c.clip();
-      c.fillStyle = '#a9bccf'; c.fillRect(0.4, -23, 3, 22);
-      c.restore();
-      shape(c, () => rr(c, -5.0, -3.2, 10.0, 3.0, 1.4), '#e3b23c', OL, lw);
-      c.restore();
-      capsule(c, 12.4, 36.4, 13.8, 40.0, 1.9, '#6b4a32', OL);
-      shape(c, () => { c.ellipse(14.0, 40.6, 1.5, 1.4, 0, 0, Math.PI * 2); }, '#e3b23c', OL, 1);
-      // 红穗
-      c.save(); c.strokeStyle = '#d94a4a'; c.lineWidth = 1.3;
-      for (const [dx2, dy] of [[-2.4, 5.2], [0.2, 6.0], [2.2, 5.0]]) {
-        c.beginPath(); c.moveTo(13.7, 40.6);
-        c.quadraticCurveTo(13.7 + dx2 * 0.4, 40.6 + dy * 0.55, 13.7 + dx2, 40.6 + dy);
-        c.stroke();
-      }
-      c.restore();
-
-      // ---- 小身体（平涂白袍 + 重色腰封）----
-      shape(c, () => {
-        c.moveTo(16.8, 29.5);
-        c.bezierCurveTo(15.6, 34, 14.6, 38, 14.4, 41.5);
-        c.lineTo(33.6, 41.5);
-        c.bezierCurveTo(33.4, 38, 32.4, 34, 31.2, 29.5);
-        c.quadraticCurveTo(24, 27.8, 16.8, 29.5);
-        c.closePath();
-      }, '#f2f5f8', OL, lw);
-      shape(c, () => rr(c, 15.0, 33.6, 18.0, 3.6, 1.6), '#3a4166', OL, lw);   // 腰封（重色）
-      shape(c, () => {                                     // 交领（平涂青）
-        c.moveTo(18.6, 29.2); c.lineTo(24, 34.2); c.lineTo(29.4, 29.2);
-        c.quadraticCurveTo(24, 31.0, 18.6, 29.2);
-        c.closePath();
-      }, '#3fa7c4', null);
-      c.save();
-      c.lineWidth = 1.9; c.strokeStyle = '#f2f5f8';
-      c.beginPath(); c.moveTo(18.2, 29.1); c.quadraticCurveTo(21, 31.6, 24.6, 34.3); c.stroke();
-      c.lineWidth = 1.6; c.strokeStyle = '#3fa7c4';
-      c.beginPath(); c.moveTo(29.8, 29.1); c.quadraticCurveTo(27, 31.6, 23.6, 34.2); c.stroke();
-      c.restore();
-
-      // ---- 小手小脚 ----
-      capsule(c, 31.6, 31.2, 34.2, 35.2, 2.6, '#f2f5f8', OL);
-      shape(c, () => { c.ellipse(34.6, 36.2, 2.0, 1.9, 0, 0, Math.PI * 2); }, '#f8c99e', OL, 1.2);
-      capsule(c, 16.4, 31.2, 13.9, 35.0, 2.6, '#f2f5f8', OL);
-      shape(c, () => { c.ellipse(13.2, 36.0, 2.1, 2.0, 0, 0, Math.PI * 2); }, '#f8c99e', OL, 1.2);
-      for (const bx of [17.4, 24.8]) {
-        shape(c, () => rr(c, bx, 42.2, 5.8, 4.6, 2), '#3a4166', OL, lw);
-      }
-
-      // ---- 大头（平涂肤色，无渐变）----
-      shape(c, () => { c.ellipse(24, 18.5, 12.6, 12.4, 0, 0, Math.PI * 2); }, '#f8c99e', OL, lw + 0.1);
-      for (const s of [-1, 1]) {                           // 鬓发（平涂深蓝）
-        shape(c, () => {
-          c.moveTo(24 + s * 11.6, 13.6);
-          c.quadraticCurveTo(24 + s * 14.4, 18.5, 24 + s * 11.8, 23.4);
-          c.quadraticCurveTo(24 + s * 9.2, 20.5, 24 + s * 9.8, 14.2);
-          c.closePath();
-        }, '#33395c', OL, lw);
-      }
-      shape(c, () => {                                     // 刘海锯齿
-        c.moveTo(12.6, 11.6);
-        c.lineTo(35.4, 11.6);
-        c.lineTo(34.4, 15.6); c.lineTo(30.6, 12.9); c.lineTo(27.2, 15.4);
-        c.lineTo(24, 12.7); c.lineTo(20.8, 15.4); c.lineTo(17.4, 12.9);
-        c.lineTo(13.6, 15.6);
-        c.closePath();
-      }, '#33395c', OL, lw);
-      // ---- CQ式平色大眼：深色眼底 + 方形高光 ----
-      for (const ex of [18.7, 29.3]) {
-        shape(c, () => rr(c, ex - 3.2, 15.9, 6.4, 8.4, 2.9), '#332e46', OL, 1.3);
-        shape(c, () => rr(c, ex - 1.9, 16.9, 2.6, 3.0, 1.2), '#ffffff', null);
-        shape(c, () => rr(c, ex + 0.8, 21.6, 1.5, 1.7, 0.7), 'rgba(255,255,255,0.75)', null);
-      }
-      for (const bx of [13.2, 34.8]) {                     // 腮红（平涂单色）
-        shape(c, () => { c.ellipse(bx, 24.8, 2.2, 1.3, 0, 0, Math.PI * 2); }, '#f5a098', null);
-      }
-      shape(c, () => {                                     // 小嘴
-        c.moveTo(22.4, 25.6);
-        c.quadraticCurveTo(24, 27.4, 25.6, 25.6);
-        c.closePath();
-      }, '#8a4038', '#6b2c26', 0.9);
-
-      // ---- 斗笠（平涂 + 笠沿硬边阴影）----
-      shape(c, () => {
-        c.moveTo(24, 0.8);
-        c.quadraticCurveTo(17, 2.4, 10, 9.2);
-        c.quadraticCurveTo(24, 12.0, 38, 9.2);
-        c.quadraticCurveTo(31, 2.4, 24, 0.8);
-        c.closePath();
-      }, '#dcb269', OL, lw + 0.1);
-      shape(c, () => {
-        c.moveTo(10.6, 9.4);
-        c.quadraticCurveTo(24, 12.0, 37.4, 9.4);
-        c.quadraticCurveTo(24, 10.2, 10.6, 9.4);
-        c.closePath();
-      }, '#b78d4b', null);
-      c.save(); c.strokeStyle = 'rgba(90,69,38,0.5)'; c.lineWidth = 0.9;
-      c.beginPath(); c.moveTo(24, 1.2); c.lineTo(19, 9.8); c.stroke();
-      c.beginPath(); c.moveTo(24, 1.2); c.lineTo(29, 9.8); c.stroke();
-      c.restore();
-      shape(c, () => { c.ellipse(24, 1.0, 1.5, 1.3, 0, 0, Math.PI * 2); }, '#b78d4b', OL, 1);
-    }
-
     // ================= 道士 =================
     function paintTaoist(c) {
       heroBody(c, {
@@ -370,48 +255,6 @@ const Pixel = {
         },
       });
       rimLight(c, 24, 14.2, 8.9);
-    }
-
-    // ================= 和尚 =================
-    function paintMonk(c) {
-      heroBody(c, {
-        robe: ['#f7ecd8', '#ddc49e'], sash: null,
-        boots: '#6b4a2e', outline: OUT,
-      });
-      shape(c, () => {                                     // 袈裟：左肩斜披到右腰
-        c.moveTo(16.4, 25.0);
-        c.bezierCurveTo(14.8, 31, 14.2, 36, 14.2, 41.4);
-        c.lineTo(24.6, 41.4);
-        c.bezierCurveTo(26.5, 36, 29.8, 30.5, 31.2, 26.8);
-        c.bezierCurveTo(27.5, 24.4, 19.8, 24.2, 16.4, 25.0);
-        c.closePath();
-      }, lg(c, 0, 24, 0, 42, [[0, '#f4a94e'], [1, '#c9741f']]), OUT);
-      c.save(); c.strokeStyle = '#f2cf6e'; c.lineWidth = 1.1;              // 袈裟金边
-      c.beginPath(); c.moveTo(30.6, 27.4); c.bezierCurveTo(28.5, 32, 26.2, 37, 25.4, 40.8); c.stroke();
-      c.restore();
-      // 念珠（胸前弧线）
-      const beads = [[19.2, 27.6], [18.6, 31.0], [19.8, 34.2], [22.2, 36.4], [25.2, 36.6], [27.8, 34.8], [29.4, 31.8]];
-      for (const [bx, by] of beads)
-        shape(c, () => { c.ellipse(bx, by, 1.25, 1.25, 0, 0, Math.PI * 2); }, '#a04a3a', '#5c241c', 0.7);
-      // 合十双手
-      capsule(c, 17.8, 34.6, 23.0, 32.2, 3.0, '#f4cba2', OUT);
-      capsule(c, 30.2, 34.6, 25.0, 32.2, 3.0, '#f4cba2', OUT);
-      shape(c, () => rr(c, 22.4, 29.8, 3.2, 5.6, 1.6), '#f4cba2', OUT, 0.9);
-      heroHead(c, {
-        outline: OUT, eyes: 'happy', iris: null,
-        browColor: '#8a5a3a', mouth: 'open',
-        hair(c2, OUTLINE) {                                // 光头：戒疤 + 头顶高光
-          c2.save();
-          c2.fillStyle = '#dfa075';
-          for (const [dx, dy] of [[-3.4, -6.6], [0, -7.6], [3.4, -6.6]]) {
-            c2.beginPath(); c2.ellipse(24 + dx, 14.2 + dy, 0.95, 0.85, 0, 0, Math.PI * 2); c2.fill();
-          }
-          c2.strokeStyle = 'rgba(255,255,255,0.5)'; c2.lineWidth = 1.4;
-          c2.beginPath(); c2.arc(24, 14.2, 7.6, Math.PI * 1.15, Math.PI * 1.45); c2.stroke();
-          c2.restore();
-        },
-      });
-      rimLight(c, 24, 14.2, 9.1);
     }
 
     // ================= 妖物四型（24×24） =================
@@ -657,94 +500,6 @@ const Pixel = {
       }
     }
 
-    function paintPortraitSwordsman(c) {
-      const OL = '#2f2a3c', lw = 1.6;
-      // 平涂底：深底 + 扁平职业色圆环
-      c.fillStyle = '#161b30'; c.fillRect(0, 0, 64, 64);
-      shape(c, () => { c.ellipse(32, 35, 25, 24, 0, 0, Math.PI * 2); }, '#22335a', null);
-      c.save(); c.strokeStyle = 'rgba(63,167,196,0.55)'; c.lineWidth = 2.5;
-      c.beginPath(); c.ellipse(32, 35, 25, 24, 0, 0, Math.PI * 2); c.stroke();
-      c.restore();
-      // 小肩（平涂白袍 + 交领）
-      shape(c, () => {
-        c.moveTo(11, 64);
-        c.bezierCurveTo(13, 55, 21, 50.5, 32, 50.5);
-        c.bezierCurveTo(43, 50.5, 51, 55, 53, 64);
-        c.closePath();
-      }, '#f2f5f8', OL, lw);
-      shape(c, () => {
-        c.moveTo(24, 50.6); c.lineTo(32, 58.2); c.lineTo(40, 50.6);
-        c.quadraticCurveTo(32, 53.4, 24, 50.6);
-        c.closePath();
-      }, '#3fa7c4', null);
-      c.save();
-      c.lineWidth = 2.4; c.strokeStyle = '#f2f5f8';
-      c.beginPath(); c.moveTo(23.4, 50.5); c.quadraticCurveTo(27.5, 54, 32.8, 58.5); c.stroke();
-      c.lineWidth = 2.0; c.strokeStyle = '#3fa7c4';
-      c.beginPath(); c.moveTo(40.6, 50.5); c.quadraticCurveTo(36.5, 54, 31.4, 58.3); c.stroke();
-      c.restore();
-      // 背剑柄（平涂）+ 红穗
-      capsule(c, 15, 55.5, 20.5, 48.5, 3.0, '#6b4a32', OL);
-      c.save(); c.translate(21.2, 47.2); c.rotate(-0.72);
-      shape(c, () => rr(c, -6.2, -1.9, 12.4, 3.8, 1.8), '#e3b23c', OL, 1.4);
-      c.restore();
-      c.save(); c.strokeStyle = '#d94a4a'; c.lineWidth = 2.0;
-      c.beginPath(); c.moveTo(14.6, 56.2); c.quadraticCurveTo(12, 59.5, 14, 62.5); c.stroke();
-      c.beginPath(); c.moveTo(15.8, 56.4); c.quadraticCurveTo(15.6, 60, 18.2, 62.4); c.stroke();
-      c.restore();
-
-      // 大头（平涂）
-      shape(c, () => { c.ellipse(32, 30.5, 18.6, 18.0, 0, 0, Math.PI * 2); }, '#f8c99e', OL, lw + 0.2);
-      for (const s of [-1, 1]) {                           // 鬓发
-        shape(c, () => {
-          c.moveTo(32 + s * 16.8, 21.5);
-          c.quadraticCurveTo(32 + s * 20.6, 29.5, 32 + s * 17.0, 36.5);
-          c.quadraticCurveTo(32 + s * 13.2, 32.4, 32 + s * 14.0, 22.4);
-          c.closePath();
-        }, '#33395c', OL, lw);
-      }
-      shape(c, () => {                                     // 刘海锯齿
-        c.moveTo(15.5, 17.5);
-        c.lineTo(48.5, 17.5);
-        c.lineTo(46.8, 23.2); c.lineTo(41.4, 18.9); c.lineTo(36.4, 23.0);
-        c.lineTo(32, 18.6); c.lineTo(27.6, 23.0); c.lineTo(22.6, 18.9);
-        c.lineTo(17.2, 23.2);
-        c.closePath();
-      }, '#33395c', OL, lw);
-      // CQ式平色大眼
-      for (const ex of [23.8, 40.2]) {
-        shape(c, () => rr(c, ex - 4.9, 24.6, 9.8, 12.6, 4.4), '#332e46', OL, 1.6);
-        shape(c, () => rr(c, ex - 2.9, 26.2, 3.9, 4.4, 1.8), '#fff', null);
-        shape(c, () => rr(c, ex + 1.1, 33.2, 2.2, 2.4, 1.0), 'rgba(255,255,255,0.75)', null);
-      }
-      for (const bx of [15.6, 48.4]) {                     // 腮红
-        shape(c, () => { c.ellipse(bx, 37.5, 3.0, 1.9, 0, 0, Math.PI * 2); }, '#f5a098', null);
-      }
-      shape(c, () => {                                     // 小嘴
-        c.moveTo(29.2, 39.5);
-        c.quadraticCurveTo(32, 42.6, 34.8, 39.5);
-        c.closePath();
-      }, '#8a4038', '#6b2c26', 1.1);
-      // 斗笠（平涂 + 硬边阴影）
-      shape(c, () => {
-        c.moveTo(32, 2.5);
-        c.quadraticCurveTo(21.5, 5.0, 11, 15.2);
-        c.quadraticCurveTo(32, 19.4, 53, 15.2);
-        c.quadraticCurveTo(42.5, 5.0, 32, 2.5);
-        c.closePath();
-      }, '#dcb269', OL, lw + 0.2);
-      shape(c, () => {
-        c.moveTo(11.8, 15.4);
-        c.quadraticCurveTo(32, 19.4, 52.2, 15.4);
-        c.quadraticCurveTo(32, 17.2, 11.8, 15.4);
-        c.closePath();
-      }, '#b78d4b', null);
-      c.save(); c.strokeStyle = 'rgba(90,69,38,0.5)'; c.lineWidth = 1.1;
-      c.beginPath(); c.moveTo(32, 3.2); c.lineTo(25.5, 15.8); c.stroke();
-      c.beginPath(); c.moveTo(32, 3.2); c.lineTo(38.5, 15.8); c.stroke();
-      c.restore();
-      shape(c, () => { c.ellipse(32, 2.8, 2.1, 1.8, 0, 0, Math.PI * 2); }, '#b78d4b', OL, 1.1);
-    }
     function paintPortraitTaoist(c) {
       const A = '#e8b23a';
       portraitBase(c, A);
@@ -770,31 +525,8 @@ const Pixel = {
         },
       });
     }
-    function paintPortraitMonk(c) {
-      const A = '#e8952f';
-      portraitBase(c, A);
-      portraitShoulders(c, { robe: ['#f4a94e', '#c9741f'], outline: OUT, trim: '#f2cf6e' });
-      // 念珠搭在肩前
-      const beads = [[22.5, 47.5], [21.0, 51.5], [21.4, 55.8], [23.6, 59.4], [27.0, 62.0], [30.8, 63.4]];
-      for (const [bx, by] of beads)
-        shape(c, () => { c.ellipse(bx, by, 2, 2, 0, 0, Math.PI * 2); }, '#a04a3a', '#5c241c', 0.9);
-      portraitHead(c, {
-        outline: OUT, eyes: 'happy', iris: null, browColor: '#8a5a3a', mouth: 'open',
-        hair(c2, OUTLINE) {
-          c2.save();
-          c2.fillStyle = '#dfa075';
-          for (const [dx, dy] of [[-5.6, -10.6], [0, -12.2], [5.6, -10.6]]) {
-            c2.beginPath(); c2.ellipse(32 + dx, 27.5 + dy, 1.5, 1.35, 0, 0, Math.PI * 2); c2.fill();
-          }
-          c2.strokeStyle = 'rgba(255,255,255,0.5)'; c2.lineWidth = 2.2;
-          c2.beginPath(); c2.arc(32, 27.5, 12.2, Math.PI * 1.12, Math.PI * 1.45); c2.stroke();
-          c2.restore();
-        },
-      });
-    }
-
     // ================= 烘焙注册 =================
-    const HERO = { swordsman: paintSwordsman, taoist: paintTaoist, monk: paintMonk };
+    const HERO = { taoist: paintTaoist };
     for (const [name, fn] of Object.entries(HERO))
       this.sprites[name] = this.bakeArt(48, 48, fn);
     for (const [name, fn] of Object.entries(paintMob))
@@ -802,8 +534,7 @@ const Pixel = {
     this.sprites.elite = this.bakeArt(32, 32, paintElite);
     this.sprites.tree = this.bakeArt(24, 24, paintTree);
     this.sprites.rock = this.bakeArt(24, 24, paintRock);
-    this.portraits.swordsman = this.bakeArt(64, 64, paintPortraitSwordsman);
     this.portraits.taoist = this.bakeArt(64, 64, paintPortraitTaoist);
-    this.portraits.monk = this.bakeArt(64, 64, paintPortraitMonk);
   },
 };
+

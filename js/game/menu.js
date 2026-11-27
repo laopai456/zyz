@@ -302,55 +302,7 @@ const MenuUI = {
     }
   },
 
-  // ---- 选职业 ----
-  drawClass(ctx) {
-    UI.begin();
-    const W = CONFIG.LOGICAL_W;
-    this._bg(ctx);
-    this._title(ctx, '择一角色 · 踏入妖境', 62, 21);
-    ctx.font = '12px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#9aa8dd';
-    ctx.fillText('点怪追打 · 长按施技 · 挂机代打杂活 · 下注决策必须你亲手点', W / 2, 86);
-
-    const desc = {
-      swordsman: ['剑气双线 · 近战稳定', '长按：破风斩直线三刀', '大招：王不留行'],
-      taoist: ['符击减速 · 灼烧跳伤', '长按：指尖撒火符AOE', '大招：咏唱灼烧'],
-      monk: ['念咒叠盾+AOE回寿命', '长按：金刚念咒', '大招：同心祈祷'],
-    };
-    const ids = ['swordsman', 'taoist', 'monk'];
-    const accents = { swordsman: '#3fa7c4', taoist: '#e8b23a', monk: '#e8952f' };
-    ids.forEach((id, i) => {
-      const x = 14 + i * 114, y = 108, w = 102, h = 330;
-      const ac = accents[id];
-      UI.button(ctx, x, y, w, h, ' ', { id, size: 1, invisible: true });
-      UI.panel(ctx, x, y, w, h, { border: ac + '88', corner: ac });
-      ctx.textAlign = 'center';
-      // 立绘半身像（圆角裁切 + 职业色描边）
-      ctx.save();
-      rrPath(ctx, x + 9, y + 12, w - 18, 86, 8); ctx.clip();
-      const face = Pixel.portraits[id];
-      if (face) ctx.drawImage(face, x + 9, y + 12, w - 18, 86);
-      ctx.restore();
-      rrPath(ctx, x + 9.5, y + 12.5, w - 19, 85, 8);
-      ctx.strokeStyle = ac; ctx.lineWidth = 1.2; ctx.stroke();
-      // 职业顶饰条
-      ctx.fillStyle = ac; ctx.fillRect(x + 9, y + 4, w - 18, 3);
-      ctx.font = 'bold 16px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#fff';
-      ctx.fillText(CONFIG.CLASSES[id].name, x + w / 2, y + 122);
-      ctx.fillStyle = ac + 'aa'; ctx.fillRect(x + w / 2 - 16, y + 128, 32, 2);
-      ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#b9c0dd';
-      desc[id].forEach((line, j) => ctx.fillText(line, x + w / 2, y + 154 + j * 20, w - 6));
-      ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = ac;
-      ctx.fillText('点此出战', x + w / 2, y + h - 12);
-    });
-    ctx.textAlign = 'left';
-  },
-
-  clickClass(x, y) {
-    const bid = UI.hit(x, y);
-    if (bid && CONFIG.CLASSES[bid]) this.openDiff(bid);   // 选完职业先押多大：难度四档选完才开局
-  },
-
-  // ---- 模式选择（选职业后进；v8 赌狗四档：氪佬/普通/网贷/杠杆） ----
+  // ---- 模式选择（择角页已下架，开局直进；v8 赌狗四档：氪佬/普通/网贷/杠杆） ----
   openDiff(cls) {
     this._diffCls = cls;
     this._adCls = cls;
@@ -408,7 +360,7 @@ const MenuUI = {
 
   // ---- 试炼场（调试）：直跳层数+预选转职，测流派效果；试炼局不落盘 ----
   openTrial() {
-    this._trial = this._trial || { diff: 'fanjian', cls: 'swordsman', layer: 10, b1: null, b2: null, idle: true };
+    this._trial = this._trial || { diff: 'fanjian', cls: 'taoist', layer: 10, b1: null, b2: null, idle: true };
     Main.scene = 'trial';
   },
 
@@ -426,8 +378,8 @@ const MenuUI = {
       UI.button(ctx, 24 + i * 100, 118, 100, 30, CONFIG.DIFFS[k].name,
         { id: 'td_' + k, size: 12, color: on ? '#2a4a3a' : '#22273f', border: on ? CONFIG.DIFFS[k].color : '#3a4166' });
     });
-    // 职业
-    ['swordsman', 'taoist', 'monk'].forEach((k, i) => {
+    // 职业（道士单职业）
+    ['taoist'].forEach((k, i) => {
       const on = T.cls === k;
       UI.button(ctx, 24 + i * 100, 158, 100, 30, CONFIG.CLASSES[k].name,
         { id: 'tc_' + k, size: 12, color: on ? '#274060' : '#22273f', border: on ? '#6ab4f0' : '#3a4166' });
@@ -626,7 +578,7 @@ const MenuUI = {
     ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8a7a4a';
     ctx.fillText('读博了 · 你永远赚不到认知以外的钱，所以要参悟', W / 2, 94);
 
-    // 天赋与命格合并参悟（共用功德；命格卡带档位色角标）。单职业后只列道士本尊与无职业限定的条目——和尚/剑客老卡不下架代码，只是不进册子
+    // 天赋与命格合并参悟（共用功德；命格卡带档位色角标）。单职业后只列道士本尊与无职业限定的条目——和尚/剑客老卡 2026-11-27 已随斩妖行残留清掉
     const unlockables = [
       ...Talents.DATA.filter(t => t.unlock > 0 && (!t.cls || t.cls === 'taoist')),
       ...Origins.DATA.filter(o => o.unlock > 0),

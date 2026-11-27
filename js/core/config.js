@@ -85,12 +85,12 @@ const CONFIG = {
       freezer:  { hp: 20, atk: 1, speed: 58, scale: 1.2, drop: 1, atkInt: 2.4, range: 26, behavior: 'freezer' },   // 冰霜妖：咬中冻玩家1.2s
       charger:  { hp: 30, atk: 1, speed: 40, scale: 1.45, drop: 2, atkInt: 2.5, range: 30, behavior: 'charger' },  // 冲撞妖：瞄线0.6s后直线冲
     },
-    // 妖物皮肤池（解包 Q版妖物，行为复用四种 slimeType，出怪时按 variant 随机换皮）
+    // 妖物皮肤池（2026-11-27 春典打样三只上实机：绿=土条子妖/紫=水鱼精/金=肥羊怪，单皮池预览；红组与行为组仍解包占位，待九只批量后接入）
     MOB_SKINS: {
-      green:  ['mobsk_tree', 'mobsk_mist', 'mobsk_mummy'],
+      green:  ['mobcq_tutiaozi'],
       red:    ['mobsk_wolf', 'mobsk_redbat', 'mobsk_rat'],
-      purple: ['mobsk_drop', 'mobsk_oneeye', 'mobsk_wraith'],
-      gold:   ['mobsk_skull', 'mobsk_scarab', 'mobsk_warlock'],
+      purple: ['mobcq_shuiyu'],
+      gold:   ['mobcq_feiyang'],
       bomb:     ['mobsk_redbat', 'mobsk_rat'],
       freezer:  ['mobsk_mist', 'mobsk_drop'],
       charger:  ['mobsk_wolf', 'mobsk_warlock'],
@@ -180,11 +180,9 @@ const CONFIG = {
     },
   },
 
-  // ---------------- 国风三职业（战斗房技能） ----------------
+  // ---------------- 职业（道士单职业：择角页已下架，剑客/和尚残留 2026-11-27 清） ----------------
   CLASSES: {
-    swordsman: { name: '剑客', atkBase: 12, atkRange: 36,  skill: { name: '破风斩', mult: 2.5, cd: 5 } },
     taoist:    { name: '道士', atkBase: 9,  atkRange: 110, skill: { name: '撒火符', mult: 1.2, cd: 6, radius: 80 } },
-    monk:      { name: '和尚', atkBase: 8,  atkRange: 40,  skill: { name: '金刚念咒', mult: 1.2, radius: 70, healPct: 0.10, cd: 8 } },
   },
   PLAYER: { SPEED: 75, RANGE: 36, ATK_INT: 0.9, HEARTS: 5, DASH_CD: 1.2, DASH_IFRAME: 0.45 },
 
@@ -193,9 +191,9 @@ const CONFIG = {
     L1: 4, L2: 8,
     B1: {
       fu:  { name: '符修', color: '#ffd166',
-             desc: { swordsman: '剑气纳元素，二转择剑罡流派', taoist: '符纳火雷冰，二转择符道流派', monk: '佛法纳元素，二转择金光流派' } },
+             desc: { taoist: '符纳火雷冰，二转择符道流派' } },
       gui: { name: '鬼仙', color: '#9be8d8',
-             desc: { swordsman: '役剑灵随行作战', taoist: '赶尸役鬼，尸仆护身', monk: '召护法金刚随行' } },
+             desc: { taoist: '赶尸役鬼，尸仆护身' } },
     },
     // 二转流派（按系；fu 流派修饰符：mult=技能倍率加成 / crit=暴击率 / freeze=定身秒 / spread=灼杀蔓延）
     SCHOOLS: {
@@ -212,54 +210,20 @@ const CONFIG = {
     },
     // 符修二转技能名（职业×流派）
     FU_NAME: {
-      swordsman: { longhu: '燃剑斩', tianshi: '雷殛斩', beiming: '封剑斩' },
       taoist:    { longhu: '龙虎火符', tianshi: '五雷正法', beiming: '玄冰符' },
-      monk:      { longhu: '焰纹念咒', tianshi: '雷音念咒', beiming: '冰心念咒' },
     },
     // 鬼仙技能名 / 鬼仆名（职业×流派）
     GUI_SKILL: { none: '召灵', jiangshi: '召尸令', zhiren: '撒纸人', yanggui: '放鬼' },
     GUI_MINION: {
-      swordsman: { none: '剑灵', jiangshi: '剑傀', zhiren: '纸剑客', yanggui: '剑魂' },
       taoist:    { none: '鬼仆', jiangshi: '僵尸', zhiren: '纸人', yanggui: '冤魂' },
-      monk:      { none: '护法', jiangshi: '金刚', zhiren: '纸童子', yanggui: '伽蓝鬼' },
     },
     // 符修普攻元素（二转后普攻带流派效果）
     FU_HIT: { longhu: { ignite: true }, tianshi: { crit: 0.15 }, beiming: { chill: 0.72 } },
   },
 
-  // ---------------- 消消棋盘 ----------------
-  BOARD: { COLS: 7, ROWS: 7, COLORS: 5, CELL: 44 },
-
-  // ---------------- 消消精英房（逐层） ----------------
+  // ---------------- 消消精英房（缚妖阵 v8 退役，battle/board 已删；只留活着的灼烧参数） ----------------
   BATTLE: {
-    CASCADE_BONUS: 1,        // 每次连锁下落再消 额外+1刀（天赋连斩→2）
-    BURN_TURNS: 3,           // 灼烧持续（天赋余烬→4）
-    SLASH_FIXED: 3,          // 剑客剑痕固定3刀
-    // 层1/层2 基础配置；层3 由 rogue 派生
-    LEVELS: [
-      { id: 1, name: '精英房·缚妖阵（壹）', slashes: 20, dmgPerTurn: 5,
-        locks: 0, ultUses: 3, ultCost: 1, monsterScale: 2.2, monsterSprite: 'mob_green' },
-      { id: 2, name: '精英房·缚妖阵（贰）', slashes: 45, dmgPerTurn: 10,
-        locks: 3, ultUses: 3, ultCost: 2, monsterScale: 2.6, monsterSprite: 'elite' },
-      { id: 3, name: '精英房·缚妖阵（叁）', slashes: 60, dmgPerTurn: 13,
-        locks: 4, ultUses: 3, ultCost: 2, monsterScale: 2.8, monsterSprite: 'elite' },
-    ],
-    // 和尚同心祈祷
-    PRIEST: {
-      SHRINK_SEC: 1.4, COLLAPSE_SEC: 0.45,
-      RADIUS_START: 90, RADIUS_TARGET: 14,
-      ERR_PERFECT: 5, ERR_GOOD: 10, ERR_BAD: 18,
-      MOVE_MISS: 16, UNLOCK_RADIUS: 2,
-      DMG: { perfect: 5, good: 3, bad: 1, miss: 0 },
-    },
-    // 道士咏唱灼烧
-    MAGE: {
-      SWEEP_SEC: 1.6, PERFECT_HALF: 0.06, GOOD_HALF: 0.16,
-      DMG: { perfect: 2, good: 2, bad: 1 },
-    },
-    ULT_LABEL: {
-      swordsman: '王不留行·划线', monk: '同心祈祷·长按', taoist: '咏唱灼烧·读条',
-    },
+    BURN_TURNS: 3,           // 灼烧持续（天赋余烬→4）——1心制战斗房仍在用
   },
 
   GEM_COLORS: ['#e74c3c', '#2f80c9', '#2ecc71', '#f1c40f', '#c957e6'],   // 蓝压深/紫提亮拉开色差（每色另有独立纹样兜底）

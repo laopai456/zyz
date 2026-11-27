@@ -31,15 +31,7 @@ const SkillFx = {
   tintKey(r) { return r.branch1 === 'gui' ? 'gui' : (this.TINT[r.branch2] ? r.branch2 : 'gold'); },
 };
 
-// ---------------- 普攻（四形态 + 掌击落点） ----------------
-
-// 剑客普攻：白主剑气线 + 冰蓝副线 + 刀身旋转残影（攻击动画层自带 _drawBlade，这里补出手线）
-SkillFx.reg('atk_swordsman', '剑客普攻', (room, a) => {
-  const m = a.m;
-  room._lineFx(room.px, room.py - 14, m.x, m.y - 12, '#e6edf2', 0.16);
-  room._lineFx(room.px + 6, room.py - 10, m.x - 4, m.y - 8, '#cfe0ff', 0.12);
-  room._swingFx(a.aim);
-});
+// ---------------- 普攻 ----------------
 
 // 道士普攻：一张黄符弧线飞出（朱砂味）
 SkillFx.reg('atk_taoist', '道士普攻', (room, a) => {
@@ -51,26 +43,7 @@ SkillFx.reg('atk_tianshi', '天师普攻', (room, a) => {
   room._thunderFx(a.m);
 });
 
-// 和尚普攻：金掌风扇（无刀身）+ 起手双冲击环（金×奶白）
-SkillFx.reg('atk_monk', '和尚普攻', (room, a) => {
-  room._palmFx(a.aim);
-  room._ringFx(room.px, room.py - 14, '#ffe66d', 26, 0.22, '#fff3c4');
-});
-
-// 掌击落点：小金环扣在怪头上
-SkillFx.reg('atk_monk_hit', '掌击落点', (room, a) => {
-  room._ringFx(a.m.x, a.m.y - 12, '#ffe66d', 18, 0.2, '#fff3c4');
-});
-
-// ---------------- 职业技能 ----------------
-
-// 破风斩：青蓝主线贯串 + 天蓝副线 + 8 粒冷色火花（直线三刀的「快」）
-SkillFx.reg('skill_swordsman', '破风斩', (room, a) => {
-  const m = a.m, c = a.color || '#3fa7c4';
-  room._lineFx(room.px, room.py - 14, m.x, m.y - 12, c, 0.22);
-  room._lineFx(room.px - 6, room.py - 8, m.x + 5, m.y - 6, '#8fd8ea', 0.18);
-  room._spark(m.x, m.y - 12, c, 8, 60);
-});
+// ---------------- 技能 ----------------
 
 // 撒火符：六张符纸扇形齐飞 + 火圈收拢 + 流派色环（火橙/冰蓝）
 SkillFx.reg('skill_taoist', '撒火符', (room, a) => {
@@ -85,13 +58,6 @@ SkillFx.reg('skill_taoist', '撒火符', (room, a) => {
 SkillFx.reg('skill_taoist_tianshi', '五雷正法', (room, a) => {
   room._ringFx(a.cx, a.cy - 10, '#f0e6ff', 34, 0.2);
   room._thunderFx({ x: a.cx, y: a.cy });
-});
-
-// 金刚念咒：双层金环（外金内奶白）+ 16 粒金火花（「佛光荡开」）
-SkillFx.reg('skill_monk', '金刚念咒', (room, a) => {
-  room._ringFx(room.px, room.py - 10, '#ffe66d', a.rad, 0.42, '#fff3c4');
-  room._ringFx(room.px, room.py - 10, '#fff8dd', a.rad * 0.7, 0.3, '#ffe66d');
-  room._spark(room.px, room.py - 16, '#ffe66d', 16, 65);
 });
 
 // ---------------- 鬼仙三流派（各自独立签名） ----------------

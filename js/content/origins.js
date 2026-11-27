@@ -18,10 +18,10 @@ const Origins = {
     { id: 'xuewang', name: '气血旺盛', tier: 1, desc: '寿命上限 +1' },
     { id: 'jingli',  name: '精神饱满', tier: 1, desc: '每层开始 +2 灵力' },
     // ---- 玄命（蓝） ----
-    { id: 'tiegu',   name: '铁骨凡胎', tier: 2, desc: '受到伤害 -8%' },
+    { id: 'tiegu',   name: '铁骨凡胎', tier: 2, desc: '每波开始，护盾+1层' },
     { id: 'jianzhong', name: '剑冢悟剑', tier: 2, desc: '技能冷却 -10%' },
     // ---- 异命（紫） ----
-    { id: 'tiansha', name: '天煞孤星', tier: 3, desc: '攻击 +12%，受伤 +8%', unlock: 300 },
+    { id: 'tiansha', name: '天煞孤星', tier: 3, desc: '攻击 +12%，寿命上限 -1', unlock: 300 },
     { id: 'buzhui',  name: '不堕轮回', tier: 3, desc: '每层开始回 15% 寿命', unlock: 300 },
     // ---- 仙命（金） ----
     { id: 'shashen', name: '煞气护体', tier: 4, desc: '击杀回复 +6 条命', unlock: 800 },
@@ -29,7 +29,7 @@ const Origins = {
     { id: 'xianlin', name: '仙人指路', tier: 4, desc: '移速 +15%，技能冷却 -15%', unlock: 800 },
     // ---- 禁忌命（红） ----
     { id: 'tidie',   name: '禁忌·替死', tier: 5, desc: '致命伤免死回 30% 的寿命（每层一次）', unlock: 1500 },
-    { id: 'duoshe',  name: '夺舍重修', tier: 5, desc: '攻击 +25%，受伤 +15%', unlock: 1500 },
+    { id: 'duoshe',  name: '夺舍重修', tier: 5, desc: '攻击 +25%，寿命上限 -2', unlock: 1500 },
     { id: 'nitian',  name: '逆天改命', tier: 5, desc: '寿命上限 +2，开局功德 +200', unlock: 1500 },
     { id: 'buhua',   name: '不坏金身', tier: 4, desc: '受控时长减半，每中一次控回 1 灵力', unlock: 800 },
     // ---- v9.1 反制/遭遇流批（命格管「你会遇到什么」，天赋管「遇到之后榨多少」） ----
@@ -122,12 +122,12 @@ const Origins = {
     if (this.has(r, 'potongG')) return [1.03, 1.07, 1.12, 1.18, 1.28][this.gstage(r, 'potongG')];
     return this.has(r, 'tiansha') ? 1.12 : this.has(r, 'duoshe') ? 1.25 : 1;
   },
-  cutMult(r)    { return this.has(r, 'tiegu') ? 0.92 : this.has(r, 'tiansha') ? 1.08 : this.has(r, 'duoshe') ? 1.15 : 1; },
+  cutMult(r)    { return 1; },   // 受伤加减成退役（1心制下乘区恒空，2026-11-27 词条整批转护盾）；占位防旧引用
   speedMult(r)  {
     if (this.has(r, 'jiyingG')) return [1.04, 1.08, 1.13, 1.19, 1.26][this.gstage(r, 'jiyingG')];
     return this.has(r, 'jianbu') ? 1.08 : this.has(r, 'xianlin') ? 1.15 : 1;
   },
-  hpFlat(r)     { return this.has(r, 'xuewang') ? 1 : this.has(r, 'nitian') ? 2 : 0; },
+  hpFlat(r)     { let n = 0; if (this.has(r, 'xuewang')) n += 1; if (this.has(r, 'nitian')) n += 2; if (this.has(r, 'tiansha')) n -= 1; if (this.has(r, 'duoshe')) n -= 2; return n; },   // 天煞-1/夺舍-2（1心制下受伤+%是空代价，2026-11-27改真代价）
   vamp(r)       {
     if (this.has(r, 'xuejingG')) return [2, 4, 8, 14, 24][this.gstage(r, 'xuejingG')];
     return this.has(r, 'shashen') ? 6 : 0;

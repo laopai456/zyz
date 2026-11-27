@@ -16,7 +16,7 @@ const Equip = {
     atkPct:    { name: '攻击', fmt: v => `攻击 +${v}%` },
     hpFlat:    { name: '寿命上限', fmt: v => `寿命上限 +${v}` },
     speedPct:  { name: '移速', fmt: v => `移速 +${v}%` },
-    cutPct:    { name: '受伤', fmt: v => `受伤 -${v}%` },
+    cutPct:    { name: '护盾', fmt: v => `每波开始护盾+${Math.max(1, Math.round(v / 4))}层` },   // 1心制下受伤-%是空词条，2026-11-27转护盾（键名留旧防存档迁移）
     cdPct:     { name: '冷却', fmt: v => `技能冷却 -${v}%` },
     atkIntPct: { name: '攻速', fmt: v => `攻速 +${v}%` },
     gainPct:   { name: '功德', fmt: v => `功德获取 +${v}%` },
@@ -34,7 +34,7 @@ const Equip = {
   BASE: { atkPct: 7, hpFlat: 15, speedPct: 5, cutPct: 4, cdPct: 4, atkIntPct: 5, gainPct: 10, vamp: 2, ccRes: 10 },
   // 妖咒：妖物血淬炼的强词条+代价（极品/仙品掉落概率附加）——拿到它要掂量代价
   YAOZHU: [
-    { curse: 'yaoRecv',     bonus: 'atkPct',    cname: '重伤', cfmt: v => `重伤：受伤 +${v}%` },
+    { curse: 'yaoRecv',     bonus: 'atkPct',    cname: '重伤', cfmt: () => `重伤：护盾禁用` },   // 1心制下受伤+%是空代价，2026-11-27改护盾禁用
     { curse: 'yaoMaxHpCut', bonus: 'atkPct',    cname: '虚弱', cfmt: v => `虚弱：寿命上限 -${v}%` },
     { curse: 'yaoSpeed',    bonus: 'atkIntPct', cname: '迟缓', cfmt: v => `迟缓：移速 -${v}%` },
     { curse: 'yaoCd',       bonus: 'atkPct',    cname: '硬直', cfmt: v => `硬直：技能冷却 +${v}%` },
@@ -114,6 +114,16 @@ const Equip = {
         out[k] = (out[k] || 0) + v;
     }
     return out;
+  },
+
+  // 装备给的每波回盾层数：逐件按卡面公式折层（卡面写几层这里就几层，1心制护盾批 2026-11-27）
+  waveShield(run) {
+    let n = 0;
+    for (const item of Object.values(run.equip || {})) {
+      const v = (item.affixes || {}).cutPct || 0;
+      if (v > 0) n += Math.max(1, Math.round(v / 4));
+    }
+    return n;
   },
 
   // 战力值（HUD 显示用）
