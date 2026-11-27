@@ -2558,7 +2558,7 @@ class RoomScene {
       UI.button(ctx, x + 12 + si * 108, cy + 18, 100, 26, `押${N}条命`, { id: 'heart_' + N, size: 12, enabled: !lock && M.tablePlays < CONFIG.ROGUE.LEVER.TABLE_PLAY_MAX && r.hp >= N + 1, color: '#6d4a2f', border: '#ff9f6b' });
     });
     ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';
-    ctx.fillText('押N条命开一把生死局：赢，条数翻倍；输，押的条命没了。每个台子最多玩三把。', W / 2, cy + 54, w - 24);
+    ctx.fillText('押N条命开一把生死局：赢，命的条数翻倍；输，押的条命没了。每个台子最多玩三把。', W / 2, cy + 54, w - 24);
     cy += 60;
     UI.button(ctx, x + 12, cy + 4, 154, 34, '狂赌之渊', { id: 'wa_go', enabled: !(gate && !M.gatePaid) && !lock, color: '#1f6f43', border: '#7fce9e', size: 13 });
     UI.button(ctx, x + w - 166, cy + 4, 154, 34, '见好就收', { id: 'wa_cash', enabled: !lock, color: '#4a4480', size: 13 });
