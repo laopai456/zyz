@@ -257,7 +257,7 @@ const MenuUI = {
       ctx.globalAlpha = fk;
       ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#7A8099';
       ctx.textAlign = 'left';
-      ctx.fillText('拖动走位 · 快滑翻滚 · 攻击全自动', 16, 619);
+      ctx.fillText('拖动走位 - 快滑翻滚 - 攻击全自动', 16, 619);
       const sx = 291, sy = 601, sw = 53, sh = 18;
       ctx.fillStyle = 'rgba(30,40,68,0.6)';
       rrPath(ctx, sx, sy, sw, sh, 5); ctx.fill();
@@ -371,7 +371,7 @@ const MenuUI = {
     this._title(ctx, '试 炼 场', 60, 24);
     ctx.textAlign = 'center';
     ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8a94c4';
-    ctx.fillText('调试入口 · 直跳任意层 · 预选转职 · 功德与最高层不落盘', W / 2, 88);
+    ctx.fillText('调试入口 - 直跳任意层 - 预选转职 - 功德与最高层不落盘', W / 2, 88);
     // 难度
     ['fanjian', 'xiuluo', 'diyuy'].forEach((k, i) => {
       const on = T.diff === k;
@@ -480,12 +480,12 @@ const MenuUI = {
       ctx.fillText('轻触选定', x + w / 2, y + h - 12);
     });
     ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#6f7590';
-    ctx.fillText('开局无重抽 · 每清完一波，台上可花100香火重抽命格', W / 2, 400);
+    ctx.fillText('开局无重抽 - 每清完一波，台上可花100香火重抽命格', W / 2, 400);
     if ((Save.data._lossStreak || 0) >= 2) {          // 连败垂怜：天命照拂亮出来，别让保底白给
       ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#e8d9a0';
       ctx.fillText((Save.data._lossStreak || 0) >= 3
         ? '足球反向买，别墅靠大海——这次庄家让你先赢（保底灵命）'
-        : '心意钱已到账 · 打多打少是个缘（三选一保底灵命）', W / 2, 384);
+        : '心意钱已到账 - 打多打少是个缘（三选一保底灵命）', W / 2, 384);
     }
     ctx.textAlign = 'left';
   },
@@ -574,9 +574,9 @@ const MenuUI = {
     this._title(ctx, '参 悟', 54, 24);
     ctx.textAlign = 'center';
     ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#9aa8dd';
-    ctx.fillText(`功德 ${d.merit} —— 解锁即入池：命格走开局三选一 · 天赋走局中心法抽取`, W / 2, 78);
+    ctx.fillText(`功德 ${d.merit} —— 解锁即入池：命格走开局三选一 - 天赋走局中心法抽取`, W / 2, 78);
     ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8a7a4a';
-    ctx.fillText('DU博了 · 你永远赚不到认知以外的钱，所以要参悟', W / 2, 94);
+    ctx.fillText('DU博了 - 你永远赚不到认知以外的钱，所以要参悟', W / 2, 94);
 
     // 天赋与命格合并参悟（共用功德；命格卡带档位色角标）。单职业后只列道士本尊与无职业限定的条目——和尚/剑客老卡 2026-11-27 已随斩妖行残留清掉
     const unlockables = [
@@ -637,12 +637,12 @@ const MenuUI = {
       const item = t || o;
       if (!item) return;
       const owned = t ? d.unlockedTalents.includes(t.id) : d.unlockedOrigins.includes(o.id);
-      if (owned) { this._toast('已在池中 · 下局随机出现'); return; }
+      if (owned) { this._toast('已在池中 - 下局随机出现'); return; }
       if (d.merit < item.unlock) { this._toast(`功德不足：还差 ${item.unlock - d.merit}（攒够即入池）`); return; }
       d.merit -= item.unlock;
       if (t) d.unlockedTalents.push(t.id); else d.unlockedOrigins.push(o.id);
       Save.flush();
-      this._toast(`${item.name} 已入池 · ${t ? '局中心法随机出现' : '开局三选一随机出现'}（认知以内，稳了）`);   // 回答「我攒的东西什么时候生效」
+      this._toast(`${item.name} 已入池 - ${t ? '局中心法随机出现' : '开局三选一随机出现'}（认知以内，稳了）`);   // 回答「我攒的东西什么时候生效」
     }
   },
 
@@ -899,7 +899,7 @@ const MenuUI = {
     ctx.shadowColor = S.win ? 'rgba(46,204,113,0.5)' : S.cashout ? 'rgba(232,217,160,0.4)' : 'rgba(255,107,129,0.5)'; ctx.shadowBlur = 12;
     ctx.fillStyle = S.win ? '#2ecc71' : S.cashout ? '#e8d9a0' : '#ff6b81';
     ctx.fillText(S.win ? '大的要来了' : S.cashout ? '问你赢了输了，你说悟了'
-      : S.blownUp ? '爆仓了 · 手里不够10条命'
+      : S.blownUp ? '爆仓了 - 剩余不够10条命'
       : dl || U.pick(['再来一把就回本', '输了不要紧，悟了就是赚了']), W / 2, y + 46);   // 兜底也上赌博梗，「力尽身陨」退役（用户点破）；爆仓线用自己的死题（杠杆书专属）
     ctx.restore();
     ctx.font = 'bold 13px "Microsoft YaHei", sans-serif';
@@ -919,10 +919,10 @@ const MenuUI = {
       line('本局功德 +0');   // 两个按钮各干什么，按钮底下有小字，不在这里绕圈
     }
     else if (st.paid != null) {
-      if (S.win) line(`头奖+150 · 带走+${st.base + st.keep} → 功德+${st.paid}`);   // 存款并入功德（用户定）：账行只留两个数名，构成盘缠/四成不展示
+      if (S.win) line(`头奖+150 - 带走+${st.base + st.keep} → 功德+${st.paid}`);   // 存款并入功德（用户定）：账行只留两个数名，构成盘缠/四成不展示
       else if (S.cashout) line(`带走+${st.base + st.keep} → 功德+${st.paid}`);
     } else line(`本局功德 +${S.merit != null ? S.merit : 0}（已存）`);
-    line(`${S.death ? '倒在了' : '走到了'}第 ${S.layer} 层 · 第 ${S.wave != null ? S.wave : '?'} 波 · Lv.${S.lv} · 斩妖 ${S.kills}`);   // 活着收手/通关不说「倒在」（盲测赵姐：我人没死怎么就倒了）
+    line(`${S.death ? '倒在了' : '走到了'}第 ${S.layer} 层 - 第 ${S.wave != null ? S.wave : '?'} 波 - Lv.${S.lv} - 斩妖 ${S.kills}`);   // 活着收手/通关不说「倒在」（盲测赵姐：我人没死怎么就倒了）
     // 梗行（上面已攒好）：给心法/装备两节留足位置，有富余才上，装不下从尾砍
     const reserve = 18 + talH + 18 + 18 + Math.min(nEq, 4) * 16 + 15;
     while (flavor.length && cy + reserve > BOT) flavor.pop();

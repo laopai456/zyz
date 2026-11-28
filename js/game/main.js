@@ -235,12 +235,12 @@ const Main = {
     if (cfg.layer === 1 && !this._modeCried) {     // 模式开局宣言（首房喊一遍，规则先亮牌）
       this._modeCried = true;
       const cry = {
-        whale: '氪是一种智慧 · 无限复活已到账',
-        loan: '贷款武圣 · 升舱的钱我来出，功德先花命来还',
+        whale: '氪是一种智慧 - 无限复活已到账',
+        loan: '贷款武圣 - 升舱的钱我来出，功德先花命来还',
         lever: '给我一个杠杆，我能撬动妖王',
       }[Rogue.run.mode];
       if (cry) this.room.banner = { text: cry, t: 2.5 };
-      else if (Rogue.run.adGift) this.room.banner = { text: `新手礼包已到账 · ${Rogue.run._adGiftItem || '装备'}已装备 · 妖物0.8倍`, t: 3 };
+      else if (Rogue.run.adGift) this.room.banner = { text: `新手礼包已到账 - ${Rogue.run._adGiftItem || '装备'}已装备 - 妖物0.8倍`, t: 3 };
     }
   },
 
@@ -307,7 +307,7 @@ const Main = {
       const r = Rogue.run;
       if (r.mode === 'normal' && !r._recruitShown && layer >= 2) {
         r._recruitShown = true;
-        r._recruitTips = ['老实修仙，很枯燥吧？ 搏一把？ 你修仙的钱我出了！', 'DU狗：风浪越大鱼越贵 · 开局送高级天赋（两红一金） · 开局送上品宝物一件'];
+        r._recruitTips = ['老实修仙，很枯燥吧？ 搏一把？ 你修仙的钱我出了！', 'DU狗：风浪越大鱼越贵 - 开局送高级天赋（两红一金） - 开局送上品宝物一件'];
       }
     }
     {   // 读狗过了第一关：庄家摊牌三份契三选一（用户定：过一关再弹，信息量不压新手）
@@ -319,7 +319,7 @@ const Main = {
     }
     this.startRoom('combat');
     if (this.room && Rogue.run._waveBet === Rogue.run.wave)
-      this.room.banner = { text: '会赢的（押注局）', t: 2.5 };   // 押波注命中横幅（跨关进房；同关推波由 room._waveNext 喊）
+      this.room.banner = { text: '逆天改命', t: 2.5 };   // 押波注命中横幅（跨关进房；同关推波由 room._waveNext 喊）
   },
 
   // 奇遇跳层：直达目标层（落地2秒无敌缓冲，高处妖物依然致命）
@@ -329,7 +329,7 @@ const Main = {
     this.startNextLayer(n);
     if (this.room) {
       this.room.invuln = 2;
-      this.room.banner = { text: `妖风送客 · 抵达第 ${n} 层`, t: 2.5 };
+      this.room.banner = { text: `妖风送客 - 抵达第 ${n} 层`, t: 2.5 };
     }
   },
 
@@ -341,7 +341,7 @@ const Main = {
       if (this.room) {
         this.room.invuln = 2;
         const lines = ['氪是一种智慧', '氪佬的世界没有失败', '赢了会所嫩模，输了会所嫩模', '又复活了？这就是钞能力'];
-        this.room.banner = { text: `复活第${r._whaleRevives}次 · ${lines[Math.min(r._whaleRevives - 1, lines.length - 1)]}`, t: 2.5 };
+        this.room.banner = { text: `复活第${r._whaleRevives}次 - ${lines[Math.min(r._whaleRevives - 1, lines.length - 1)]}`, t: 2.5 };
       }
       return;
     }

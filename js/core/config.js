@@ -19,7 +19,7 @@ const CONFIG = {
     fanjian: {
       name: '入局', color: '#7de89a', layers: 10, branch2: 6, redrawAt: 6,   // 二转=打完第五层进第六层弹（用户定 2026-11-27；活值在此，BRANCH.L2 未接线）
       bossAt: [3, 6],                              // 妖王层位次（用户定 2026-11-27：3层地头蛇魔/6层海嘴子魔/10层终极赢家；10关以后的安排未提及前不设）
-      desc: '十层定输赢 · 快进快出',
+      desc: '十层定输赢 - 快进快出',
       curve: { hp: 1.12, atk: 1.07, speedCap: 16, purpleAt: 5, goldAt: 9,
                combat: [2, 2, 6], quota: [3, 0.35, 6], wave: [4, 6, 9], elite: [99],
                spawnCap: 5, spawnInt: [2.4, 1.0], chestAt: 2, starterChest: 1, eliteAt: 99, eliteTeach: 0,
@@ -27,14 +27,14 @@ const CONFIG = {
     },
     xiuluo: {
       name: '修罗', color: '#ffd166', layers: 60, branch2: 30, redrawAt: 20,
-      desc: '原版节奏 · 60层终关',
+      desc: '原版节奏 - 60层终关',
       curve: { hp: 1.12, atk: 1.07, speedCap: 25, purpleAt: 21, goldAt: 45,
                combat: [4, 7, 15], quota: [7, 0.35, 24], wave: [10, 25, 45], elite: [30, 48],
                spawnCap: 7, spawnInt: [2.4, 0.9], chestAt: 15, eliteAt: 15, behav: [6, 12, 27], bands: 6, per: 10 },
     },
     diyuy: {
       name: '地狱', color: '#ff6b81', layers: 100, branch2: 30, redrawAt: 20,
-      desc: '旧版全难度 · 100层终关',
+      desc: '旧版全难度 - 100层终关',
       curve: { hp: 1.15, atk: 1.08, speedCap: 30, purpleAt: 21, goldAt: 51,
                combat: [4, 9, 15], quota: [8, 0.35, 28], wave: [10, 25, 45], elite: [25, 60],
                spawnCap: 7, spawnInt: [2.4, 0.9], chestAt: 15, eliteAt: 15, behav: [10, 20, 45], bands: 9, per: 11 },
@@ -181,7 +181,7 @@ const CONFIG = {
     KEEP_RATE: 0.4, KEEP_CAP: 120,        // 局内净剩只带走四成、封顶120（治经济爆炸）
     DEATH_RATE: 0.5,                      // 死亡：整式再对半（收手永远优于暴毙）
     CLUES: {                              // 门牌线索——赌狗直话，不搞文艺腔
-      luck: '稳赚不赔', risk: '富贵险中求', jump: '跳层 · 涨跌自负',
+      luck: '稳赚不赔', risk: '富贵险中求', jump: '跳层 - 涨跌自负',
       guai: '妖　谭',
     },
 
@@ -200,14 +200,14 @@ const CONFIG = {
     AD_GIFT: { merit: 120 },              // 新手礼包（直发，广告系统未实装）：功德+回春丹+护身符+妖物0.8倍+随机装备一件
     // ---------------- v9 十关机制表：每关教一种风险——难度来自机制不来自数值 ----------------
     STAGES: {
-      1:  { note: '自爆妖 · 别让它们贴身', force: ['bomb', 'green', 'red'] },
-      2:  { note: '陨石雨 · 地上先出圈后掉石，请躲避', hazard: { kind: 'meteor', int: 1.4, tele: 0.9, r: 34 } },
-      3:  { note: '冰霜妖 · 被咬一口就冻住', force: ['freezer', 'green', 'red'] },
-      4:  { note: '冲撞妖 · 它冲之前先瞄你一眼', force: ['charger', 'red', 'green'] },
-      6:  { note: '毒沼 · 地上发绿光的别踩', hazard: { kind: 'poison', int: 2.4, tele: 1.0, r: 46, dur: 6 } },
-      7:  { note: '分裂妖 · 越杀越多，挑空地杀', force: ['split', 'green'] },
-      8:  { note: '唤妖师+盾卫 · 先杀念咒的', force: ['summoner', 'shielder', 'green'] },
-      9:  { note: '复习局 · 天上掉的同时地上冻', hazard: { kind: 'meteor', int: 1.8, tele: 0.9, r: 30 }, force: ['freezer', 'red'] },
+      1:  { note: '自爆妖 - 别让它们贴身', force: ['bomb', 'green', 'red'] },
+      2:  { note: '陨石雨 - 地上先出圈后掉石，请躲避', hazard: { kind: 'meteor', int: 1.4, tele: 0.9, r: 34 } },
+      3:  { note: '冰霜妖 - 被咬一口就冻住', force: ['freezer', 'green', 'red'] },
+      4:  { note: '冲撞妖 - 它冲之前先瞄你一眼', force: ['charger', 'red', 'green'] },
+      6:  { note: '毒沼 - 地上发绿光的别踩', hazard: { kind: 'poison', int: 2.4, tele: 1.0, r: 46, dur: 6 } },
+      7:  { note: '分裂妖 - 越杀越多，挑空地杀', force: ['split', 'green'] },
+      8:  { note: '唤妖师+盾卫 - 先杀念咒的', force: ['summoner', 'shielder', 'green'] },
+      9:  { note: '复习局 - 天上掉的同时地上冻', hazard: { kind: 'meteor', int: 1.8, tele: 0.9, r: 30 }, force: ['freezer', 'red'] },
     },
   },
 
@@ -310,6 +310,6 @@ CONFIG.eliteCfg = function (n) {
     dmgPerTurn: 5 + Math.floor(n / 2),       // 每回合反噬
     locks: Math.min(8, Math.floor(n / 8)),   // 锁定符文数
     ultUses: 3,
-    note: '拖动换块 · 连锁斩妖',
+    note: '拖动换块 - 连锁斩妖',
   };
 };

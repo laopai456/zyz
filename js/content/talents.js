@@ -19,9 +19,9 @@ const Talents = {
   DATA: [
     // ---- 白阶（tier0）：基础战斗层数，随层指数爆发 ----
     // v = 卡面真数值函数（入参为深度倍率）：卡面显示本层/终关实际值，不再写死满层 promises
-    { id: 1,  name: '利刃',     desc: 'ATK 提升·随层爆发',               tier: 0, max: 3, unlock: 0,
+    { id: 1,  name: '利刃',     desc: 'ATK 提升-随层爆发',               tier: 0, max: 3, unlock: 0,
       v: s => `ATK+${(10 * s).toFixed(1)}%` },
-    { id: 2,  name: '迅捷',     desc: '攻速提升·随层爆发',               tier: 0, max: 3, unlock: 0,
+    { id: 2,  name: '迅捷',     desc: '攻速提升-随层爆发',               tier: 0, max: 3, unlock: 0,
       v: s => `攻速+${(6 * s).toFixed(1)}%` },
     { id: 3,  name: '强体',     desc: '寿命上限 +1（可叠）',           tier: 0, max: 3, unlock: 0,
       v: s => `寿命+${Math.max(1, Math.round(s))}` },
@@ -29,9 +29,9 @@ const Talents = {
       v: s => `溅射${Math.round(15 * s)}%` },
     { id: 19, name: '连刃',     desc: '普攻10%/层概率追击一段',          tier: 0, max: 2, unlock: 0 },
     // ---- 绿阶（tier1）：24层起发力 ----
-    { id: 4,  name: '疾风步',   desc: '移速提升·后期爆发',             tier: 1, max: 2, unlock: 0,
+    { id: 4,  name: '疾风步',   desc: '移速提升-后期爆发',             tier: 1, max: 2, unlock: 0,
       v: s => `移速+${(10 * s).toFixed(1)}%` },
-    { id: 5,  name: '借寿',     desc: '击杀借寿·随层增长',             tier: 1, max: 3, unlock: 0,
+    { id: 5,  name: '借寿',     desc: '击杀借寿-随层增长',             tier: 1, max: 3, unlock: 0,
       v: s => `击杀回${Math.round(4 * s)}条命` },
     { id: 14, name: '灵力充沛', desc: '每层开始多得灵力',              tier: 1, max: 2, unlock: 0,
       v: s => `每层+${Math.round(2 * s)}灵力` },
@@ -42,7 +42,7 @@ const Talents = {
       gnames: ['狂刀', '狂刀·二重', '狂刀·三重', '狂刀·极意', '禁忌·狂刀'],
       gvals: ['攻 +3%', '攻 +7%', '攻 +13%', '攻 +20%', '攻 +30%'],
       gthresholds: [4, 10, 18, 26] },
-    { id: 49, name: '铁壁', desc: '每波开始护盾回层·随波蜕变', tier: 1, max: 1, growth: true,
+    { id: 49, name: '铁壁', desc: '每波开始护盾回层-随波蜕变', tier: 1, max: 1, growth: true,
       gnames: ['铁壁', '铁壁·二重', '铁壁·三重', '铁壁·极意', '禁忌·铁壁'],
       gvals: ['每波开始，护盾+1层', '每波开始，护盾+1层', '每波开始，护盾+2层', '每波开始，护盾+2层', '每波开始，护盾+3层'],
       gthresholds: [4, 10, 18, 26] },
@@ -64,7 +64,7 @@ const Talents = {
       gthresholds: [4, 10, 18, 26] },
     // ---- 蓝阶（tier2）：平缓成长 ----
     { id: 11, name: '铁骨',     desc: '每波开始，护盾+1层（可叠）',      tier: 2, max: 2, unlock: 0 },
-    { id: 13, name: '稳手',     desc: '波间奖励 +30%',                   tier: 2, max: 2, unlock: 0 },
+    { id: 13, name: '稳手',     desc: '奖励 +30%',                   tier: 2, max: 2, unlock: 0 },
     { id: 16, name: '药匣',     desc: '回春丹回复 +30%',                 tier: 2, max: 1, unlock: 0 },
     { id: 17, name: '妖骨',     desc: '寿命<30%，每波开始护盾+2层',      tier: 2, max: 1, unlock: 0 },
     // ---- 紫阶（tier3）：全程恒定 ----
@@ -76,7 +76,7 @@ const Talents = {
     { id: 21, name: '杀阵',     desc: '击杀后1.5秒移速+15%',             tier: 4, max: 1, unlock: 60 },
     { id: 22, name: '拾荒',     desc: '宝箱功德 +50%/层',                tier: 4, max: 2, unlock: 80 },
     // ---- 红阶（tier5）：基础值最高，收益递减，100层最难赢 ----
-    { id: 23, name: '破军',     desc: 'ATK大幅提升·前猛后缓',            tier: 5, max: 2, unlock: 0,
+    { id: 23, name: '破军',     desc: 'ATK大幅提升-前猛后缓',            tier: 5, max: 2, unlock: 0,
       v: s => `ATK+${(25 * s).toFixed(1)}%` },
     // ---- 职业本命线（cls 限定：仅该职业三选一入池；一色一条，深度曲线与共用池同构） ----
     // 道士·玄冰线：符击减速控场 + 灼烧火伤（冰火双符）
@@ -95,7 +95,7 @@ const Talents = {
     { id: 61, name: '磨刀', desc: '攻击 +1%', tier: 0, max: 99, junk: 'weak' },
     { id: 62, name: '小憩', desc: '灵力 +3', tier: 0, max: 99, junk: 'weak' },
     { id: 63, name: '天命所归', desc: '天道亲女儿，妖物绕行', tier: 4, max: 99, junk: 'pie' },   // 画饼：金阶卡面，无事发生
-    { id: 64, name: '功德圆满', desc: '功德如山 · +88', tier: 4, max: 99, junk: 'pie' },         // 画饼：实发+8
+    { id: 64, name: '功德圆满', desc: '功德如山 - +88', tier: 4, max: 99, junk: 'pie' },         // 画饼：实发+8
     { id: 65, name: '富甲一方', desc: '财源滚滚来', tier: 4, max: 99, junk: 'pie' },             // 画饼：实发+3
     { id: 66, name: '押上全部', desc: '攻 +40%，寿命只剩 1', tier: 3, max: 99, junk: 'edge' },
     { id: 67, name: '破釜沉舟', desc: '攻 +25%，寿命上限 -3', tier: 3, max: 99, junk: 'edge', capCut: 3 },

@@ -69,7 +69,7 @@ const Events = {
     lingye:     { name: '灵液',   desc: '使用：灵力+8', w: 2 },
     anshenxiang:{ name: '安神香', desc: '使用：妖气-2（倍率回落）', w: 2 },
     jinzhongfu: { name: '金钟符', desc: '使用：护盾+2（通常挡两次受击）', w: 2 },
-    qingxinfu:  { name: '清心符', desc: '使用：解冰冻·石化·减速，1.5秒内免控', w: 2 },
+    qingxinfu:  { name: '清心符', desc: '使用：解冰冻-石化-减速，1.5秒内免控', w: 2 },
     tianleifu:  { name: '天雷符', desc: '使用：天雷洗地，全场妖物受3×攻伤害', w: 1 },
     xisuidan:   { name: '洗髓丹', desc: '使用：寿命上限+1（本局）', w: 1 },
     zhuxingjiu: { name: '壮行酒', desc: '使用：本波伤害+25%', w: 2 },
@@ -420,13 +420,13 @@ const Events = {
       id: 'dice_yao', cat: 'risk', cond: r => r.layer >= 4, title: '押坊妖骰',
       text: '山洞里支着张骰桌，独眼妖荷官摇着骰盅：「客官，玩一把？吃喝玩乐都是赔，只有押注有来回。」',
       choices: [
-        { label: '我押一包辣条 · 8功德（五五开）', fx: r => {
+        { label: '我押一包辣条 - 8功德（五五开）', fx: r => {
           if (r.merit < 8) return '押金都不够，荷官斜眼看你。';
           if (Math.random() < 0.5) { r.merit += Math.round(14 * Talents.evMult(r)); return '骰子停住——开的是你的点数！功德 +14。'; }
           r.merit -= 8;
           return '骰子停住——荷官笑出了声。功德 -8。';
         } },
-        { label: '押20功德 · 30%胜', fx: r => {
+        { label: '押20功德 - 30%胜', fx: r => {
           if (r.merit < 20) return '荷官掂了掂你的钱袋：「不够格。」';
           if (Math.random() < 0.3) { r.merit += Math.round(50 * Talents.evMult(r)); return '豹！满桌妖物都静了。功德 +50。'; }
           r.merit -= 20;
@@ -644,7 +644,7 @@ const Events = {
       ],
     },
     {
-      id: 'dangxin', title: '妖市当铺 · 当命根',
+      id: 'dangxin', title: '妖市当铺 - 当命根',
       text: '柜后的老妖咧着嘴：「命根子也能当。利息嘛——嘿嘿，当出去的，可就长不回来了。」',
       cond: r => r.mode === 'lever' || r.mode === 'whale',   // 赌狗/氪佬限定（平民心太少，扣不起）
       choices: [
