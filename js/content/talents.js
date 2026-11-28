@@ -107,7 +107,7 @@ const Talents = {
     { id: 73, name: '虚弱符', desc: '命中的妖移速 -15%，叠3层', tier: 1, max: 1, unlock: 0 },
     // ---- 动态系（每关随机激活一条未拥有天赋，本关有效） ----
     { id: 74, name: '随缘', desc: '每关随机激活一条天赋（本关有效）', tier: 4, max: 1, unlock: 800 },
-    { id: 75, name: '命硬', desc: '寿命上限 +3/层（读狗·氪佬限定）', tier: 6, max: 2, unlock: 0, modes: ['lever', 'whale'],
+    { id: 75, name: '命硬', desc: '寿命上限 +3/层（DU狗·氪佬限定）', tier: 6, max: 2, unlock: 0, modes: ['lever', 'whale'],
       v: s => `寿命上限+${Math.round(3 * s)}` },   // 七彩首条：命是赌本，氪佬吃复活的肉盾盘
     // ---- 转职系天赋（branch 限定：一转后入池，系内三流派共用） ----
     { id: 42, name: '敕令', desc: '技能伤害 +20%',             tier: 3, max: 1, unlock: 0, branch: 'fu' },

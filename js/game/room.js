@@ -193,6 +193,16 @@ class RoomScene {
       aggroed: false, alertT: 0, flank: (Math.random() * 2 - 1) * 1.1,   // 围攻：侧翼角（弧度）
       miniboss: false, boss: false, affix: null,
     };
+    const meta = opts.skin && CONFIG.ROGUE.SKIN_META[opts.skin];     // 军衔阶梯（用户定）：妖/精/怪=血攻速防四维拉开，变种一律怪级起步
+    const T = meta && CONFIG.ROGUE.MOB_TIER[meta.tier];
+    s.name = meta ? meta.name : null;
+    s.tier = meta ? meta.tier : null;
+    s.def = T ? T.def : 0;
+    if (T) {
+      s.hp = Math.round(s.hp * T.hpMult); s.maxHp = s.hp;
+      s.atk = Math.round(s.atk * T.atkMult);
+      s.speed *= T.speedMult;
+    }
     if (this.waveMode) {                             // 波次 ramp：移动速度每波+2%（平民基准一条线），体型随关微涨
       s.speed *= Rogue.waveSpeedMult(Rogue.run.wave);
       s.scale *= MobLook.grow(this.stage);
@@ -281,7 +291,7 @@ class RoomScene {
     const sp = this._spawnPoints().filter(p => U.dist(p.x, p.y, this.px, this.py) > 80);
     const pool = sp.length ? sp : this._spawnPoints();
     list.forEach((m, i) => {
-      const s = this._mobStats(m.variant, this.cfg.layer, { elite: m.elite, miniboss: m.miniboss, buff: m.buff });
+      const s = this._mobStats(m.variant, this.cfg.layer, { elite: m.elite, miniboss: m.miniboss, buff: m.buff, skin: m.skin });
       if (m.skin) s.skin = m.skin;
       const p = pool[i % pool.length];
       s.x = p.x + U.randInt(-20, 20); s.y = p.y + U.randInt(-20, 20);
@@ -308,7 +318,7 @@ class RoomScene {
     const spf = sp0.filter(p => U.dist(p.x, p.y, this.px || 180, this.py || 400) > 80);   // 随机点位也避开玩家
     const sp = spf.length ? spf : sp0;
     list.forEach((m, i) => {
-      const s = this._mobStats(m.variant, this.cfg.layer, { elite: m.elite, miniboss: m.miniboss, buff: m.buff });
+      const s = this._mobStats(m.variant, this.cfg.layer, { elite: m.elite, miniboss: m.miniboss, buff: m.buff, skin: m.skin });
       if (m.skin) s.skin = m.skin;                   // 随机皮肤贴图（矢量史莱姆兜底）
       const p = sp[i % sp.length];
       s.x = p.x + U.randInt(-20, 20); s.y = p.y + U.randInt(-20, 20);
@@ -361,7 +371,7 @@ class RoomScene {
     const alive = this.mobs.filter(m => m.variant !== 'boss').length;
     const n = Math.min(CONFIG.ROGUE.BOSS.summonCount, CONFIG.ROGUE.BOSS.summonCap - alive);
     for (let i = 0; i < n; i++) {
-      const s = this._mobStats('green', 3);
+      const s = this._mobStats('green', 3, { skin: Rogue._skin('green') });   // 妖王帮手走绿池=蛇王唤本家小蛇（带名带档）
       s.x = boss.x + U.randInt(-60, 60); s.y = boss.y + U.randInt(20, 60);
       s.home = { x: s.x, y: s.y };
       this.mobs.push(s);
@@ -748,6 +758,7 @@ class RoomScene {
       m.poison = { t: 3, dps: Origins.SHIGU_DPS[Origins.gstage(r, 'shigu')] };
     }
     if (m.shieldT > 0 && !pierceAll) dmg = Math.round(dmg * 0.5);   // 妖盾：盾卫所护减伤50%（破军星无视）
+    if (m.def && !pierceAll) dmg = Math.round(dmg * (1 - m.def));   // 军衔防御：妖/精级自带减伤（破军星无视一切减伤）
     const mh = Talents.maxHp(r), hpPct = mh ? r.hp / mh : 1;
     // ---- 奇功伤害层（源状态×目标状态；燃血/破釜/搏命/黄泉/摄魂/妖潮/寒髓/迅雷） ----
     if (Events.has(r, 'ranxue')) dmg *= 1.3;
@@ -1495,7 +1506,7 @@ class RoomScene {
       if (m.sumW <= 0) {
         m.sumW = null; m.sumT = 6;
         if (this.mobs.length < CONFIG.layerCfg(this.cfg.layer).spawnCap) {
-          const s = this._mobStats('green', this.cfg.layer);
+          const s = this._mobStats('green', this.cfg.layer, { skin: m.skin });   // 唤妖帮手继承本皮（燕妖勾同伙，带名带档）
           s.x = m.x + U.randInt(-30, 30); s.y = m.y + U.randInt(-20, 30);
           s.home = { x: s.x, y: s.y }; s.scale *= 0.9; s.aggroed = true;
           this.mobs.push(s);
@@ -1755,7 +1766,7 @@ class RoomScene {
     this.mobsLeft = this.mobs.length;                // 含妖王：小怪清光而妖王存活不算清房
     if (m.behavior === 'split' && !m._splitMini && !(opts && opts.noSpawn)) {   // 分裂妖：死亡裂成两只小妖（不再分裂；灭杀技清屏不触发）
       for (let k = 0; k < 2; k++) {
-        const s = this._mobStats('split', this.cfg.layer);
+        const s = this._mobStats('split', this.cfg.layer, { skin: m.skin });   // 裂出的小妖继承本皮（小蜂同款，带名带档）
         s.hp = Math.max(1, Math.round(m.maxHp * 0.3)); s.maxHp = s.hp;
         s.atk = Math.max(1, Math.round(m.atk * 0.7));
         s.scale *= 0.7; s._splitMini = true;
@@ -1843,7 +1854,7 @@ class RoomScene {
       Rogue.run._champagne = true;
       Rogue.run._taunt = '大的要来了';
     }
-    // 转职关口：一转4层/二转8层（跳层漏掉在后续妖王关补出）
+    // 转职关口：一转=打完第二层弹（L1=3）/二转=打完第五层弹（凡间 branch2=6，用户定 2026-11-27；跳层漏掉在后续关补出）
     const L2 = CONFIG.diffOf(r).branch2;
     if (!r.branch1 && next >= B.L1) { this.state = 'branch'; this.modal = { kind: 'branch1', nextLayer: next }; return; }
     if (r.branch1 && !r.branch2 && next >= L2) { this.state = 'branch'; this.modal = { kind: 'branch2', nextLayer: next }; return; }
@@ -2069,7 +2080,7 @@ class RoomScene {
       if (bid === 'tipBet') {                         // 怂恿offer「搏一把」：当场转投读狗新局（2026-11-27 用户令：点击后提示正在进入读狗模式）
         const diff = Rogue.run.diff;
         Main.launchRun('taoist', diff, 'lever');      // 走选档同一条launch链（读狗馈赠/上品宝物/-99999赊账全套自带），落命格三选一
-        Rogue.run._recruitTips = ['正在进入读狗模式'];   // 提示复用教学tip通道：新局进房定格弹出，点确定开打
+        Rogue.run._recruitTips = ['正在进入DU狗模式'];   // 提示复用教学tip通道：新局进房定格弹出，点确定开打（档名DU代字 2026-11-28）
         return;
       }
       if (bid !== 'tipOk') return;
@@ -2276,7 +2287,7 @@ class RoomScene {
     const b2n = r.branch2 ? (CONFIG.BRANCH.SCHOOLS[r.branch1].find(s => s.id === r.branch2) || {}).name : '';
     const b1n = r.branch1 ? CONFIG.BRANCH.B1[r.branch1].name : '';
     const waveTag = this.waveMode ? `${CONFIG.diffOf(r).name} 第${r.layer}关 · 第${r.wave}波/30` : `${CONFIG.diffOf(r).name}第${r.layer}/${CONFIG.diffOf(r).layers}层`;
-    ctx.fillText(`${C.name} Lv.${r.lv} · ${waveTag}${b2n ? ' · ' + b2n : b1n ? ' · 一转' + b1n : ''}`, 10, 20);
+    ctx.fillText(`${CONFIG.PLAYER.NAME} Lv.${r.lv} · ${waveTag}${b2n ? ' · ' + b2n : b1n ? ' · 一转' + b1n : ''}`, 10, 20);
     if (this.quota && this.state === 'fight') {       // 讨伐配额进度
       ctx.font = '11px "Microsoft YaHei", sans-serif';
       ctx.fillStyle = '#9b8ae0';
@@ -2455,14 +2466,14 @@ class RoomScene {
         ctx.fillStyle = m.boss || m.miniboss ? '#ff9f6b' : '#ff6b81';
         ctx.fillRect(m.x - w / 2, barY, w * U.clamp(m.hp / m.maxHp, 0, 1), 5);
       }
-      if (m.affix) {
+      if (m.affix) {                                      // 精英字：怪名常显后让位到第二行
         ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'center';
-        ctx.fillStyle = '#ffe66d'; ctx.fillText('精英·' + m.affix, m.x, barY - 5);
+        ctx.fillStyle = '#ffe66d'; ctx.fillText('精英·' + m.affix, m.x, barY - 16);
       }
-      if (isVar) {                                        // 变种灰字：有精英字时上移一行让位
+      if (m.name && !m.boss) {                            // 怪名常显（用户定）：变种名自带「变种」前缀=怪级军衔灰蓝字，本体浅白字
         ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'center';
-        ctx.fillStyle = '#8a93a8';
-        ctx.fillText('变种', m.x, m.affix ? barY - 16 : barY - 5);
+        ctx.fillStyle = isVar ? '#8a93a8' : '#dfe6ff';
+        ctx.fillText(m.name, m.x, barY - 5);
       }
       if (m.alertT > 0) {                                 // 仇恨标记：发现玩家
         ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center';

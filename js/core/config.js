@@ -17,7 +17,8 @@ const CONFIG = {
   // ---------------- 难度分档（v8 赌桌版：单模式 10 层快进快出；修罗/地狱保留键位防旧档崩溃，不再开放） ----------------
   DIFFS: {
     fanjian: {
-      name: '入局', color: '#7de89a', layers: 10, branch2: 8, redrawAt: 6,
+      name: '入局', color: '#7de89a', layers: 10, branch2: 6, redrawAt: 6,   // 二转=打完第五层进第六层弹（用户定 2026-11-27；活值在此，BRANCH.L2 未接线）
+      bossAt: [3, 6],                              // 妖王层位次（用户定 2026-11-27：3层地头蛇魔/6层海嘴子魔/10层终极赢家；10关以后的安排未提及前不设）
       desc: '十层定输赢 · 快进快出',
       curve: { hp: 1.12, atk: 1.07, speedCap: 16, purpleAt: 5, goldAt: 9,
                combat: [2, 2, 6], quota: [3, 0.35, 6], wave: [4, 6, 9], elite: [99],
@@ -46,11 +47,12 @@ const CONFIG = {
   ROGUE: {
     LAYERS: 100,             // （已被难度分档 DIFFS 取代，仅旧引用兜底）地狱档100层：5的倍数层出妖王，100为终极
     BOSS_EVERY: 5,
-    // 妖王名册（解包立绘占位，可经「换素材」口令逐个替换；layer=5*(序号)，100为终极）
+    // 妖王名册（layer 字段=旧难度档 5/10/…/95 位次，修罗/地狱未开；凡间入局不走此字段——按 DIFFS.fanjian.bossAt=[3,6] 出 1/2 号位，10 层终极=赢家镜像）
+    // 1/2 号位已换春典原创立绘：地头蛇魔/海嘴子魔（2026-11-27）
     // 终关妖王=玩家自己的镜像，名叫「赢家」（波30/第10关）：不取 名册立绘，用职业精灵放大一号 + final×1.3；名册仅 1-9 关演出与旧难度档（修罗/地狱）使用
     BOSS_LIST: [
-      { layer: 5,  slot: 'boss_05', name: '冰魄小妖', lihui: '1003' },
-      { layer: 10, slot: 'boss_10', name: '青木妖藤', lihui: '1015' },
+      { layer: 5,  slot: 'bosscq_ditoushe', name: '地头蛇魔', lihui: 'bosscq_ditoushe' },
+      { layer: 10, slot: 'bosscq_haizuizi', name: '海嘴子魔', lihui: 'bosscq_haizuizi' },
       { layer: 15, slot: 'boss_15', name: '赤焰山猫', lihui: '3000' },
       { layer: 20, slot: 'boss_20', name: '赤尾狐妖', lihui: '2002' },
       { layer: 25, slot: 'boss_25', name: '金瞳鼠妖', lihui: '4000' },
@@ -85,18 +87,47 @@ const CONFIG = {
       freezer:  { hp: 20, atk: 1, speed: 58, scale: 1.2, drop: 1, atkInt: 2.4, range: 26, behavior: 'freezer' },   // 冰霜妖：咬中冻玩家1.2s
       charger:  { hp: 30, atk: 1, speed: 40, scale: 1.45, drop: 2, atkInt: 2.5, range: 30, behavior: 'charger' },  // 冲撞妖：瞄线0.6s后直线冲
     },
-    // 妖物皮肤池（2026-11-27 春典打样三只上实机：绿=土条子妖/紫=水鱼精/金=肥羊怪，单皮池预览；红组与行为组仍解包占位，待九只批量后接入）
+    // 妖物皮肤池（2026-11-27 春典全家福：十变体各双皮轮换=本体+异色变体；再扩池走新记号变体）
     MOB_SKINS: {
-      green:  ['mobcq_tutiaozi'],
-      red:    ['mobsk_wolf', 'mobsk_redbat', 'mobsk_rat'],
-      purple: ['mobcq_shuiyu'],
-      gold:   ['mobcq_feiyang'],
-      bomb:     ['mobsk_redbat', 'mobsk_rat'],
-      freezer:  ['mobsk_mist', 'mobsk_drop'],
-      charger:  ['mobsk_wolf', 'mobsk_warlock'],
-      split:    ['mobsk_drop', 'mobsk_mist'],
-      shielder: ['mobsk_skull', 'mobsk_scarab'],
-      summoner: ['mobsk_warlock', 'mobsk_wraith'],
+      green:  ['mobcq_tutiaozi', 'mobcq_tutiaozi_d'],
+      red:    ['mobcq_shouma', 'mobcq_shouma_d'],
+      purple: ['mobcq_shuiyu', 'mobcq_shuiyu_d'],
+      gold:   ['mobcq_feiyang', 'mobcq_feiyang_d'],
+      bomb:     ['mobcq_feie', 'mobcq_feie_d'],
+      freezer:  ['mobcq_que', 'mobcq_que_d'],
+      charger:  ['mobcq_ma', 'mobcq_ma_d'],
+      split:    ['mobcq_feng', 'mobcq_feng_d'],
+      shielder: ['mobcq_jiaque', 'mobcq_jiaque_d'],
+      summoner: ['mobcq_yan', 'mobcq_yan_d'],
+    },
+    // 妖/精/怪/魔=四档强度（用户定 2026-11-27：后缀即军衔，血/攻/速/防阶梯；魔=妖王级走 BOSS 体系不在此表）
+    MOB_TIER: {
+      guai: { name: '怪', hpMult: 1,    atkMult: 1,    speedMult: 1,    def: 0    },
+      jing: { name: '精', hpMult: 1.18, atkMult: 1.12, speedMult: 1.06, def: 0.08 },
+      yao:  { name: '妖', hpMult: 1.38, atkMult: 1.25, speedMult: 1.12, def: 0.15 },
+    },
+    // 皮肤→名字/档位：变种一律怪级起步、名字带「变种」前缀（用户定：变种起码是怪级别，显示变种XX怪）
+    SKIN_META: {
+      mobcq_tutiaozi:   { name: '土条子妖',     tier: 'yao' },
+      mobcq_shouma:     { name: '瘦马妖',       tier: 'yao' },
+      mobcq_feng:       { name: '蜂妖',         tier: 'yao' },
+      mobcq_ma:         { name: '麻妖',         tier: 'yao' },
+      mobcq_yan:        { name: '燕妖',         tier: 'yao' },
+      mobcq_que:        { name: '鹊妖',         tier: 'yao' },
+      mobcq_shuiyu:     { name: '水鱼精',       tier: 'jing' },
+      mobcq_feie:       { name: '飞蛾精',       tier: 'jing' },
+      mobcq_jiaque:     { name: '家雀儿怪',     tier: 'guai' },
+      mobcq_feiyang:    { name: '肥羊怪',       tier: 'guai' },
+      mobcq_tutiaozi_d: { name: '变种土条子怪', tier: 'guai' },
+      mobcq_shouma_d:   { name: '变种瘦马怪',   tier: 'guai' },
+      mobcq_feng_d:     { name: '变种蜂怪',     tier: 'guai' },
+      mobcq_ma_d:       { name: '变种麻怪',     tier: 'guai' },
+      mobcq_yan_d:      { name: '变种燕怪',     tier: 'guai' },
+      mobcq_que_d:      { name: '变种鹊怪',     tier: 'guai' },
+      mobcq_shuiyu_d:   { name: '变种水鱼怪',   tier: 'guai' },
+      mobcq_feie_d:     { name: '变种飞蛾怪',   tier: 'guai' },
+      mobcq_jiaque_d:   { name: '变种家雀儿怪', tier: 'guai' },
+      mobcq_feiyang_d:  { name: '变种肥羊怪',   tier: 'guai' },
     },
     // 词缀妖（v9.1 每关铺一种新buff怪：词条附身普通妖；名字用用户拍板词——高速/高攻/高防/高血/减速/石化）
     MOB_AFFIX: {
@@ -158,7 +189,7 @@ const CONFIG = {
     MODES: {
       normal: { name: '平民', mobMult: 1,  spawnMult: 1,   tag: '中等', hearts: 1,  desc: '梭哈是一种智慧', deathLine: '你永远赚不到认知以外的钱' },
       whale:  { name: '氪佬', mobMult: 0.5, spawnMult: 1.5, tag: '简单', hearts: 10, desc: '有钱就是可以为所欲为', deathLine: '无非氪得不够多罢了' },
-      lever:  { name: '读狗', mobMult: 10, spawnMult: 1.15, quotaGrowth: 1.03, tag: '地狱', rewardMult: 3, hearts: 20, empty: true, startMerit: -99999, atkMult: 2.5, desc: '风浪越大鱼越贵', deathLine: '天台风好大，我好冷', deathLines: ['天台风好大，我好冷', '不是修仙害了你，是这个乱世害了你啊。', '事到如今，最对不起的就是家人'], deathLinesSea: ['今天回本，明天上岸', '赢了会所嫩模，输了下海干活'] },   // 读狗：20实心=血=赌桌唯一的钱（关末不回满）；欠债-99999进场且永远还不清（功德栏钉死显示-99999+透支红字）；失败标题三选一随机；刀补2.5×=妖物10×血但刀也快2.5倍（等效4×，开局再送一件随机宝物）；怪量弃「少而凶」改压迫流（1.15底×1.03^波，波30≈36只；原0.8底波30≈26只，用户嫌开场怪少）
+      lever:  { name: 'DU狗', mobMult: 10, spawnMult: 1.15, quotaGrowth: 1.03, tag: '地狱', rewardMult: 3, hearts: 20, empty: true, startMerit: -99999, atkMult: 2.5, desc: '风浪越大鱼越贵', deathLine: '天台风好大，我好冷', deathLines: ['天台风好大，我好冷', '不是修仙害了你，是这个乱世害了你啊。', '事到如今，最对不起的就是家人'], deathLinesSea: ['今天回本，明天上岸', '赢了会所嫩模，输了下海干活'] },   // 读狗：20实心=血=赌桌唯一的钱（关末不回满）；档名2026-11-28用户令赌/读一律拼音DU代字；欠债-99999进场且永远还不清（功德栏钉死显示-99999+透支红字）；失败标题三选一随机；刀补2.5×=妖物10×血但刀也快2.5倍（等效4×，开局再送一件随机宝物）；怪量弃「少而凶」改压迫流（1.15底×1.03^波，波30≈36只；原0.8底波30≈26只，用户嫌开场怪少）
     },
     CONTRACTS: {                          // 读狗桌上的三份契（用户定：过第一关才弹三选一，签了这局不反悔；普通模式不碰）
       pawn:     { name: '典当契', meritGain: 200, itemTier: 2, waveHpCost: 1, desc: ['当场拿200功德，送一件上品宝物', '代价：每波开始还1条命（最后一条不收，借寿补得回来）'] },
@@ -184,11 +215,11 @@ const CONFIG = {
   CLASSES: {
     taoist:    { name: '道士', atkBase: 9,  atkRange: 110, skill: { name: '撒火符', mult: 1.2, cd: 6, radius: 80 } },
   },
-  PLAYER: { SPEED: 75, RANGE: 36, ATK_INT: 0.9, HEARTS: 5, DASH_CD: 1.2, DASH_IFRAME: 0.45 },
+  PLAYER: { NAME: '王大海', SPEED: 75, RANGE: 36, ATK_INT: 0.9, HEARTS: 5, DASH_CD: 1.2, DASH_IFRAME: 0.45 },   // NAME=主角名（用户定 2026-11-27；职业名「道士」另存 CLASSES，命格「道士限定」标签在用，勿混）
 
-  // ---------------- 转职树（v8 压缩：一转4层 / 二转8层，构筑在终关前成型） ----------------
+  // ---------------- 转职树（2026-11-27 调：一转=打完第二层进第三层路口弹、蛇王毕业考；二转=打完第五层进第六层路口弹、虎王毕业考（用户定）；两转与读狗三契错层不叠，构筑在终关前成型） ----------------
   BRANCH: {
-    L1: 4, L2: 8,
+    L1: 3, L2: 6,
     B1: {
       fu:  { name: '符修', color: '#ffd166',
              desc: { taoist: '符纳火雷冰，二转择符道流派' } },
@@ -238,7 +269,7 @@ function xpNeed(lv) { return lv === 1 ? 20 : 10 + 8 * (lv - 1); }   // 首级门
 CONFIG.layerCfg = function (n, diffKey) {
   const D = CONFIG.DIFFS[diffKey || (typeof Rogue !== 'undefined' && Rogue.run && Rogue.run.diff)] || CONFIG.DIFFS.diyuy;
   const C = D.curve;
-  const boss = n % CONFIG.ROGUE.BOSS_EVERY === 0 || n >= D.layers;
+  const boss = (D.bossAt ? D.bossAt.indexOf(n) >= 0 : n % CONFIG.ROGUE.BOSS_EVERY === 0) || n >= D.layers;
   return {
     hpMult: Math.pow(C.hp, n - 1),                       // 妖物血量指数（凡间×15/修罗×800/地狱×12万@顶）
     atkMult: Math.pow(C.atk, n - 1),                     // 妖物攻击指数

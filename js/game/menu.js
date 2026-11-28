@@ -177,7 +177,7 @@ const MenuUI = {
       ctx.strokeText('FX 默 示 录', W / 2, 100);
       ls('1px');
       ctx.font = `13px ${P.SERIF}`; ctx.fillStyle = P.ivory;
-      ctx.fillText('读博修仙・快进快出・十层定输赢', W / 2, 126);
+      ctx.fillText('DU博修仙・快进快出・十层定输赢', W / 2, 126);
       ls('0px');
       ctx.restore();
     }
@@ -219,7 +219,7 @@ const MenuUI = {
       ctx.font = `bold 14px ${P.SERIF}`; ls('2px');
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillStyle = '#FFF8E8';
-      ctx.fillText('那么，开读吧！', bx + bw / 2, by + bh / 2 + 1);
+      ctx.fillText('那么，开DU吧！', bx + bw / 2, by + bh / 2 + 1);
       ls('0px');
       ctx.textBaseline = 'alphabetic';
       ctx.restore();
@@ -576,7 +576,7 @@ const MenuUI = {
     ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#9aa8dd';
     ctx.fillText(`功德 ${d.merit} —— 解锁即入池：命格走开局三选一 · 天赋走局中心法抽取`, W / 2, 78);
     ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8a7a4a';
-    ctx.fillText('读博了 · 你永远赚不到认知以外的钱，所以要参悟', W / 2, 94);
+    ctx.fillText('DU博了 · 你永远赚不到认知以外的钱，所以要参悟', W / 2, 94);
 
     // 天赋与命格合并参悟（共用功德；命格卡带档位色角标）。单职业后只列道士本尊与无职业限定的条目——和尚/剑客老卡 2026-11-27 已随斩妖行残留清掉
     const unlockables = [
@@ -872,7 +872,7 @@ const MenuUI = {
     // 梗行先攒好：面板要多高、梗行有没有富余，都得先知道账
     const flavor = [];
     if (S.win) {                                      // 终关妖王被击败的临终台词（2026-11-25 用户逐字拍板）
-      flavor.push('妖王："赌神？已经很久没人这么叫我了。"');
+      flavor.push('妖王："DU神？已经很久没人这么叫我了。"');
       flavor.push('伟大，无需多言');
     }
     if (S.cashout && S.layer < 5) flavor.push('庄家嘀咕：格局小了');

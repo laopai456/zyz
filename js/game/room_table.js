@@ -177,7 +177,7 @@ Object.assign(RoomScene.prototype, {
     ctx.font = 'bold 17px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#e8d9a0';
     ctx.fillText(`第 ${r.wave} 波清完了`, W / 2, y + 28);
     ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#9aa8dd';
-    ctx.fillText('搏一搏，单车变摩托；读一读，摩托变路虎', W / 2, y + 48);
+    ctx.fillText('搏一搏，单车变摩托；DU一DU，摩托变路虎', W / 2, y + 48);
     ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';   // 押局规矩（2026-11-27 用户逐字拍板四行）
     ctx.fillText('翻开两张牌，跟庄家比点数。你的大，宝物归你。', W / 2, y + 66, w - 24);
     ctx.fillText('想跳过比点数，按标价直接买走。', W / 2, y + 80, w - 24);
@@ -203,7 +203,7 @@ Object.assign(RoomScene.prototype, {
     ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';
     ctx.fillText('押N条命开一把生死局：赢，翻倍；输，赔光。每个结算界面最多玩三把。', W / 2, cy + 54, w - 24);
     cy += 60;
-    UI.button(ctx, x + 12, cy + 4, 154, 34, '狂读之渊', { id: 'wa_go', enabled: !(gate && !M.gatePaid) && !lock, color: '#1f6f43', border: '#7fce9e', size: 13 });
+    UI.button(ctx, x + 12, cy + 4, 154, 34, '狂DU之渊', { id: 'wa_go', enabled: !(gate && !M.gatePaid) && !lock, color: '#1f6f43', border: '#7fce9e', size: 13 });
     UI.button(ctx, x + w - 166, cy + 4, 154, 34, '见好就收', { id: 'wa_cash', enabled: !lock, color: '#4a4480', size: 13 });
     ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';
     ctx.fillText('妖气 +1，之后每波奖励更多，也更危险。', x + 89, cy + 50, 160);

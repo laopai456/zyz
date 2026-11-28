@@ -312,7 +312,7 @@ const Main = {
       const r = Rogue.run;
       if (r.mode === 'normal' && !r._recruitShown && layer >= 2) {
         r._recruitShown = true;
-        r._recruitTips = ['老实修仙，很枯燥吧？ 搏一把？ 你修仙的钱我出了！', '读狗：风浪越大鱼越贵 · 开局送高级天赋（两红一金） · 开局送上品宝物一件'];
+        r._recruitTips = ['老实修仙，很枯燥吧？ 搏一把？ 你修仙的钱我出了！', 'DU狗：风浪越大鱼越贵 · 开局送高级天赋（两红一金） · 开局送上品宝物一件'];
       }
     }
     {   // 读狗过了第一关：庄家摊牌三份契三选一（用户定：过一关再弹，信息量不压新手）
