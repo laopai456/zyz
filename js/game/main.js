@@ -244,11 +244,6 @@ const Main = {
     }
   },
 
-  onDoorEnter(d) {
-    const type = typeof d === 'string' ? d : d.type;             // 门牌 descriptor（旧调用传字符串也兼容）
-    this.startRoom(type, typeof d === 'object' ? d : null);
-  },
-
   // ---- 局内存档：房间为粒度的 run 快照（刷新不丢局，重进重打当前房） ----
   saveMidrun(roomCfg) {
     const r = Rogue.run;
@@ -281,11 +276,11 @@ const Main = {
     Rogue.run = m.run;
     this.room = m.room
       ? m.room.type === 'layerend'
-        ? new RoomScene({ type: 'combat', layer: m.run.layer, doors: [] })   // 层末弹窗期退出：重开弹窗，奖励快照里没发过
+        ? new RoomScene({ type: 'combat', layer: m.run.layer })   // 层末弹窗期退出：重开弹窗，奖励快照里没发过
         : m.room.type === 'doors'
-          ? new RoomScene({ type: 'combat', layer: m.run.layer, doors: m.room.doors })   // 开门态退出：门按快照原样重建（刷新不重掷——门牌永远不失信）
+          ? new RoomScene({ type: 'combat', layer: m.run.layer })   // 旧门牌态快照：门系统已清，当普通战斗房续打
           : new RoomScene(m.room)
-      : new RoomScene({ type: 'combat', layer: m.run.layer, doors: Rogue.rollDoors() });
+      : new RoomScene({ type: 'combat', layer: m.run.layer });
     this.room.idle = !!(m.idle);                   // 断线前的挂机状态原样恢复（断线回连不重置节奏）
     this.scene = 'room';
   },

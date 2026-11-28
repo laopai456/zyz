@@ -20,7 +20,6 @@ class RoomScene {
     this.bullets = [];
     this.mobs = [];
     this.mobsLeft = 0;
-    this.doors = [];                                  // {type, x, y}
     this.modal = null;                                // {kind, ...}
     this.banner = null;                               // 顶部横幅文字（限时）
     this.stone = null;                                // 天降奇石实体（{phase:'warn'|'live', x, y, t}）
@@ -38,8 +37,6 @@ class RoomScene {
     this.swingT = 0; this.swingA0 = 0; this.swingA1 = 0;  // 挥砍弧（角度窗口随目标设定）
     this.walkTo = null;                               // 点地移动目标 {x,y}
     this.target = null;                               // （v9 弃用：攻击全自动）
-    this.cards = null;                                // v9 关间卡：清场后的门牌卡（不再走门）
-    this._cardPicked = false; this._cardT = 0;        // 关间卡：挂机 1.4s 后代选（押命卡除外）
     this._dashT = 0; this._dashCd = 0; this._dashDir = null;   // 翻滚冲刺（快滑触发，冲刺帧无敌）
     this.frozen = 0;                                  // 被冻：移动锁（冰冻妖命中）
     this.slowT = 0; this.holdT = 0; this.holdKind = null;   // 词缀CC：减速（慢走）/石化·晕眩类（移不动）
@@ -73,10 +70,7 @@ class RoomScene {
     }
 
     const type = cfg.type;
-    if (cfg.doors) {                                  // 续玩：开门态快照直接复原（门牌不失信）
-      this.state = 'clear';
-      this._openDoors(cfg.doors);
-    } else if (type === 'event') {
+    if (type === 'event') {
       this.state = 'event';
       Sfx.play('event');
       const ev = (cfg.evId && Events.byId(cfg.evId)) || cfg.ev || Events.random(Rogue.run);   // 快照只存 id（JSON 会丢函数），按 id 回灌
@@ -535,23 +529,6 @@ class RoomScene {
       Save.gainDaily(dt * CONFIG.ROGUE.XIANG_RATE / 60);   // 今日香火：挂机累积
     }
 
-    // 关间卡（v9）：清场后门牌即卡牌，点击即进。挂机 1.4s 后代选非押命卡；妖穴=押血签字的决策，托管永不代点（红线）
-    if (this.state === 'clear' && this.cards) {
-      if (this.idle && !this._cardPicked && this._cardT <= 0) this._cardT = 1.4;
-      if (this._cardT > 0 && !this._cardPicked) {
-        this._cardT -= dt;
-        if (this._cardT <= 0) {
-          const cand = this.cards.filter(d => d.type !== 'lair');
-          if (cand.length) {
-            const wgt = { boss: 5, chest: 4, event: 3, combat: 2 };
-            const t = (this.doorPref && cand.find(d => d.type === this.doorPref)) ||
-                      cand.slice().sort((a, b) => (wgt[b.type] || 1) - (wgt[a.type] || 1))[0];
-            if (this.cards.some(d => d.type === 'lair')) Rogue.run._taunt = '你只是怕了';   // 放着押命卡不点：韭姐式补刀
-            this._enterCard(t);
-          } else this._cardT = 0;                     // 只剩妖穴卡：等玩家亲手签字
-        }
-      }
-    }
 
     this._updateMobs(dt);
     this._updateMinions(dt);
@@ -1145,12 +1122,7 @@ class RoomScene {
   // ---------- 触屏操控：点地=走过去 / 点怪=走近自动打 / 滑动=朝向挥砍 ----------
   onTap(x, y) {
     const bid = UI.hit(x, y);
-    if (bid) { this.onClick(x, y); return; }          // 按钮/弹窗/关间卡优先
-    if (this.state === 'clear' && this.cards) {       // 点关间卡
-      const i = this._cardAt(x, y);
-      if (i >= 0) this._enterCard(this.cards[i]);
-      return;
-    }
+    if (bid) { this.onClick(x, y); return; }          // 按钮/弹窗优先
     if (this.state !== 'fight') return;
     if (this.idle) {                                  // 挂机中点屏：不算接管（防进新房随手点关托管）
       if (!this._idleTapHint) {
@@ -1163,12 +1135,6 @@ class RoomScene {
       x: U.clamp(x, 14, CONFIG.ROOM.COLS * CONFIG.ROOM.TILE - 14),
       y: U.clamp(y, this.mapY + 16, this.mapY + this.MH - 6),
     };
-  }
-  _cardAt(x, y) {
-    const rs = this._cardRects || [];
-    for (let i = 0; i < rs.length; i++)
-      if (x >= rs[i].x && x <= rs[i].x + rs[i].w && y >= rs[i].y && y <= rs[i].y + rs[i].h) return i;
-    return -1;
   }
 
   // 滑动挥砍：滑动方向 ±60° 锥内妖物吃刀（最近的全额，其余 60%）；挥空只出刀光，短锁
@@ -1831,9 +1797,7 @@ class RoomScene {
       this.modal = { kind: 'event', ev: Events.random(r), encounter: true };
       return;
     }
-    this.state = 'clear';
-    this.doors = [];
-    this._openDoors(Rogue.rollDoors());
+    this._waveNext();
   }
 
   _bossCleared() {
@@ -2001,26 +1965,6 @@ class RoomScene {
     }
   }
 
-  _openDoors(types) {                                 // v9：门牌→关间卡（30波模式=推波：所有弹窗收尾统一从这走）
-    if (this.waveMode) { this._waveNext(); return; }
-    // 续玩落盘：开门态存门牌快照（刷新重进不重掷——门牌永远不失信）
-    if (typeof Main !== 'undefined' && Main.saveMidrun)
-      Main.saveMidrun({ type: 'doors', layer: Rogue.run.layer, doors: types.slice() });
-    this.cards = types;
-    this._cardPicked = false;
-    this._cardT = 0;
-    this.state = 'clear';
-    this.float('此房已清 · 选下一关', '#9aa0b5', 180, this.mapY + 70, 12);
-    if (this.idle)
-      this.float('挂机代选 · 押命卡永远等你亲手签', '#9aa0b5', 180, this.mapY + 94, 11);
-  }
-  _enterCard(d) {
-    this._cardPicked = true;
-    this.cards = null;
-    this._cardRects = null;
-    Sfx.play('door');
-    Main.onDoorEnter(d);
-  }
 
   // ---------- 挂机托管：杂活弹窗自动抉择（技能/奇遇/层末/闸口不在此列，必须人点） ----------
   _autoModal() {
@@ -2030,7 +1974,7 @@ class RoomScene {
       this._chestOk();                                // 收下 → 若有装备转装备抉择
     } else if (M.kind === 'equip') {                  // 挂机：只装更强的
       if (Equip.score(M.item) > Equip.score((r.equip || {})[M.item.slot])) Equip.putOn(r, M.item);
-      this.modal = null; this.state = 'clear'; this._openDoors(Rogue.rollDoors());
+      this.modal = null; this._waveNext();
     }
   }
 
@@ -2043,7 +1987,7 @@ class RoomScene {
       M._meritPending = false;
     }
     if (M && M.equip) { this.modal = { kind: 'equip', item: M.equip }; return; }
-    this.modal = null; this.state = 'clear'; this._openDoors(Rogue.rollDoors());
+    this.modal = null; this._waveNext();
   }
 
   // ---------- 转职弹窗交互（红线：必须玩家手点，挂机不代点） ----------
@@ -2089,11 +2033,6 @@ class RoomScene {
       return;
     }
     const r = Rogue.run;
-    if (this.state === 'clear' && this.cards && bid && bid.startsWith('card')) {
-      const d = this.cards[+bid.slice(4)];
-      if (d) this._enterCard(d);
-      return;
-    }
     if (this.modal && (this.modal.kind === 'branch1' || this.modal.kind === 'branch2')) {
       this._pickBranch(this.modal, bid);
       return;
@@ -2125,14 +2064,14 @@ class RoomScene {
           this.modal = null;
           if (r.pendingJump != null) { const t = r.pendingJump; r.pendingJump = null; Main.jumpToLayer(t); return; }
           this.state = 'clear';
-          this._openDoors(Rogue.rollDoors());
+          this._waveNext();
         }
         return;
       }
       if (bid === 'ev_leave') {                        // 逃生舱：奇遇可以不选直接走（弹窗永不困死人）
         this.modal = null;
         this.state = 'clear';
-        this._openDoors(Rogue.rollDoors());
+        this._waveNext();
         return;
       }
       if (bid.startsWith('ev_ch')) {
@@ -2149,7 +2088,7 @@ class RoomScene {
       else return;
       this.modal = null;
       if (M._keepDoors) return;                      // 教学首胜赠装：门已开好，只收装备不重掷
-      this.state = 'clear'; this._openDoors(Rogue.rollDoors());
+      this._waveNext();
       return;
     }
     if (this.modal && this.modal.kind === 'bag' && bid.startsWith('use')) {
@@ -2381,31 +2320,6 @@ class RoomScene {
           ctx.fillStyle = (row + c) % 2 ? '#2d3230' : '#333835';
           ctx.fillRect(c * R.TILE, row * R.TILE + this.mapY, R.TILE, R.TILE);
         }
-    }
-    // 门（清房后）：半明牌门牌——类型明、线索一行、险级星
-    if (this.state === 'clear') {
-      for (const d of this.doors) {
-        const col = d.type === 'boss' ? '#ff6b81' : d.type === 'lair' ? '#ff7043'
-                  : d.type === 'chest' ? '#ffd166' : d.type === 'event' ? '#c8a2ff' : '#ffe66d';
-        ctx.fillStyle = '#0e1018';
-        ctx.fillRect(d.x - 55, this.mapY, 110, 46);
-        ctx.fillStyle = col;
-        ctx.fillRect(d.x - 30, this.mapY + 2, 60, 22);
-        ctx.fillStyle = '#1b1e2e';
-        ctx.font = 'bold 12px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(d.label, d.x, this.mapY + 18);
-        if (d.clue) {
-          ctx.font = '9px "Microsoft YaHei", sans-serif';
-          ctx.fillStyle = d.risk >= 3 ? '#ff9f6b' : '#e8d9a0';
-          ctx.fillText(d.clue, d.x, this.mapY + 33);
-        }
-        if (d.risk) {
-          ctx.font = '9px "Microsoft YaHei", sans-serif';
-          ctx.fillStyle = '#ff6b81';
-          ctx.fillText('★'.repeat(d.risk), d.x, this.mapY + 44);
-        }
-        ctx.beginPath(); ctx.arc(d.x, this.mapY + 54, 4, 0, Math.PI * 2); ctx.fill();
-      }
     }
     for (const d of this.decor) Pixel.drawSprite(ctx, Pixel.sprites[d.s], d.x, d.y, 1.4);
     if (this.walkTo) {                                  // 落点标记：脉动小圈
@@ -2849,40 +2763,6 @@ class RoomScene {
         ctx.lineTo(m.x + dx / l * 200, m.y + dy / l * 200); ctx.stroke();
         ctx.setLineDash([]);
       }
-    }
-
-    // ---- 关间卡（v9）：清场后的三选门牌 ----
-    if (this.state === 'clear' && this.cards) {
-      ctx.fillStyle = 'rgba(8,10,18,0.55)'; ctx.fillRect(0, 0, W, CONFIG.LOGICAL_H);
-      ctx.textAlign = 'center';
-      ctx.font = 'bold 16px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffe66d';
-      ctx.fillText('下 一 关 · 押 多 大', W / 2, 212);
-      const n = this.cards.length, cw = 100, gap = 12;
-      const x0 = (W - (n * cw + (n - 1) * gap)) / 2, y0 = 240, chh = 170;
-      this._cardRects = this.cards.map((d, i) => ({ x: x0 + i * (cw + gap), y: y0, w: cw, h: chh }));
-      const colMap = { combat: '#3fa7c4', event: '#c8a2ff', chest: '#ffd166', lair: '#ff6b81', boss: '#ff9f6b' };
-      this.cards.forEach((d, i) => {
-        const cx = x0 + i * (cw + gap);
-        const ac = colMap[d.type] || '#7de89a';
-        UI.button(ctx, cx, y0, cw, chh, ' ', { id: 'card' + i, invisible: true });
-        UI.panel(ctx, cx, y0, cw, chh, { border: ac + 'aa', corner: ac, color1: '#181c32' });
-        ctx.fillStyle = ac; ctx.fillRect(cx + 8, y0 + 4, cw - 16, 3);
-        ctx.font = 'bold 16px "Microsoft YaHei", sans-serif'; ctx.fillStyle = ac;
-        ctx.fillText(d.label, cx + cw / 2, y0 + 44);
-        ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#a8b3d8';
-        let line = '', ln = 0;
-        for (const c of (d.clue || '')) { line += c; if (line.length >= 9) { ctx.fillText(line, cx + cw / 2, y0 + 76 + ln * 16); line = ''; ln++; } }
-        if (line) ctx.fillText(line, cx + cw / 2, y0 + 76 + ln * 16);
-        ctx.fillStyle = '#ff6b81';
-        ctx.fillText('★'.repeat(d.risk || 1), cx + cw / 2, y0 + chh - 16);
-        if (d.type === 'lair' && this.idle) {
-          ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';
-          ctx.fillText('等你自己签', cx + cw / 2, y0 + chh - 34);
-        }
-      });
-      ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#6f7590';
-      ctx.fillText(this.idle ? '挂机代选中 · 押命卡永远等你亲手点' : '点卡进下一关 · 快滑翻滚 · 拖动走位', W / 2, 452);
-      ctx.textAlign = 'left';
     }
 
     if (this.modal) this._drawModal(ctx);

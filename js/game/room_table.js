@@ -4,8 +4,8 @@
 //       普通档台面与读狗押局台面的全部交互(_waveAskClick)与绘制(_drawWaveAsk)
 // 形式：RoomScene 类体在 room.js，本文件 Object.assign 原型续写；
 //       加载顺序必须晚于 room.js（index.html 已排好，勿动）。
-// 注意：关间卡(this.cards/_cardAt/_enterCard)是清场门牌另一套系统，仍在 room.js，
-//       与本文件牌局的 modal.cards 同以 card 为名但毫无关系，别搬混。
+// 注意：v9 关间卡死系统（清场门牌）已随门牌一并清光（2026-11-28），
+//       本文件的 modal.cards 牌局是全库唯一 card 系统。
 // ============================================================
 Object.assign(RoomScene.prototype, {
   // ---------- 读狗押局（lever 台面牌局，拍板§三之二）：一切牌局按钮必须玩家手点，托管永不代点 ----------

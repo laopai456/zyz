@@ -24,7 +24,7 @@ const Rogue = {
       equip: {},                                 // 装备五槽 {weapon,armor,accessory,mask,treasure}
       pendingJump: null,                         // 奇遇跳层目标（room 结算用）
       layer: 1, kills: 0, pendingPicks: 0,
-      layerState: null, doors: [],
+      layerState: null,
       ambushMerit: 0, _tidieLayer: 0,            // 禁忌·替死：本层已发动标记
       shield: 0,                                 // 金钟罩：先吃盾再掉命（词条/金钟符给的护盾，1层=挡1条命）
       yaoqi: 0,                                  // 妖气：总台选「继续深入」+1，波间保底倍率 +0.1/点（贪欲温度计）
@@ -73,44 +73,13 @@ const Rogue = {
         }
       } else r._tempTalent = null;
     }
-    r.doors = [];                                   // 每层第一房固定战斗房
   },
 
-  // 清房后掷两扇门（v8：descriptor 门牌——类型明、线索半明、险级星；宝箱守宝/妖穴/奇遇内容掷门时拍死）
-  rollDoors() {
-    const ls = this.run.layerState;
-    const C0 = CONFIG.layerCfg(this.run.layer);
-    const avail = [];
-    for (const t of ['combat', 'event', 'chest']) if (ls.remaining[t] > 0) avail.push(t);
-    if (!avail.length)                               // 只剩层末：妖王层出妖王单门；普通层直接过层
-      return C0.isBossLayer ? [this._doorSign('boss')] : [];
-    for (let i = avail.length - 1; i > 0; i--) { const j = U.randInt(0, i); [avail[i], avail[j]] = [avail[j], avail[i]]; }
-    const doors = avail.slice(0, 2);
-    if (!doors.includes('combat') && avail.includes('combat')) doors[doors.length - 1] = 'combat';
-    return doors.map(t => this._doorSign(t));
-  },
-
-  // 门牌 descriptor：只存纯 JSON（事件只带 id——saveMidrun 深拷会丢对象里的函数，进房按 id 回灌）
-  _doorSign(type) {
-    const r = this.run, R = CONFIG.ROGUE, CL = R.CLUES, C0 = CONFIG.layerCfg(r.layer);
-    if (type === 'boss') return { type, label: '妖王', clue: '庄家在此', risk: 3 };
-    if (type === 'combat') return { type, label: '讨伐', clue: `讨伐×${C0.killQuota}`, risk: C0.killQuota >= 8 ? 2 : 1 };
-    if (type === 'chest') {
-      return { type: 'chest', label: '宝箱', clue: `藏宝${R.CHEST.meritMin}~${R.CHEST.meritMax}`, risk: 1 };
-    }
-    if (type === 'event') {
-      const ev = Events.random(r);
-      const cat = ev.cat || (ev.guai ? 'guai' : 'luck');
-      return { type: 'event', label: cat === 'guai' ? '妖谭' : '奇遇', clue: CL[cat] || CL.luck, risk: cat === 'risk' ? 2 : 1, evId: ev.id };
-    }
-    return { type, label: '战斗', clue: '', risk: 1 };
-  },
 
   enterRoom(type, door) {
     const r = this.run, ls = r.layerState;
     ls.remaining[type]--;
     if (type === 'combat') ls.combatCleared++;
-    r.doors = [];
     const C = CONFIG.layerCfg(r.layer);
 
     if (type === 'combat') {
@@ -130,8 +99,11 @@ const Rogue = {
         const variant = U.pick(C.mobPool);
         return { type: 'boss', layer: r.layer, mobs: [{ variant, skin: this._skin(variant), elite: false, miniboss: true }] };
       }
-      // 妖王层：5/10/…/95 按名册出妖王，100 为终极
-      const idx = Math.min(CONFIG.ROGUE.BOSS_LIST.length, Math.max(1, Math.round(r.layer / CONFIG.ROGUE.BOSS_EVERY)));
+      // 妖王层：凡间按 bossAt 位次取名册（3层蛇/6层虎/10层终极赢家），旧难度档照 5/10/…/95 节奏
+      const at = CONFIG.DIFFS[r.diff] && CONFIG.DIFFS[r.diff].bossAt;
+      const idx = at
+        ? Math.min(CONFIG.ROGUE.BOSS_LIST.length, at.indexOf(r.layer) >= 0 ? at.indexOf(r.layer) + 1 : at.length + 1)
+        : Math.min(CONFIG.ROGUE.BOSS_LIST.length, Math.max(1, Math.round(r.layer / CONFIG.ROGUE.BOSS_EVERY)));
       return { type: 'boss', layer: r.layer, mobs: [], boss: true, bossIdx: idx };
     }
     if (type === 'event') {

@@ -53,7 +53,6 @@ const Sfx = {
       case 'die':     this.tone(440, 0.14, 'square', 0.06, 110); this.noise(0.1, 0.05); break;
       case 'hurt':    this.tone(200, 0.16, 'sawtooth', 0.07, 80); break;
       case 'levelup': [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.12, 'square', 0.06, 0, i * 0.09)); break;
-      case 'door':    this.tone(330, 0.18, 'triangle', 0.06, 660); break;
       case 'chest':   [659, 830, 988].forEach((f, i) => this.tone(f, 0.1, 'square', 0.055, 0, i * 0.07)); break;
       case 'summon':  this.tone(110, 0.3, 'sawtooth', 0.07, 55); this.noise(0.18, 0.05); break;
       case 'event':   this.tone(587, 0.1, 'triangle', 0.055, 740); break;
