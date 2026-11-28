@@ -74,7 +74,7 @@ const Origins = {
     { id: 'huyufu',     name: '玉符随行', tier: 4, desc: '开局行囊自带一枚护身符', unlock: 800 },
     { id: 'shunfeng',   name: '旗开得胜', tier: 4, desc: '每层第一波少杀 2 只，层末灵力 +1', unlock: 800 },
     { id: 'shuangtiao', name: '挑花眼', tier: 4, desc: '收手挑宝变四选一', unlock: 800 },
-    { id: 'zhaocaijin', name: '开箱有喜', tier: 4, desc: '波间补给功德翻倍，附带装备品阶更亮', unlock: 800 },
+    { id: 'zhaocaijin', name: '开箱有喜', tier: 4, desc: '波间补给功德翻倍，附带装备品质更高', unlock: 800 },
     { id: 'jubao',      name: '聚宝盆', tier: 4, desc: '奇遇功德翻倍', unlock: 800 },
     { id: 'yaoxiang',   name: '药力浑厚', tier: 4, desc: '行囊里的回春丹效力 +50%', unlock: 800 },
     { id: 'sanjia',     name: '回头客', tier: 4, desc: '妖商心情好，买丹送一颗', unlock: 800 },

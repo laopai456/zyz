@@ -1925,7 +1925,7 @@ class RoomScene {
       } else {
         r.hp = Talents.maxHp(r);
         if (Origins.has(r, 'shunfeng')) r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 1);   // 顺风局：层末灵力+1
-        this.float('关末结息 · 寿命回满', '#7de89a', 180, this.mapY + 120, 12);
+        this.float('关次结算 · 寿命回满', '#7de89a', 180, this.mapY + 120, 12);
       }
       // 转职关口挂波流：关4末（波12清完）一转 / 关8末（波24清完）二转；跳层漏掉的在终关补出（_bossCleared 兜底保留）
       const B = CONFIG.BRANCH, L2 = CONFIG.diffOf(r).branch2;
