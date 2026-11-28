@@ -108,7 +108,7 @@ class RoomScene {
       this._buffTagged = true;
       this._spawnMobs(cfg.mobs || []);
       if (Rogue.run._carried) {                       // 上局收手挑的宝已自动上身：报个到
-        this.banner = { text: '上局宝物已上身', t: 2.5 };
+        this.banner = { text: '上局宝物已装备', t: 2.5 };
         Rogue.run._carried = false;
       }
       if (Rogue.run._leverGift) {                     // 读狗开局馈赠：上台面特写（banner 一闪而过不明显）
@@ -1385,7 +1385,7 @@ class RoomScene {
       let eq = null, tries = 0;
       do { eq = Equip.roll(12); } while (eq.tier < C.itemTier && ++tries < 40);
       Equip.putOn(r, eq);
-      this.float(`【${eq.name}】已上身`, '#ffe66d', 180, 330, 12);
+      this.float(`【${eq.name}】已装备`, '#ffe66d', 180, 330, 12);
     }
     if (id === 'loan') r.hp = Math.min(r.hp, Talents.maxHp(r));   // 借据削上限：血跟着上限收口
     this.float(`签了「${C.name}」 · 这局不反悔`, '#ff6b81', 180, 270, 13);

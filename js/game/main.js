@@ -240,7 +240,7 @@ const Main = {
         lever: '给我一个杠杆，我能撬动妖王',
       }[Rogue.run.mode];
       if (cry) this.room.banner = { text: cry, t: 2.5 };
-      else if (Rogue.run.adGift) this.room.banner = { text: `新手礼包已到账 · ${Rogue.run._adGiftItem || '装备'}已上身 · 妖物0.8倍`, t: 3 };
+      else if (Rogue.run.adGift) this.room.banner = { text: `新手礼包已到账 · ${Rogue.run._adGiftItem || '装备'}已装备 · 妖物0.8倍`, t: 3 };
     }
   },
 

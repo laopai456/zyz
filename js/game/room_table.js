@@ -385,7 +385,7 @@ Object.assign(RoomScene.prototype, {
         ctx.font = 'bold 17px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#e8d9a0';
         ctx.fillText('见好就收', W / 2, y + 40);         // 大标题=收手屏（2026-11-28 用户拍，孤注小台同口径）
         ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#9aa8dd';
-        ctx.fillText(`第 ${r.wave} 波清完 · 带走一件＝这局就到头，宝物下局开局上身`, W / 2, y + 62, w - 24);
+        ctx.fillText(`第 ${r.wave} 波清完 · 带走一件＝这局就到头，宝物下局开局获得`, W / 2, y + 62, w - 24);
         const cw = 96, gap = 8, x0 = x + (w - (n * cw + (n - 1) * gap)) / 2, cy0 = y + 80;
         M.opts.forEach((it, i) => {                   // 货摆台面：一件一卡一「带走」（2026-11-25 赵姐盲测：三件货叠三条带走它=眼晕）
           const cx0 = x0 + i * (cw + gap);
@@ -420,7 +420,7 @@ Object.assign(RoomScene.prototype, {
       ctx.font = 'bold 17px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#e8d9a0';
       ctx.fillText('见好就收', W / 2, y + 28);          // 大标题=收手屏（2026-11-28 用户拍：带走一件＝这局到头，标题明说）
       ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#9aa8dd';
-      ctx.fillText(`第 ${r.wave} 波 · 带走一件到头（宝物下局开局上身）；继续深入不带走`, W / 2, y + 48, w - 24);
+      ctx.fillText(`第 ${r.wave} 波 · 带走一件到头（宝物下局开局获得）；继续深入不带走`, W / 2, y + 48, w - 24);
       let cy = y + 58;
       const cw = 104, gap = 8, x0 = x + (w - (n * cw + (n - 1) * gap)) / 2;
       M.opts.forEach((it, i) => {                     // 挑宝区：一件一卡一「带走」，品阶色卡面
