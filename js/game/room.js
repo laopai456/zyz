@@ -2261,10 +2261,6 @@ class RoomScene {
         ctx.font = 'bold 14px "Microsoft YaHei", sans-serif';
         ctx.fillStyle = r.hp >= 1 ? '#ffd166' : '#3a4166';
         ctx.fillText('×' + (Math.floor(r.hp) + (frac > 0 ? '½' : '')), 30, 40);
-        if (r.hp < 2.2 && r.hp > 0) {
-          ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ff6b81';
-          ctx.fillText('最后一条命！', 74, 39);
-        }
       } else {
         const hs = 17;
         for (let i = 0; i < mh; i++) {
@@ -2273,7 +2269,7 @@ class RoomScene {
           else if (frac > 0) { ctx.fillStyle = 'rgba(255,95,109,0.45)'; ctx.fillText('♥', 12 + i * hs, 40); }
           else { ctx.fillStyle = '#3a4166'; ctx.fillText('♥', 12 + i * hs, 40); }
         }
-        if (r.hp < 2.2 && r.hp > 0) {
+        if (mh <= 1 && r.hp > 0) {                        // 只有真·单命档（寿命上限1）常驻提醒；寿命+1后不再喊（用户拍：最后一条命提示去掉，2026-11-28）
           ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ff6b81';
           ctx.fillText('最后一条命！', 12 + mh * hs + 4, 39);
         }
