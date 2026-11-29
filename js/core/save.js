@@ -12,7 +12,7 @@ const Save = {
     return {
       ver: 3, merit: 0, bestLayer: 0, sfx: true,
       unlockedTalents: this.BASE_TALENTS.slice(),
-      unlockedOrigins: [], codex: [],
+      unlockedOrigins: [], codex: [], metVariants: [],   // 已弹过首见弹窗的变种（会话级：无存档模式刷新后会再教）
       daily: { date: '', amount: 0 },            // 今日香火：挂机累积，午夜清零
       _lossStreak: 0,                            // 跨局连败计数（连败垂怜用；收手/通关清零）
       midrun: null,                              // 局内快照（仅内存：首死重打用；刷新/关页即丢——2026-11-25 用户定「每把都是新的」，跨局只认收手宝物）

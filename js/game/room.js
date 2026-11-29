@@ -2,6 +2,17 @@
 // 单屏战斗房：妖物波次、门选择、事件/宝箱/三选一弹窗、挂机开关
 // 改造自 v4 world.js（AI/挂机逻辑复用，地图改为单屏房间）
 // ============================================================
+// 新妖首见：每变种第一次照面弹窗讲一次机制（会话级：无存档模式刷新页面后会再教）
+const DEBUT_NAMES = { bomb: '自爆妖', split: '分裂妖', shielder: '盾卫妖', summoner: '唤妖师', freezer: '冰霜妖', charger: '冲撞妖' };
+const DEBUT_HINTS = {
+  bomb: '贴身点火0.7秒就炸，别让它近身',
+  split: '死了会裂成两只小的，挑空地杀',
+  shielder: '会周期给同伴上妖盾，先拆盾',
+  summoner: '会读条唤小妖，先杀念咒的',
+  freezer: '咬一口就把你冻住，离远点打',
+  charger: '冲之前先瞄你一眼，看到瞄线就躲开',
+};
+
 class RoomScene {
   constructor(cfg) {
     this.cfg = cfg;
@@ -21,6 +32,7 @@ class RoomScene {
     this.mobs = [];
     this.mobsLeft = 0;
     this.modal = null;                                // {kind, ...}
+    this._debutQueue = [];                            // 新妖首见弹窗队列（同波多个新妖排着讲）
     this.banner = null;                               // 顶部横幅文字（限时）
     this.stone = null;                                // 天降奇石实体（{phase:'warn'|'live', x, y, t}）
     this._stoneT = null; this._stoneWave = null;      // 本波落石倒计时 / 已掷的波号（每波只掷一次）
@@ -291,6 +303,7 @@ class RoomScene {
       s.x = p.x + U.randInt(-20, 20); s.y = p.y + U.randInt(-20, 20);
       s.home = { x: s.x, y: s.y };
       this.mobs.push(s);
+      this._meetVariant(s);   // 新妖首见弹窗
       this._ringFx(s.x, s.y - 10, m.buff ? CONFIG.ROGUE.MOB_AFFIX[m.buff].color : '#7f5ddf', 26, 0.35);
       if (m.elite) {
         this._ringFx(s.x, s.y - 10, '#ff9f6b', 40, 0.5);
@@ -318,14 +331,32 @@ class RoomScene {
       s.x = p.x + U.randInt(-20, 20); s.y = p.y + U.randInt(-20, 20);
       s.home = { x: s.x, y: s.y };
       this.mobs.push(s);
+      this._meetVariant(s);   // 新妖首见弹窗
       if (m.elite) this.float('精英现身！', '#ff9f6b', s.x, s.y - 44, 12);
-      else if (m.debut) this.float('新妖首秀 - ' + ({ bomb: '自爆妖', split: '分裂妖', shielder: '盾卫妖', summoner: '唤妖师' }[m.variant] || '妖物'), '#c8a2ff', s.x, s.y - 58, 12);
+      else if (m.debut) this.float('场上出现新的妖怪 - ' + (DEBUT_NAMES[m.variant] || '妖物'), '#c8a2ff', s.x, s.y - 58, 12);
       else if (m.buff) {
         const A = CONFIG.ROGUE.MOB_AFFIX[m.buff];
         this.float(A.name + '妖', A.color, s.x, s.y - 44, 12);
       }
     });
     this.mobsLeft = this.mobs.length;
+  }
+
+  _meetVariant(s) {                                   // 新妖首次照面：记入会话名单+排弹窗
+    if (!s.behavior || !Save.data) return;
+    const mv = Save.data.metVariants = Save.data.metVariants || [];
+    if (mv.includes(s.variant)) return;
+    mv.push(s.variant);
+    this._debutQueue.push({ kind: 'debut', variant: s.variant, name: DEBUT_NAMES[s.variant] || '妖物', hint: DEBUT_HINTS[s.variant] || '', skin: s.skin || null, prev: null });
+    if (!this.modal) this._nextDebut();
+  }
+
+  _nextDebut() {                                      // 出队一张：战斗暂停，看完接着打（prev 记来时态）
+    const d = this._debutQueue && this._debutQueue.shift();
+    if (!d || this.modal) return;
+    d.prev = this.state;
+    this.modal = d;
+    this.state = 'debut';
   }
 
   _spawnBoss() {
@@ -388,6 +419,7 @@ class RoomScene {
   // ---------- 帧循环 ----------
   update(dt) {
     const P = CONFIG.PLAYER, r = Rogue.run;
+    if (this._debutQueue.length && !this.modal) this._nextDebut();   // 前一张弹窗收了，队里还有新妖接着讲
     if (this.hitstop > 0) { this.hitstop -= dt; return; }   // 顿帧：世界定格（打击感），一切表现一并暂停
     if (this.banner) { this.banner.t -= dt; if (this.banner.t <= 0) this.banner = null; }
     if (this.bossIntro > 0) this.bossIntro -= dt;
@@ -413,7 +445,7 @@ class RoomScene {
     this.floats = this.floats.filter(f => !f.dead);
 
     // 冻结战局：常规弹窗态之外，行囊/遭遇奇遇/开门态赠装打开时世界同样暂停（看卡不该挨打）
-      const paused = ['event', 'chest', 'talent', 'layer', 'elite', 'equip', 'branch', 'waveask', 'gift', 'contract', 'tip'].includes(this.state) ||
+      const paused = ['event', 'chest', 'talent', 'layer', 'elite', 'equip', 'branch', 'waveask', 'gift', 'contract', 'tip', 'debut'].includes(this.state) ||
       (this.modal && (this.modal.kind === 'bag' || this.modal._keepDoors ||
         (this.modal.kind === 'event' && this.modal.encounter)));
     if (paused) {
@@ -2125,6 +2157,10 @@ class RoomScene {
       if (bid === 'ch_ok') this._chestOk();            // 收下 → 装备抉择/开门
       return;
     }
+    if (this.modal && this.modal.kind === 'debut') {   // 新妖首见：只有一个「知道了」
+      if (bid === 'db_ok') { this.state = this.modal.prev || 'fight'; this.modal = null; this._nextDebut(); }
+      return;
+    }
     if (this.modal && this.modal.kind === 'layer') {
       const M = this.modal;
       if (bid === 'ly_go') {                            // 深入 / 缴买路钱过闸
@@ -2783,6 +2819,24 @@ class RoomScene {
     }
   }
 
+  _drawDebut(ctx) {                                   // 新妖首见弹窗：立绘+一句机制
+    const W = CONFIG.LOGICAL_W, M = this.modal;
+    const w = 300, h = 250, x = (W - w) / 2, y = 190;
+    ctx.fillStyle = '#232741'; ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = '#c8a2ff'; ctx.lineWidth = 2; ctx.strokeRect(x + 2, y + 2, w - 4, h - 4);
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 16px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#c8a2ff';
+    ctx.fillText('场上出现新的妖怪', W / 2, y + 34);
+    const spr = Pixel.sprites[M.skin] || Pixel.sprites['mob_' + M.variant] || Pixel.sprites.mob_green;
+    Pixel.drawSprite(ctx, spr, W / 2, y + 100, 2.4);
+    ctx.font = 'bold 15px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffe66d';
+    ctx.fillText('【' + M.name + '】', W / 2, y + 158);
+    ctx.font = '12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#c9cede';
+    ctx.fillText(M.hint, W / 2, y + 182, w - 30);
+    UI.button(ctx, x + 80, y + h - 48, w - 160, 34, '知道了', { id: 'db_ok' });
+    ctx.textAlign = 'left';
+  }
+
   _drawModal(ctx) {
     const W = CONFIG.LOGICAL_W, M = this.modal;
     ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(0, 0, W, CONFIG.LOGICAL_H);
@@ -2965,6 +3019,8 @@ class RoomScene {
       ctx.textAlign = 'left';
     } else if (M.kind === 'waveask') {                // 结算界面（挑宝/押一把/命上桌，含读狗押局）→ room_table.js
       this._drawWaveAsk(ctx);
+    } else if (M.kind === 'debut') {                  // 新妖首见：立绘+一句机制
+      this._drawDebut(ctx);
     } else if (M.kind === 'chest') {
       const w = 300, h = M.equip ? 210 : 170, x = (W - w) / 2, y = 220;
       ctx.fillStyle = '#232741'; ctx.fillRect(x, y, w, h);
