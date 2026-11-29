@@ -145,7 +145,7 @@ class RoomScene {
     {   // 赌桌梗浮字：上一扇门留下的嘲讽 / 妖气里程碑（换房不丢）；新妖首秀有一句开场白
       const rr = Rogue.run;
       if (rr._taunt) { this.float(rr._taunt, '#c8a2ff', 180, this.mapY + 120, 13); rr._taunt = null; }
-      if ((cfg.mobs || []).some(m => m.debut)) this.float('生面孔 - 新妖首秀，看清再贴脸', '#ff9f6b', 180, this.mapY + 74, 11);
+      if ((cfg.mobs || []).some(m => m.debut)) this.float('刷新新妖 - 看清再贴脸', '#ff9f6b', 180, this.mapY + 74, 11);
     }
 
     // 吐纳诀：每进入新房间回复 15% 气血
