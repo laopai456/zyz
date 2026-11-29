@@ -105,6 +105,7 @@ const CONFIG = {
       guai: { name: '怪', hpMult: 1,    atkMult: 1,    speedMult: 1,    def: 0    },
       jing: { name: '精', hpMult: 1.18, atkMult: 1.12, speedMult: 1.06, def: 0.08 },
       yao:  { name: '妖', hpMult: 1.38, atkMult: 1.25, speedMult: 1.12, def: 0.15 },
+      bz:   { name: '变种', hpMult: 2.07, atkMult: 1.88, speedMult: 1.68, def: 0.23, fxBoost: 1.5 },   // 变种档=妖档×1.5（2026-11-29 用户定：变种起码比本体强1.5倍，怪级起步退役）；fxBoost=特效轴倍率
     },
     // 皮肤→名字/档位：变种一律怪级起步、名字带「变种」前缀（用户定：变种起码是怪级别，显示变种XX怪）
     SKIN_META: {
@@ -118,16 +119,16 @@ const CONFIG = {
       mobcq_feie:       { name: '飞蛾精',       tier: 'jing' },
       mobcq_jiaque:     { name: '家雀儿怪',     tier: 'guai' },
       mobcq_feiyang:    { name: '肥羊怪',       tier: 'guai' },
-      mobcq_tutiaozi_d: { name: '变种土条子怪', tier: 'guai' },
-      mobcq_shouma_d:   { name: '变种瘦马怪',   tier: 'guai' },
-      mobcq_feng_d:     { name: '变种蜂怪',     tier: 'guai' },
-      mobcq_ma_d:       { name: '变种麻怪',     tier: 'guai' },
-      mobcq_yan_d:      { name: '变种燕怪',     tier: 'guai' },
-      mobcq_que_d:      { name: '变种鹊怪',     tier: 'guai' },
-      mobcq_shuiyu_d:   { name: '变种水鱼怪',   tier: 'guai' },
-      mobcq_feie_d:     { name: '变种飞蛾怪',   tier: 'guai' },
-      mobcq_jiaque_d:   { name: '变种家雀儿怪', tier: 'guai' },
-      mobcq_feiyang_d:  { name: '变种肥羊怪',   tier: 'guai' },
+      mobcq_tutiaozi_d: { name: '变种土条子怪', tier: 'bz' },
+      mobcq_shouma_d:   { name: '变种瘦马怪',   tier: 'bz' },
+      mobcq_feng_d:     { name: '变种蜂怪',     tier: 'bz' },
+      mobcq_ma_d:       { name: '变种麻怪',     tier: 'bz' },
+      mobcq_yan_d:      { name: '变种燕怪',     tier: 'bz' },
+      mobcq_que_d:      { name: '变种鹊怪',     tier: 'bz' },
+      mobcq_shuiyu_d:   { name: '变种水鱼怪',   tier: 'bz' },
+      mobcq_feie_d:     { name: '变种飞蛾怪',   tier: 'bz' },
+      mobcq_jiaque_d:   { name: '变种家雀儿怪', tier: 'bz' },
+      mobcq_feiyang_d:  { name: '变种肥羊怪',   tier: 'bz' },
     },
     // 词缀妖（v9.1 每关铺一种新buff怪：词条附身普通妖；名字用用户拍板词——高速/高攻/高防/高血/减速/石化）
     MOB_AFFIX: {

@@ -208,11 +208,7 @@ class RoomScene {
       s.hp = Math.round(s.hp * T.hpMult); s.maxHp = s.hp;
       s.atk = Math.round(s.atk * T.atkMult);
       s.speed *= T.speedMult;
-    }
-    if (opts.skin && /_d$/.test(opts.skin)) {        // 变种（异色皮，怪级起步）：固定高半档 血×1.2/速×1.1+特效轴×1.2（隐藏不上屏）
-      s.hp = Math.round(s.hp * 1.2); s.maxHp = s.hp;
-      s.speed *= 1.1;
-      s.fxBoost = 1.2;
+      s.fxBoost = T.fxBoost || 1;                    // 特效轴倍率：变种档1.5，其余档1
     }
     if (this.waveMode) {                             // 波次 ramp：移速每波+2%、血量每波×1.025（乙案，波30≈2.1倍），体型随关微涨——隐藏曲线不上屏
       s.speed *= Rogue.waveSpeedMult(Rogue.run.wave);
