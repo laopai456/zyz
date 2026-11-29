@@ -87,8 +87,10 @@ const Events = {
     Object.keys(this.ITEMS).forEach(k => { for (let i = 0, n = this.ITEMS[k].w || 1; i < n; i++) pool.push(k); });
     const id = U.pick(pool);
     if (this.add(r, id)) return `${text}得【${this.ITEMS[id].name}】。`;
-    r.merit += Math.round(10 * Talents.evMult(r));
-    return `${text}行囊已满，折作功德 +10。`;
+    const fold = Origins.has(r, 'tanpiao') ? 5 : 10;   // 貔貅：满囊折功德只有+5（desc承诺接线，2026-11-29 用户批）
+    const gain = Math.round(fold * Talents.evMult(r));
+    r.merit += gain;
+    return `${text}行囊已满，折作功德 +${gain}。`;
   },
   use(r, id) {
     const i = r.items.indexOf(id);

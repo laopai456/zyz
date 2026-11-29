@@ -68,7 +68,7 @@ const Origins = {
     { id: 'yaoluan',    name: '禁忌·捅妖窝', tier: 5, desc: '精英出没翻倍，终关妖王血 -20%', unlock: 1500 },
     { id: 'sancai',     name: '禁忌·梭哈', tier: 5, desc: '结算界面上继续深入，功德散一半；事件奇遇收益翻倍', unlock: 1500 },
     { id: 'kongshou',   name: '禁忌·苦修', tier: 5, desc: '不再掉补给，击杀功德 +1', unlock: 1500 },
-    { id: 'tanpiao',    name: '禁忌·貔貅', tier: 5, desc: '行囊扩至六格，满囊折功德只有 +5', unlock: 1500 },
+    { id: 'tanpiao',    name: '禁忌·貔貅', tier: 5, desc: '行囊扩至六格；装满后再捡的道具折成功德，只 +5', unlock: 1500 },
     { id: 'guzhu',      name: '禁忌·手痒', tier: 5, desc: '每波都能收手，但结算界面只有两件挑', unlock: 1500 },
     { id: 'ximing',     name: '禁忌·怕死', tier: 5, desc: '翻滚冷却 -40%，挨打后无敌帧减半', unlock: 1500 },
     { id: 'huyufu',     name: '玉符随行', tier: 4, desc: '开局行囊自带一枚护身符', unlock: 800 },

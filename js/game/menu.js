@@ -485,7 +485,7 @@ const MenuUI = {
       ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#e8d9a0';
       ctx.fillText((Save.data._lossStreak || 0) >= 3
         ? '足球反向买，别墅靠大海——这次庄家让你先赢（保底灵命）'
-        : '心意钱已到账 - 打多打少是个缘（三选一保底灵命）', W / 2, 384);
+        : '时来运转 - 打多打少是个缘（三选一保底灵命）', W / 2, 384);
     }
     ctx.textAlign = 'left';
   },

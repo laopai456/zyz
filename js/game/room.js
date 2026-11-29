@@ -145,7 +145,7 @@ class RoomScene {
     {   // 赌桌梗浮字：上一扇门留下的嘲讽 / 妖气里程碑（换房不丢）；新妖首秀有一句开场白
       const rr = Rogue.run;
       if (rr._taunt) { this.float(rr._taunt, '#c8a2ff', 180, this.mapY + 120, 13); rr._taunt = null; }
-      if ((cfg.mobs || []).some(m => m.debut)) this.float('插针了 - 新妖首秀，看清再贴脸', '#ff9f6b', 180, this.mapY + 74, 11);
+      if ((cfg.mobs || []).some(m => m.debut)) this.float('生面孔 - 新妖首秀，看清再贴脸', '#ff9f6b', 180, this.mapY + 74, 11);
     }
 
     // 吐纳诀：每进入新房间回复 15% 气血
@@ -1115,7 +1115,7 @@ class RoomScene {
       if (!this._swagSaid) { this._swagSaid = true; this.float('看好，这一刀会很帅', '#ffe66d', this.px, this.py - 60, 13); }
       Main._held = true; return;
     }
-    this.float(`${this._skillName()} - 技程内无妖`, '#9aa0b5', this.px, this.py - 40, 11);
+    this.float(`${this._skillName()} - 范围里没妖，技能空放`, '#9aa0b5', this.px, this.py - 40, 11);
     Main._held = true;                                // 落空也喊一声（危机时按住没反应最劝退），松手不算点按
   }
 
@@ -1897,7 +1897,7 @@ class RoomScene {
       if (Origins.has(r, 'shiyi')) {                  // 拾遗：空手也有拾获
         const g = Math.round(8 * Talents.evMult(r));
         r.merit += g;
-        this.float(`拾遗 - 功德+${g}`, '#ffd166', 180, this.mapY + 150, 12);
+        this.float(`路上捡钱 - 功德+${g}`, '#ffd166', 180, this.mapY + 150, 12);
       }
       this._waveNext();
     }
@@ -2961,7 +2961,7 @@ class RoomScene {
         C.desc.forEach((t, j) => ctx.fillText(t, W / 2, by + 32 + j * 16, w - 24));
         UI.button(ctx, x + 110, by + 52, w - 220, 24, '签这份', { id: 'ct_' + i, size: 12 });
       });
-      UI.button(ctx, x + 90, y + h - 34, w - 180, 24, '都不签，空手上桌', { id: 'ct_none', size: 11, color: '#2b3050' });
+      UI.button(ctx, x + 90, y + h - 34, w - 180, 24, '都不签', { id: 'ct_none', size: 11, color: '#2b3050' });
       ctx.textAlign = 'left';
     } else if (M.kind === 'waveask') {                // 结算界面（挑宝/押一把/命上桌，含读狗押局）→ room_table.js
       this._drawWaveAsk(ctx);
@@ -3032,7 +3032,7 @@ class RoomScene {
       ctx.font = '13px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#c9cede';
       ctx.fillText(M.msg, W / 2, y + 66);
       ctx.font = '12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';
-      if (gate) ctx.fillText(`功德 ${r.merit} - 押命额度剩 ${r._pledgeLeft} 次`, W / 2, y + 88);
+      if (gate) ctx.fillText(`功德 ${r.merit} - 筹码剩 ${r._pledgeLeft} 枚`, W / 2, y + 88);
       else ctx.fillText('HP 已回满 - 深入一层妖气+1，奖励倍率上浮', W / 2, y + 88);
       if (gate) {                                      // 庄家 lore：赌坊定律 + 头回过闸的吐槽
         ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8a7a4a';
@@ -3040,7 +3040,7 @@ class RoomScene {
         ctx.fillText('庄家定律之八：市场有时会奖励疯狂投机的人，', W / 2, y + 118);
         ctx.fillText('以鼓励他们在下一次押注时慷慨赴死', W / 2, y + 130);
       }
-      if (M.bet) { ctx.font = 'bold 13px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ff9f6b'; ctx.fillText('押层注命中 - 本层收获已×2', W / 2, y + (gate ? 148 : 108)); }
+      if (M.bet) { ctx.font = 'bold 13px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ff9f6b'; ctx.fillText('押中了 - 本层收获已×2', W / 2, y + (gate ? 148 : 108)); }
       const bw = 138, bh = 38, bx1 = x + 16, bx2 = x + w - 16 - bw;
       if (gate) {
         UI.button(ctx, bx1, y + h - 108, bw, bh, `缴钱过闸`, { id: 'ly_go', enabled: r.mode === 'lever' || r.merit >= gate.toll, color: '#1f6f43' });   // 读狗赊账：欠着照样亮
@@ -3051,7 +3051,7 @@ class RoomScene {
       } else {
         UI.button(ctx, bx1, y + h - 108, bw, bh, '深 入', { id: 'ly_go', color: '#1f6f43' });
         const betCost = CONFIG.ROGUE.LAYER_BET.base + CONFIG.ROGUE.LAYER_BET.per * M.nextLayer;
-        UI.button(ctx, bx2, y + h - 108, bw, bh, `押层注 - ${betCost}命`, { id: 'ly_bet', enabled: r.hp > betCost + 2, size: 12, color: '#6d4a2f', border: '#ff9f6b' });
+        UI.button(ctx, bx2, y + h - 108, bw, bh, `押下一层 - ${betCost}命`, { id: 'ly_bet', enabled: r.hp > betCost + 2, size: 12, color: '#6d4a2f', border: '#ff9f6b' });
         ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';
         ctx.fillText((r.yaoqi || 0) >= 5 ? '小玩怡情 - 上头灰飞烟灭' : '别人恐惧我贪婪', bx1 + bw / 2, y + h - 62);
         ctx.fillText('打工一辈子还在打工，梭哈一把住皇宫', bx2 + bw / 2, y + h - 62);

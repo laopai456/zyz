@@ -58,8 +58,8 @@ Object.assign(RoomScene.prototype, {
         this.float('输了 - 白扣1条命，宝物还在', '#ff9f6b', 180, this.mapY + 120, 12);
       }
     } else {                                          // 心上桌：赢变2N心（净+N），输归零（开局已扣N）
-      if (c.win) { r.hp = Math.min(Talents.maxHp(r), r.hp + 2 * c.N); Sfx.play('heal'); this.float(`命上桌 - 赢 - +${c.N}条命`, '#7de89a', 180, this.mapY + 120, 12); }
-      else { Sfx.play('hurt'); this.float(`命上桌 - 输 - -${c.N}条命`, '#ff6b81', 180, this.mapY + 120, 12); }
+      if (c.win) { r.hp = Math.min(Talents.maxHp(r), r.hp + 2 * c.N); Sfx.play('heal'); this.float(`生死局 - 赢 - +${c.N}条命`, '#7de89a', 180, this.mapY + 120, 12); }
+      else { Sfx.play('hurt'); this.float(`生死局 - 输 - -${c.N}条命`, '#ff6b81', 180, this.mapY + 120, 12); }
     }
   },
 
@@ -87,7 +87,7 @@ Object.assign(RoomScene.prototype, {
         M.wonItem = true;
         this._carryWrite(it);
         Sfx.play('chest');
-        this.float(`一手交钱 - 【${it.name}】落袋 - -${cost}条命`, '#ffd166', 180, this.mapY + 120, 12);
+        this.float(`付${cost}条命 - 【${it.name}】到手`, '#ffd166', 180, this.mapY + 120, 12);
       }
       return true;
     }
@@ -196,7 +196,7 @@ Object.assign(RoomScene.prototype, {
       cy += 56;
     });
     ctx.font = 'bold 12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ff9f6b';   // 心上桌区：台面常设押心局
-    ctx.fillText('命上桌', W / 2, cy + 12);
+    ctx.fillText('生死局', W / 2, cy + 12);
     CONFIG.ROGUE.LEVER.STAKES.forEach((N, si) => {
       UI.button(ctx, x + 12 + si * 108, cy + 18, 100, 26, `押${N}条命`, { id: 'heart_' + N, size: 12, enabled: !lock && M.tablePlays < CONFIG.ROGUE.LEVER.TABLE_PLAY_MAX && r.hp >= N + 1, color: '#6d4a2f', border: '#ff9f6b' });
     });
@@ -272,7 +272,7 @@ Object.assign(RoomScene.prototype, {
     UI.panel(ctx, ox, oy, ow, oh, { border: '#9a8a4a', corner: '#e8d9a0', color1: '#1b2036' });
     ctx.textAlign = 'center';
     ctx.font = 'bold 14px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#e8d9a0';
-    ctx.fillText(c.kind === 'item' ? '押一把' : c.kind === 'raise' ? '品质提升一级' : '命上桌', ox + ow / 2, oy + 24);
+    ctx.fillText(c.kind === 'item' ? '押一把' : c.kind === 'raise' ? '品质提升一级' : '生死局', ox + ow / 2, oy + 24);
     ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#9aa8dd';
     ctx.fillText(c.kind === 'heart' ? `押 ${c.N} 条命开一把` : c.kind === 'raise' ? '再开一把：赢，品质提升一级；输，白扣1条命' : c.item.name, ox + ow / 2, oy + 42);
     const cw = 56, ch = 72;
