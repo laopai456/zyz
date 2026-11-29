@@ -57,6 +57,7 @@ const Rogue = {
     return Math.max(1, Math.round(base) - firstOfLayer + (Origins.has(this.run, 'huofu') ? 1 : 0));
   },
   waveSpeedMult(wave) { return 1 + 0.02 * (wave - 1); },   // 波次提速：平民基准每波+2%（波30≈1.6倍），全难度同一条线（难度差走 mobMult 属性差）
+  waveHpMult(wave) { return Math.pow(1.025, wave - 1); },   // 波次血量：每波×1.025（乙案，波30≈2.1倍），全难度同一条线；隐藏曲线不上屏（2026-11-29 用户拍）
 
   _enterLayer(layer) {
     const r = this.run;

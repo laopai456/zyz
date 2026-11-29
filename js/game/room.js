@@ -209,8 +209,14 @@ class RoomScene {
       s.atk = Math.round(s.atk * T.atkMult);
       s.speed *= T.speedMult;
     }
-    if (this.waveMode) {                             // 波次 ramp：移动速度每波+2%（平民基准一条线），体型随关微涨
+    if (opts.skin && /_d$/.test(opts.skin)) {        // 变种（异色皮，怪级起步）：固定高半档 血×1.2/速×1.1+特效轴×1.2（隐藏不上屏）
+      s.hp = Math.round(s.hp * 1.2); s.maxHp = s.hp;
+      s.speed *= 1.1;
+      s.fxBoost = 1.2;
+    }
+    if (this.waveMode) {                             // 波次 ramp：移速每波+2%、血量每波×1.025（乙案，波30≈2.1倍），体型随关微涨——隐藏曲线不上屏
       s.speed *= Rogue.waveSpeedMult(Rogue.run.wave);
+      s.hp = Math.round(s.hp * Rogue.waveHpMult(Rogue.run.wave)); s.maxHp = s.hp;
       s.scale *= MobLook.grow(this.stage);
     }
     if (opts.buff) {                                 // 词缀妖（每关铺一种新buff）：词条改属性+留标签
@@ -1373,7 +1379,7 @@ class RoomScene {
               rc._gStanceWave = rc.wave;
               this.float('金身挡下', '#ffd166', this.px, this.py - 46, 12);
             } else {
-              const t = 1.2 * Talents.ccCutMult(rc);
+              const t = 1.2 * (m.fxBoost || 1) * Talents.ccCutMult(rc);   // 变种冰霜冻得更久
               if (t > 0.15) { this.frozen = t; this.float('被冻住了！', '#6ab4f0', this.px, this.py - 44, 12); }
               if (Origins.has(rc, 'sangdan') && m.hp > 0 && !m.frozen) this._freeze(m, 1);   // 丧胆：咬你的冰霜妖自定身
             }
@@ -1458,7 +1464,7 @@ class RoomScene {
       if (m._chT <= 0) {
         const dx = this.px - m.x, dy = this.py - m.y, l = Math.hypot(dx, dy) || 1;
         m._chDir = { x: dx / l, y: dy / l };
-        m._chPh = 'dash'; m._chT = 0.32; m._chHit = false;
+        m._chPh = 'dash'; m._chT = 0.32 * (m.fxBoost || 1); m._chHit = false;   // 变种冲得更远
       }
       return;
     }
@@ -1488,7 +1494,7 @@ class RoomScene {
         this._ringFx(m.x, m.y, '#ff6b40', 160, 0.45);   // 橙色外环扩散
         this.shake = 8; this._hitstop(0.05);
         Sfx.play('summon');
-        if (d < 74) this._hurtPlayer(Math.round(m.atk * 1.5), m);
+        if (d < 74 * (m.fxBoost || 1)) this._hurtPlayer(Math.round(m.atk * 1.5), m);   // 变种爆圈更大
         this._killMob(m);
       }
       return;
@@ -1516,7 +1522,7 @@ class RoomScene {
       return;                                           // 读条时不动
     }
     m.sumT = (m.sumT == null ? 3.5 : m.sumT) - dt;
-    if (m.sumT <= 0 && this.mobs.length < CONFIG.layerCfg(this.cfg.layer).spawnCap) { m.sumW = 1.0; return; }
+    if (m.sumT <= 0 && this.mobs.length < CONFIG.layerCfg(this.cfg.layer).spawnCap) { m.sumW = 1.0 / (m.fxBoost || 1); return; }   // 变种读条更快
     if (d > 150) this._moveToward(m, dt);
     else if (d < 100) this._moveToward(m, dt, -1);
   }
@@ -1533,7 +1539,7 @@ class RoomScene {
         if (dd < bd) { bd = dd; best = t; }
       }
       if (best) {
-        best.shieldT = 2.5;
+        best.shieldT = 2.5 * (m.fxBoost || 1);   // 变种妖盾更厚
         this.float('妖盾！', '#e6f0ff', best.x, best.y - 36, 11);
         this._ringFx(best.x, best.y - 12, '#e6f0ff', 30, 0.35);
       }
