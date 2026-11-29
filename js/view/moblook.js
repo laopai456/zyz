@@ -60,4 +60,18 @@ const MobLook = {
       }
     }
   },
+
+  // 变种标识（用户定 2026-11-27）：异色皮怪脚下淡黑雾环+头顶灰字，第1关就有——
+  // 只标品种不带状态语义（红雾/光圈/橙圈继续专属于词缀/精英/狂暴，两套语言不打架）；皮 id 以 _d 结尾即变种
+  variantRing(ctx, x, y, scale) {
+    const r = 13 * scale + Math.sin(performance.now() / 260) * 1.5;
+    const g = ctx.createRadialGradient(x, y - 2, 1, x, y - 2, r);
+    g.addColorStop(0, 'rgba(10,12,22,0.30)');
+    g.addColorStop(1, 'rgba(10,12,22,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y - 2, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(10,12,22,0.30)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.ellipse(x, y - 2, r * 0.7, r * 0.32, 0, 0, Math.PI * 2); ctx.stroke();
+  },
 };
