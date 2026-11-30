@@ -26,7 +26,7 @@ const Rogue = {
       layer: 1, kills: 0, pendingPicks: 0,
       layerState: null,
       ambushMerit: 0, _tidieLayer: 0,            // 禁忌·替死：本层已发动标记
-      shield: 0,                                 // 金钟罩：先吃盾再掉命（词条/金钟符给的护盾，1层=挡1条命）
+      shield: 0,                                 // 护身罡气：先吃盾再掉命（词条/罡气符给的护盾，1层=挡1条命）
       yaoqi: 0,                                  // 妖气：总台选「继续深入」+1，波间保底倍率 +0.1/点（贪欲温度计）
       _pledgeLeft: CONFIG.ROGUE.PLEDGE_MAX,      // 押血抵半：每局限用次数
       _waveBet: 0,                               // 押波注：目标波号（该波波间保底 ×2；终关波30不算兑现）
@@ -123,11 +123,16 @@ const Rogue = {
   },
 
   // 生成一批妖物（波次刷怪共用）：变体按层池抽；精英由房间定额指派（防随机掉包感）
-  spawnWave(layer, n) {
+  spawnWave(layer, n, modes) {
     const C = CONFIG.layerCfg(layer);
+    const allowed = modes ? C.mobPool.filter(v => {                 // 场上特殊模式≤4家（用户令）：模式集外的特殊怪不出
+      const b = CONFIG.ROGUE.MOBS[v] && CONFIG.ROGUE.MOBS[v].behavior;
+      return !b || modes.indexOf(v) >= 0;
+    }) : C.mobPool;
+    const pool = allowed.length ? allowed : C.mobPool;
     const list = [];
     for (let i = 0; i < n; i++) {
-      const variant = U.pick(C.mobPool);
+      const variant = U.pick(pool);
       list.push({ variant, skin: this._skin(variant) });
     }
     return list;
@@ -212,7 +217,7 @@ const Rogue = {
     let dmg = Math.max(1, Math.round(n));                                    // 1心制：减伤乘区已退役（乘完也被max(1)兜回1），来多少算多少
     if (Events.has(r, 'chiyang')) dmg += 2;                                  // 赤阳功反噬
     this._absorbed = 0;
-    if (r.shield > 0 && dmg > 0) {                 // 金钟罩：先吃盾再掉血
+    if (r.shield > 0 && dmg > 0) {                 // 护身罡气：先吃盾再掉血
       const ab = Math.min(r.shield, dmg);
       r.shield -= ab; dmg -= ab; this._absorbed = ab;
       if (dmg <= 0) return false;                  // 盾全挡：一滴不掉

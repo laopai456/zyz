@@ -68,7 +68,7 @@ const Events = {
     gaoxiang:   { name: '高香',   desc: '使用：功德+60', w: 1 },
     lingye:     { name: '灵液',   desc: '使用：灵力+8', w: 2 },
     anshenxiang:{ name: '安神香', desc: '使用：妖气-2（倍率回落）', w: 2 },
-    jinzhongfu: { name: '金钟符', desc: '使用：护盾+2（通常挡两次受击）', w: 2 },
+    jinzhongfu: { name: '罡气符', desc: '使用：护盾+2（通常挡两次受击）', w: 2 },   // 2026-11-30 用户拍：金钟罩族改名护身罡气
     qingxinfu:  { name: '清心符', desc: '使用：解冰冻-石化-减速，1.5秒内免控', w: 2 },
     tianleifu:  { name: '天雷符', desc: '使用：天雷洗地，全场妖物受3×攻伤害', w: 1 },
     xisuidan:   { name: '洗髓丹', desc: '使用：寿命上限+1（本局）', w: 1 },
@@ -128,7 +128,7 @@ const Events = {
       text = '安神香一点，妖气 -2（收益倍率回落）。';
     } else if (id === 'jinzhongfu') {
       r.shield = Math.min(Talents.shieldCap(r), (r.shield || 0) + 2);   // 盾顶=寿命上限一半（2026-11-27 用户拍3）
-      text = '金钟罩体，护盾 +2。';
+      text = '护身罡气护体，护盾 +2。';
     } else if (id === 'xisuidan') {
       r.maxHpBonus += 1;
       r.hp = Math.min(Talents.maxHp(r), r.hp + 1);       // 照升级先例补一颗当前心

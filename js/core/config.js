@@ -23,21 +23,24 @@ const CONFIG = {
       curve: { hp: 1.12, atk: 1.07, speedCap: 16, purpleAt: 5, goldAt: 9,
                combat: [2, 2, 6], quota: [3, 0.35, 6], wave: [4, 6, 9], elite: [99],
                spawnCap: 5, spawnInt: [2.4, 1.0], chestAt: 2, starterChest: 1, eliteAt: 99, eliteTeach: 0,
-               waveStart: 3, behav: [2, 4, 6], bands: 4, per: 3 },
+               waveStart: 3, behav: [2, 4, 6], bands: 4, per: 3,
+               spec2: { infect: 5, stone: 7, hook: 8, rot: 9, curse: 10 } },   // 五新怪进池层位（2026-11-30 用户拍：按关铺满10关，前面出过的混合出；场上特殊模式≤4家）
     },
     xiuluo: {
       name: '修罗', color: '#ffd166', layers: 60, branch2: 30, redrawAt: 20,
       desc: '原版节奏 - 60层终关',
       curve: { hp: 1.12, atk: 1.07, speedCap: 25, purpleAt: 21, goldAt: 45,
                combat: [4, 7, 15], quota: [7, 0.35, 24], wave: [10, 25, 45], elite: [30, 48],
-               spawnCap: 7, spawnInt: [2.4, 0.9], chestAt: 15, eliteAt: 15, behav: [6, 12, 27], bands: 6, per: 10 },
+               spawnCap: 7, spawnInt: [2.4, 0.9], chestAt: 15, eliteAt: 15, behav: [6, 12, 27], bands: 6, per: 10,
+               spec2: { infect: 9, stone: 15, hook: 19, rot: 23, curse: 27 } },
     },
     diyuy: {
       name: '地狱', color: '#ff6b81', layers: 100, branch2: 30, redrawAt: 20,
       desc: '旧版全难度 - 100层终关',
       curve: { hp: 1.15, atk: 1.08, speedCap: 30, purpleAt: 21, goldAt: 51,
                combat: [4, 9, 15], quota: [8, 0.35, 28], wave: [10, 25, 45], elite: [25, 60],
-               spawnCap: 7, spawnInt: [2.4, 0.9], chestAt: 15, eliteAt: 15, behav: [10, 20, 45], bands: 9, per: 11 },
+               spawnCap: 7, spawnInt: [2.4, 0.9], chestAt: 15, eliteAt: 15, behav: [10, 20, 45], bands: 9, per: 11,
+               spec2: { infect: 14, stone: 22, hook: 28, rot: 34, curse: 40 } },
     },
   },
   // 当前 run 的难度档（无 run 时兜底地狱档——仅菜单期数值展示会用到）
@@ -78,7 +81,7 @@ const CONFIG = {
       green:  { hp: 24, atk: 5, speed: 45, scale: 1.3, drop: 1, atkInt: 1.5, range: 24 },
       red:    { hp: 17, atk: 4, speed: 72, scale: 1.15, drop: 1, atkInt: 1.3, range: 24 },
       purple: { hp: 19, atk: 6, speed: 36, scale: 1.3, drop: 1, atkInt: 2.2, range: 24,
-                ranged: { keepDist: 90, bulletSpeed: 120, interval: 2.0 } },
+                ranged: { keepDist: 110, bulletSpeed: 120, interval: 2.4 } },   // 水鱼精(吐弹妖)：远程吐弹保持距离——距离长/攻速慢（2026-11-30 用户拍），红名特殊怪；变种走bz档全方位加强
       gold:   { hp: 60, atk: 8, speed: 27, scale: 1.5, drop: 3, atkInt: 1.8, range: 26 },
       bomb:     { hp: 14, atk: 7, speed: 82, scale: 1.1, drop: 1, atkInt: 1.0, range: 24, behavior: 'bomb' },      // 自爆妖：贴身点火0.7s爆炸
       split:    { hp: 30, atk: 5, speed: 55, scale: 1.5, drop: 1, atkInt: 1.4, range: 24, behavior: 'split' },     // 分裂妖：死亡裂成两只
@@ -86,6 +89,11 @@ const CONFIG = {
       summoner: { hp: 22, atk: 6, speed: 42, scale: 1.25, drop: 2, atkInt: 2.0, range: 24, behavior: 'summoner' }, // 唤妖师：读条唤小妖
       freezer:  { hp: 20, atk: 1, speed: 58, scale: 1.2, drop: 1, atkInt: 2.4, range: 26, behavior: 'freezer' },   // 冰霜妖：咬中冻玩家1.2s
       charger:  { hp: 30, atk: 1, speed: 40, scale: 1.45, drop: 2, atkInt: 2.5, range: 30, behavior: 'charger' },  // 冲撞妖：瞄线0.6s后直线冲
+      stone:    { hp: 26, atk: 5, speed: 48, scale: 1.35, drop: 2, atkInt: 1.9, range: 26, behavior: 'stone' },   // 石化妖：咬中石化0.5秒移不动（2026-11-30新；石化词缀退役效果归它）
+      infect:   { hp: 28, atk: 5, speed: 46, scale: 1.4, drop: 2, atkInt: 1.9, range: 24, behavior: 'infect' },  // 感染妖：把别的怪同化成同类，全场合围（2026-11-30新）
+      hook:     { hp: 24, atk: 5, speed: 54, scale: 1.25, drop: 2, atkInt: 1.8, range: 24, behavior: 'hook' },   // 勾魂妖：它在场别站桩，原地不动1.5秒掉命（2026-11-30新）
+      rot:      { hp: 46, atk: 6, speed: 28, scale: 1.65, drop: 3, atkInt: 2.2, range: 26, behavior: 'rot' },    // 腐烂妖：死了烂成一滩尸沼4秒别踩（2026-11-30新）
+      curse:    { hp: 20, atk: 4, speed: 60, scale: 1.15, drop: 3, atkInt: 1.6, range: 24, behavior: 'curse' },  // 诅咒妖：杀它中一条限时诅咒8秒（2026-11-30新）
     },
     // 妖物皮肤池（2026-11-27 春典全家福：十变体各双皮轮换=本体+异色变体；再扩池走新记号变体）
     MOB_SKINS: {
@@ -137,9 +145,8 @@ const CONFIG = {
       chill:   { name: '减速', color: '#7fd0e8' },                       // 命中：玩家减速（移速×0.6，1.6秒）
       tough:   { name: '高防', cut: 0.55, color: '#b0b6c8' },            // 承伤×0.55
       vital:   { name: '高血', hpMult: 2.2, color: '#7de89a' },
-      stone:   { name: '石化', color: '#c9b291' },                       // 命中：玩家石化1.2秒（移不动）
     },
-    AFFIX_AT_STAGE: { 2: 'swift', 5: 'furious', 6: 'chill', 8: 'tough', 9: 'vital', 10: 'stone' },   // 解锁关→新词缀（1/3/4/7关由自爆/冰冻/冲撞/分裂妖顶上）
+    AFFIX_AT_STAGE: { 2: 'swift', 5: 'furious', 6: 'chill', 8: 'tough', 9: 'vital' },   // 解锁关→新词缀（石化词缀2026-11-30退役：效果归石化妖，关10腾空）
 
     // 地牢背景层段：按难度档分段换景（凡间3段/10层 · 修罗6段/10层 · 地狱9段/11层）
     BG_BAND_FILE: { 1: 'bg_05' },   // 第1段换废庙乱葬岗（用户定：开场就要坟地废庙感，原城市街景退役）
@@ -189,7 +196,7 @@ const CONFIG = {
     // ---------------- 模式（选职业后选，妖物强度与收益各不同） ----------------
     MODES: {
       normal: { name: '平民', mobMult: 1,  spawnMult: 1,   tag: '中等', hearts: 1,  desc: '梭哈是一种智慧', deathLine: '你永远赚不到认知以外的钱' },
-      whale:  { name: '氪佬', mobMult: 0.5, spawnMult: 1.5, tag: '简单', hearts: 10, desc: '有钱就是可以为所欲为', deathLine: '无非氪得不够多罢了' },
+      whale:  { name: '氪佬', mobMult: 0.5, spawnMult: 1.5, tag: '简单', hearts: 10, waveFull: true, desc: '有钱就是可以为所欲为', deathLine: '无非氪得不够多罢了' },   // 每波重置满命（2026-11-30 用户拍）
       lever:  { name: 'DU狗', mobMult: 10, spawnMult: 1.15, quotaGrowth: 1.03, tag: '地狱', rewardMult: 3, hearts: 20, empty: true, startMerit: -99999, atkMult: 2.5, desc: '风浪越大鱼越贵', deathLine: '天台风好大，我好冷', deathLines: ['天台风好大，我好冷', '不是修仙害了你，是这个乱世害了你啊。', '事到如今，最对不起的就是家人'], deathLinesSea: ['今天回本，明天上岸', '赢了会所嫩模，输了下海干活'] },   // 读狗：20实心=血=赌桌唯一的钱（关末不回满）；档名2026-11-28用户令赌/读一律拼音DU代字；欠债-99999进场且永远还不清（功德栏钉死显示-99999+透支红字）；失败标题三选一随机；刀补2.5×=妖物10×血但刀也快2.5倍（等效4×，开局再送一件随机宝物）；怪量弃「少而凶」改压迫流（1.15底×1.03^波，波30≈36只；原0.8底波30≈26只，用户嫌开场怪少）
     },
     CONTRACTS: {                          // 读狗桌上的三份契（用户定：过第一关才弹三选一，签了这局不反悔；普通模式不碰）
@@ -201,14 +208,16 @@ const CONFIG = {
     AD_GIFT: { merit: 120 },              // 新手礼包（直发，广告系统未实装）：功德+回春丹+护身符+妖物0.8倍+随机装备一件
     // ---------------- v9 十关机制表：每关教一种风险——难度来自机制不来自数值 ----------------
     STAGES: {
-      1:  { note: '自爆妖 - 别让它们贴身', force: ['bomb', 'green', 'red'] },
-      2:  { note: '陨石雨 - 地上先出圈后掉石，请躲避', hazard: { kind: 'meteor', int: 1.4, tele: 0.9, r: 34 } },
-      3:  { note: '冰霜妖 - 被咬一口就冻住', force: ['freezer', 'green', 'red'] },
-      4:  { note: '冲撞妖 - 它冲之前先瞄你一眼', force: ['charger', 'red', 'green'] },
-      6:  { note: '毒沼 - 地上发绿光的别踩', hazard: { kind: 'poison', int: 2.4, tele: 1.0, r: 46, dur: 6 } },
-      7:  { note: '分裂妖 - 越杀越多，挑空地杀', force: ['split', 'green'] },
-      8:  { note: '唤妖师+盾卫 - 先杀念咒的', force: ['summoner', 'shielder', 'green'] },
-      9:  { note: '复习局 - 天上掉的同时地上冻', hazard: { kind: 'meteor', int: 1.8, tele: 0.9, r: 30 }, force: ['freezer', 'red'] },
+      1:  { name: '试手气', tag: '修仙，简单', note: '自爆妖 - 别让它们贴身', force: ['bomb', 'green', 'red'] },
+      2:  { name: '开门红', tag: '赢才是最恐怖的', note: '陨石雨 - 地上先出圈后掉石，请躲避', hazard: { kind: 'meteor', int: 1.4, tele: 0.9, r: 34 } },
+      3:  { name: '手气不好', tag: '张张嘴，摇摇头', note: '冰霜妖 - 被咬一口就冻住', force: ['freezer', 'green', 'red'] },
+      4:  { name: '输红眼', tag: '你就是怕我好起来', note: '冲撞妖 - 它冲之前先瞄你一眼', force: ['charger', 'red', 'green'] },
+      6:  { name: '套牢', tag: '你只是怕了', note: '毒沼 - 地上发绿光的别踩', hazard: { kind: 'poison', int: 2.4, tele: 1.0, r: 46, dur: 6 } },
+      5:  { name: '翻本', tag: '吃喝玩乐都是赔，只有博弈有来回', note: '感染妖 - 会把别的怪同化成它的样子', force: ['infect', 'green', 'red', 'purple'] },
+      7:  { name: '借贷', tag: '听君一席话，多打十年工', note: '石化妖 - 被咬中石化，动不了半秒', force: ['stone', 'split', 'green'] },
+      8:  { name: '孤注一掷', tag: '有杠杆就没问题', note: '勾魂妖 - 它在场别站桩，不动会掉命', force: ['hook', 'summoner', 'shielder', 'green'] },
+      9:  { name: '最后一舞', tag: '赢了会所嫩模，输了会所嫩模', note: '陨石又来了 - 地上烂泥滩别踩', hazard: { kind: 'meteor', int: 1.8, tele: 0.9, r: 30 }, force: ['freezer', 'rot', 'red'] },
+      10: { name: '我不是DU神，谁是？' },                 // 关名收尾=DU神梗（用户拍；小写du按DU代字规归一大写）
     },
   },
 
@@ -281,7 +290,12 @@ CONFIG.layerCfg = function (n, diffKey) {
                                : ['green', 'red']
               ).concat(n >= (C.behav ? C.behav[0] : 12) ? ['bomb', 'split'] : [],
                        n >= (C.behav ? C.behav[1] : 20) ? ['shielder'] : [],
-                       n >= (C.behav ? C.behav[2] : 28) ? ['summoner'] : []),
+                       n >= (C.behav ? C.behav[2] : 28) ? ['summoner'] : [],
+                       n >= (C.spec2 ? C.spec2.infect : 999) ? ['infect'] : [],   // 五新特殊怪进池（2026-11-30）
+                       n >= (C.spec2 ? C.spec2.stone : 999) ? ['stone'] : [],
+                       n >= (C.spec2 ? C.spec2.hook : 999) ? ['hook'] : [],
+                       n >= (C.spec2 ? C.spec2.rot : 999) ? ['rot'] : [],
+                       n >= (C.spec2 ? C.spec2.curse : 999) ? ['curse'] : []),
     eliteChance: n >= 2 ? Math.min(0.35, 0.08 + n * 0.006) : 0,
     combatRooms: Math.min(C.combat[1], C.combat[0] + Math.floor((n - 1) / C.combat[2])),
     eventRooms: 1,

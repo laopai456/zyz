@@ -3,7 +3,8 @@
 // 改造自 v4 world.js（AI/挂机逻辑复用，地图改为单屏房间）
 // ============================================================
 // 新妖首见：每变种第一次照面弹窗讲一次机制（会话级：无存档模式刷新页面后会再教）
-const DEBUT_NAMES = { bomb: '自爆妖', split: '分裂妖', shielder: '盾卫妖', summoner: '唤妖师', freezer: '冰霜妖', charger: '冲撞妖' };
+const DEBUT_NAMES = { bomb: '自爆妖', split: '分裂妖', shielder: '盾卫妖', summoner: '唤妖师', freezer: '冰霜妖', charger: '冲撞妖',
+  stone: '石化妖', infect: '感染妖', hook: '勾魂妖', rot: '腐烂妖', curse: '诅咒妖' };   // 红名特殊怪名（2026-11-30 用户拍：十一家=六旧行为+五新怪；水鱼精是普通怪只是会远程，不上红名）
 const DEBUT_HINTS = {
   bomb: '贴身点火0.7秒就炸，别让它近身',
   split: '死了会裂成两只小的，挑空地杀',
@@ -11,7 +12,21 @@ const DEBUT_HINTS = {
   summoner: '会读条唤小妖，先杀念咒的',
   freezer: '咬一口就把你冻住，离远点打',
   charger: '冲之前先瞄你一眼，看到瞄线就躲开',
+  stone: '咬中就把你石化，动不了半秒',
+  infect: '会把别的怪同化成它的样子，先杀了它',
+  hook: '它在场别站桩，站着不动会掉命',
+  rot: '死了会烂成一滩，4秒内别踩',
+  curse: '杀了它你会中一个随机诅咒，看着办',
 };
+// 诅咒妖的随机限时诅咒（8秒，走装备妖咒同名词缀通道；2026-11-30 用户批）
+const HEX_POOL = [
+  { key: 'yaoRecv',     val: 1,  txt: '重伤 - 护盾禁用' },
+  { key: 'yaoMaxHpCut', val: 15, txt: '虚弱 - 寿命上限-15%' },
+  { key: 'yaoSpeed',    val: 30, txt: '迟缓 - 移速-30%' },
+  { key: 'yaoCd',       val: 30, txt: '硬直 - 技能冷却+30%' },
+  { key: 'yaoGain',     val: 30, txt: '厄运 - 功德获取-30%' },
+  { key: 'yaoShenli',   val: 2,  txt: '贪婪 - 每杀灵力-2' },
+];
 
 class RoomScene {
   constructor(cfg) {
@@ -43,6 +58,9 @@ class RoomScene {
     this.parts = [];                                  // 粒子/光环/剑痕特效
     this.zones = [];                                  // 符修燃灯符阵（地面灼烧区）
     this.hazards = [];                                // v9 关卡机制：陨石/毒沼预警圈
+    this._rotPuddles = [];                            // 腐烂妖尸沼（4秒踩=1心/0.5s）
+    this._infectedN = 0;                              // 感染妖同化计数（每房上限3）
+    this._hookT = 0; this._hookBX = null; this._hookBY = null;   // 勾魂：站桩计时/基准点
     this.stageHazard = null; this._hzT = 0;
     this.face = 1; this.moving = false;               // 朝向/移动状态（行走动效用）
     this.lungeT = 0; this.lungeVX = 0; this.lungeVY = 0;  // 攻击前冲（方向×剩余时长）
@@ -51,7 +69,7 @@ class RoomScene {
     this.target = null;                               // （v9 弃用：攻击全自动）
     this._dashT = 0; this._dashCd = 0; this._dashDir = null;   // 翻滚冲刺（快滑触发，冲刺帧无敌）
     this.frozen = 0;                                  // 被冻：移动锁（冰冻妖命中）
-    this.slowT = 0; this.holdT = 0; this.holdKind = null;   // 词缀CC：减速（慢走）/石化·晕眩类（移不动）
+    this.slowT = 0; this.holdT = 0; this.holdKind = null;   // 受控：减速（词缀）/石化（石化妖咬中，移不动）
 
     this._rampKey = null; this._rampN = 0;            // 剑势：连打同一目标的叠伤计数（破绽天赋已退役，字段保留防旧引用）
     this._seekTgt = null; this._seekT = 0;            // 挂机追击承诺：锁定目标1.5秒防振荡
@@ -285,6 +303,17 @@ class RoomScene {
     }
   }
 
+  _rollModes(C) {                                     // 场上特殊模式≤4家（用户令 2026-11-30）：沿用场上已活的，再从池里随机补足
+    const alive = [];
+    for (const m of this.mobs)
+      if (m.hp > 0 && m.variant !== 'boss' && CONFIG.ROGUE.MOBS[m.variant] &&
+          CONFIG.ROGUE.MOBS[m.variant].behavior && !alive.includes(m.variant)) alive.push(m.variant);
+    const out = alive.slice(0, 4);
+    const rest = C.mobPool.filter(v => CONFIG.ROGUE.MOBS[v] && CONFIG.ROGUE.MOBS[v].behavior && !out.includes(v));
+    while (out.length < 4 && rest.length) out.push(rest.splice(U.randInt(0, rest.length - 1), 1)[0]);
+    return out;
+  }
+
   _nextWave(C) {
     if (Origins.has(Rogue.run, 'chiyi')) this._graceT = 3;   // 迟疑：新窝落地，妖物愣三秒
     const remain = this.quota - this.roomKills;
@@ -292,7 +321,7 @@ class RoomScene {
     let cap = (this.cfg.layer <= 2 && Rogue.run.mode !== 'lever') ? Math.min(capBase, 4) : capBase;   // 序章同屏≤4（原3玩家嫌空）；读狗要压迫感不受序章温和限制
     if (Rogue.run.mode === 'normal') cap = Math.max(cap, 8);   // 平民同屏≥8（用户令：怪要密）
     const n = Math.max(1, Math.min(C.waveSize, cap - this.mobs.length, remain));
-    const list = Rogue.spawnWave(this.cfg.layer, n);
+    const list = Rogue.spawnWave(this.cfg.layer, n, this._rollModes(C));
     this._tagEliteList(list);
     this._tagBuffList(list, !this._buffTagged || Origins.has(Rogue.run, 'taozhai'));   // 讨债：每波必带词缀；常规只保底首秀窝
     this._buffTagged = true;
@@ -466,6 +495,7 @@ class RoomScene {
     if (Rogue.run.mode === 'whale' && Rogue.run.merit < 0) Rogue.run.merit = 0;
 
     // ---- v9 关卡机制：天降陨石/毒沼（预警圈收拢→结算；毒沼落地后成沼持续一段） ----
+    if (this.state === 'fight') { this._tickPuddles(dt); this._tickHook(dt); }   // 尸沼+勾魂规则：只在战斗态走表
     if (this.stageHazard && this.state === 'fight') {
       const H = this.stageHazard, R2 = CONFIG.ROOM;
       this._hzT -= dt;
@@ -729,7 +759,7 @@ class RoomScene {
     if (stacks > 1) this.float(`灼烧×${stacks}`, '#ff9f6b', m.x, m.y - 38, 11);
   }
 
-  // 条件buff收集（显示用）：魂=积魂 / 盾=金钟罩 / 怒=血怒 / 骨=妖骨 / 疾=杀阵 / 护=无敌
+  // 条件buff收集（显示用）：魂=积魂 / 盾=护身罡气 / 怒=血怒 / 骨=妖骨 / 疾=杀阵 / 护=无敌
   _buffList(r) {
     const out = [], now = performance.now();
     if (r.branch1 === 'gui') out.push({ k: '魂' + (r._guiSouls || ''), c: '#9be8d8' });
@@ -1310,11 +1340,12 @@ class RoomScene {
       if (m.alertT > 0) m.alertT -= dt;
       const d = U.dist(m.x, m.y, this.px, this.py);
       if (!m.aggroed && (m.boss || m.miniboss || d < 130)) { m.aggroed = true; m.alertT = 0.7; }   // 进仇恨圈：标记+惊叹
-      else if (m.aggroed && !m.boss && !m.miniboss && d > 300) m.aggroed = false;                 // 追丢脱战
+      else if (m.aggroed && !m.boss && !m.miniboss && !m._noDeaggro && d > 300) m.aggroed = false;   // 追丢脱战（被同化的怪永久仇恨不脱战）
       const aggro = m.aggroed && !still;
       if (m.shieldT > 0) m.shieldT -= dt;               // 妖盾时长
       if (m.boss && aggro) { this._updateBoss(m, dt, d); }
       else if (m.behavior === 'bomb' && aggro) this._updateBomb(m, dt, d);
+      else if (m.behavior === 'infect' && aggro) this._updateInfect(m, dt, d);   // 感染妖：周期同化（石化/勾魂/腐烂/诅咒走近战默认，不吃派发）
       else if (m.behavior === 'summoner' && aggro) this._updateSummoner(m, dt, d);
       else if (m.behavior === 'shielder' && aggro) this._updateShielder(m, dt, d);
       else if (m.behavior === 'charger' && aggro) this._updateCharger(m, dt, d);
@@ -1324,7 +1355,7 @@ class RoomScene {
         m.shootT -= dt;
         if (m.shootT <= 0) {
           m.shootT = m.ranged.interval;
-          const k = m.ranged.bulletSpeed / (d || 1);
+          const k = (m.ranged.bulletSpeed * (m.fxBoost || 1)) / (d || 1);   // 变种吐弹妖：弹速也吃fxBoost轴
           this.bullets.push({ x: m.x, y: m.y - 10, vx: (this.px - m.x) * k, vy: (this.py - m.y) * k, atk: m.atk });
         }
       } else if (aggro) {
@@ -1380,6 +1411,19 @@ class RoomScene {
               if (Origins.has(rc, 'sangdan') && m.hp > 0 && !m.frozen) this._freeze(m, 1);   // 丧胆：咬你的冰霜妖自定身
             }
           }
+          if (m.behavior === 'stone' && this.holdT <= 0 && !this._ccFree()) {   // 石化妖：咬中石化0.5秒（金身/清心符同链；变种冻更久那条轴共用）
+            const rc = Rogue.run;
+            if (Talents.goldenStance(rc) && rc._gStanceWave !== rc.wave) {
+              rc._gStanceWave = rc.wave;
+              this.float('金身挡下', '#ffd166', this.px, this.py - 46, 12);
+            } else if (rc.shield > 0) {   // 护身罡气：耗1层免疫石化一次（2026-11-30 用户拍；咬中的伤害照走护盾通道另算）
+              rc.shield -= 1;
+              this.float('罡气挡下石化', '#6ab4f0', this.px, this.py - 46, 12);
+            } else {
+              const t = 0.5 * (m.fxBoost || 1) * Talents.ccCutMult(rc);
+              if (t > 0.15) { this.holdT = t; this.holdKind = 'stone'; this.float('石化', '#c9b291', this.px, this.py - 44, 12); }
+            }
+          }
         }
       }
     } else {
@@ -1393,6 +1437,10 @@ class RoomScene {
     const stg = CONFIG.ROGUE.STAGES && CONFIG.ROGUE.STAGES[layer];
     this.stageHazard = (stg && stg.hazard) || null;
     this._hzT = 2.2;
+    if (stg && stg.name && Rogue.run._stageNameAt !== layer) {   // 关名横幅：进关亮一次（赌博梗名+副句，2026-11-30 用户逐条拍）
+      Rogue.run._stageNameAt = layer;
+      this.banner = { text: stg.tag ? `关${layer} ${stg.name} - ${stg.tag}` : `关${layer} ${stg.name}`, t: 3 };
+    }
     if (stg && stg.note) {
       const firstWave = this.waveMode && (Rogue.run.wave - 1) % 3 === 0;   // 关头波（含第1波）：机制提示定格弹窗
       if (firstWave || !this.waveMode) {
@@ -1432,6 +1480,16 @@ class RoomScene {
   _waveBanner() {                                     // 每波开场大字：第 X 波（本关机制喊话同行带出，蜕变/妖王横幅会盖过它）
     const stg = CONFIG.ROGUE.STAGES && CONFIG.ROGUE.STAGES[this.stage];
     const r = Rogue.run;
+    if (r._xjShield) {                                // 血晶盾波末清空（2026-11-30 用户拍）：新波开始先扣掉上波叠的层数
+      r.shield = Math.max(0, (r.shield || 0) - r._xjShield);
+      r._xjShield = 0;
+    }
+    r._xjKills = 0;
+    const mdW = CONFIG.ROGUE.MODES[r.mode];
+    if (mdW && mdW.waveFull && r.hp < Talents.maxHp(r)) {   // 氪佬：每波重置满命（2026-11-30 用户拍）
+      r.hp = Talents.maxHp(r);
+      this.float('氪佬特权 - 寿命回满', '#ffe66d', this.px, this.py - 64, 12);
+    }
     this._waveShieldGain(r);                          // 护盾节奏（2026-11-27 用户拍1B）：每波开始按词条回盾
     if (this.waveMode && r.wave === 1) {              // 新手第一课：第1波定格弹窗讲生死规则（2026-11-25 赵姐盲测：被碰死一脸懵；用户令定格）
       this._tipQueue = this._tipQueue || [];
@@ -1544,6 +1602,67 @@ class RoomScene {
     else this._meleeStep(m, dt, d);
   }
 
+  _updateInfect(m, dt, d) {                           // 感染妖：周期同化最近的可感染怪（每房上限3；精英/妖王/同类不同化）
+    m.infT = (m.infT == null ? 2.5 : m.infT) - dt;
+    if (m.infT <= 0) {
+      m.infT = 4.5;
+      if ((this._infectedN || 0) < 3) {
+        let best = null, bd = 130;
+        for (const x of this.mobs) {
+          if (x === m || x.hp <= 0 || x._infected) continue;
+          if (x.boss || x.miniboss || x.elite || x.behavior) continue;
+          const dd = U.dist(x.x, x.y, m.x, m.y);
+          if (dd < bd) { bd = dd; best = x; }
+        }
+        if (best) {
+          this._infectedN++;
+          best._infected = true; best._noDeaggro = true; best.aggroed = true;
+          best.behavior = null; best.variant = 'infect'; best.skin = m.skin;   // 换皮换名：头顶红名感染妖（名走DEBUT_NAMES）
+          this._ringFx(best.x, best.y - 12, '#c05ae0', 30, 0.4);
+          this.float('被同化了！', '#c05ae0', best.x, best.y - 40, 11);
+          Sfx.play('summon');
+        }
+      }
+    }
+    if (d > m.range + 2) this._moveToward(m, dt);
+    else this._meleeStep(m, dt, d);
+  }
+
+  _tickPuddles(dt) {                                  // 腐烂妖尸沼：4秒，踩=1心/0.5s（毒沼同律）
+    for (let i = this._rotPuddles.length - 1; i >= 0; i--) {
+      const h = this._rotPuddles[i];
+      h.t -= dt;
+      h._tick = (h._tick || 0) - dt;
+      if (h._tick <= 0) { h._tick = 0.5; if (U.dist(this.px, this.py, h.x, h.y) <= h.r) this._hurtPlayer(1); }
+      if (h.t <= 0) this._rotPuddles.splice(i, 1);
+    }
+  }
+
+  _tickHook(dt) {                                     // 勾魂规则：勾魂妖在场时原地不动1.5秒=1心（被控计时暂停防必死连环；挪步重置）
+    const src = this.mobs.find(m => m.behavior === 'hook' && m.hp > 0 && m.aggroed);
+    if (!src) { this._hookT = 0; this._hookBX = null; return; }
+    if (this.frozen > 0 || this.holdT > 0) { this._hookBX = this.px; this._hookBY = this.py; return; }
+    if (this._hookBX == null) { this._hookBX = this.px; this._hookBY = this.py; }
+    if (U.dist(this.px, this.py, this._hookBX, this._hookBY) > 8) {
+      this._hookBX = this.px; this._hookBY = this.py; this._hookT = 0;
+    } else {
+      this._hookT += dt;
+      if (this._hookT >= 1.5) {
+        this._hookT = 0; this._hookBX = this.px; this._hookBY = this.py;
+        this.float('勾魂 - 原地不动，丢了1条命', '#c8a2ff', this.px, this.py - 50, 12);
+        this._hurtPlayer(1);
+      }
+    }
+  }
+
+  _applyHex() {                                       // 诅咒妖惩罚：随机一条限时诅咒8秒（走装备妖咒同名词缀通道，stats()单点汇入）
+    const hx = HEX_POOL[U.randInt(0, HEX_POOL.length - 1)];
+    Rogue.run._hex = { key: hx.key, val: hx.val, until: performance.now() + 8000 };
+    this.float('中了诅咒 - ' + hx.txt, '#c05ae0', this.px, this.py - 50, 12);
+    this._ringFx(this.px, this.py - 12, '#c05ae0', 40, 0.45);
+    Sfx.play('summon');
+  }
+
   // 妖王状态机：三套路（弹幕环/蓄力冲锋/召唤阵）+ 50%血线二阶段狂暴
   _updateBoss(m, dt, d) {
     const B = CONFIG.ROGUE.BOSS;
@@ -1639,13 +1758,14 @@ class RoomScene {
     this.hurtFx = 0.8;
     this._hitstop(0.02);
     Sfx.play('hurt');
-    const died = Rogue.hurtPlayer(1);                 // v9：任何伤害同价——触碰、撞击、爆炸都只扣 1 颗心
-    if (Rogue._absorbed > 0) {                        // 金钟罩：护盾值≥1 挡下这颗心
+    const nHeart = this.holdT > 0 ? 2 : 1;            // 石化期间掉命×2（用户令：石化后死亡失去生命数量×2）；其余伤害同价1颗心
+    const died = Rogue.hurtPlayer(nHeart);
+    if (Rogue._absorbed > 0) {                        // 护身罡气：护盾值≥1 挡下这颗心
       SkillFx.play('sig_shield', this, {});
       this.float('盾挡一条命', '#6ab4f0', this.px, this.py - 34);
       this.shake = 2;
-    } else this.float('-1 条命', '#ff6b81', this.px, this.py - 26);
-    if (src && src.buff && Rogue.run.hp > 0 && !this._ccFree()) {   // 词缀CC：减速/石化妖咬中的附加效果（金身/净符/抗性/不坏金身层层减免；免控窗内直接无效）
+    } else this.float('-' + nHeart + ' 条命', '#ff6b81', this.px, this.py - 26);
+    if (src && src.buff && Rogue.run.hp > 0 && !this._ccFree()) {   // 词缀CC：减速（石化词缀已退役归石化妖；金身/净符/抗性/不坏金身层层减免，免控窗内直接无效）
       const A = CONFIG.ROGUE.MOB_AFFIX[src.buff];
       const rc = Rogue.run;
       if (Talents.goldenStance(rc) && rc._gStanceWave !== rc.wave) {
@@ -1654,7 +1774,6 @@ class RoomScene {
       } else {
         const cut = Talents.ccCutMult(rc);
         if (src.buff === 'chill') { const t = 1.6 * cut; if (t > 0.15 && this.slowT <= 0) { this.slowT = t; this.float('减速', A.color, this.px, this.py - 46, 12); } }
-        if (src.buff === 'stone') { const t = 1.2 * cut; if (t > 0.15 && this.holdT <= 0) { this.holdT = t; this.holdKind = 'stone'; this.float('石化', A.color, this.px, this.py - 46, 12); } }
         if (Origins.has(rc, 'buhua')) {               // 不坏金身：中控回 1 灵力
           rc.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, rc.shenli + 1);
           this.float('+1 灵力', '#7de89a', this.px, this.py - 60, 11);
@@ -1738,6 +1857,23 @@ class RoomScene {
       }
       Sfx.play('levelup');
     }
+    if (Origins.has(r, 'xuejingG')) {                 // 血晶（成长命格）：每杀X只护盾+1层，波末清空（2026-11-30 用户拍）
+      r._xjKills = (r._xjKills || 0) + 1;
+      const need = Origins.XJ_KILLS[Origins.gstage(r, 'xuejingG')];
+      if (r._xjKills >= need) {
+        r._xjKills = 0;
+        const cap = Talents.shieldCap(r);
+        if ((Equip.stats(r).yaoRecv || 0) === 0 && (r.shield || 0) < cap) {   // 重伤禁盾+盾顶=寿命上限一半，口径照走
+          r.shield = (r.shield || 0) + 1;
+          r._xjShield = (r._xjShield || 0) + 1;       // 记血晶层数：波末清空只扣这部分
+          this.float('血晶 - 护盾+1层', '#ff9f6b', this.px, this.py - 56, 11);
+        }
+      }
+    }
+    if (m.behavior === 'rot' && !(opts && opts.noSpawn))              // 腐烂妖：死了烂成一滩（灭杀清屏不留滩=分裂妖先例）
+      this._rotPuddles.push({ x: m.x, y: m.y, r: 30 * (m.scale / 1.65), t: 4 });
+    if (m.behavior === 'curse' && !(opts && opts.noSpawn))            // 诅咒妖：杀它中随机诅咒（灭杀清屏不触发=用户拍）
+      this._applyHex();
     if (m.boss) {
       this._spark(m.x, m.y - 16, '#c8a2ff', 14, 90);
       const text = Equip.gainOrMerit(r, r.layer, '妖王遗宝：');   // 妖王必掉装备（更强则自动换装）
@@ -2418,10 +2554,11 @@ class RoomScene {
         ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'center';
         ctx.fillStyle = '#ffe66d'; ctx.fillText('精英·' + m.affix, m.x, barY - 16);
       }
-      if (m.name && !m.boss) {                            // 怪名常显（用户定）：变种名自带「变种」前缀=怪级军衔灰蓝字，本体浅白字
+      const modeName = m.variant !== 'boss' ? DEBUT_NAMES[m.behavior || m.variant] : null;   // 特殊怪=模式名（与首见弹窗同源；水鱼精归队吐弹妖）
+      if ((modeName || m.name) && !m.boss) {              // 怪名常显（用户定）：特殊怪红字模式名（变种加前缀），普通怪浅白精灵名
         ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'center';
-        ctx.fillStyle = isVar ? '#8a93a8' : '#dfe6ff';
-        ctx.fillText(m.name, m.x, barY - 5);
+        ctx.fillStyle = modeName ? '#ff6b81' : (isVar ? '#8a93a8' : '#dfe6ff');   // 特殊怪红名；普通怪本体白/换色变种灰蓝
+        ctx.fillText(modeName ? (isVar ? '变种' : '') + modeName : m.name, m.x, barY - 5);
       }
       if (m.alertT > 0) {                                 // 仇恨标记：发现玩家
         ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center';
@@ -2565,7 +2702,7 @@ class RoomScene {
         ctx.restore();
       }
     }
-    if (r.shield > 0) {                                 // 金钟罩：蓝环护体
+    if (r.shield > 0) {                                 // 护身罡气：蓝环护体
       ctx.strokeStyle = 'rgba(106,180,240,0.55)'; ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(px0, py0 - 12, 24 + Math.sin(performance.now() / 200) * 1.5, 0, Math.PI * 2);
@@ -2648,6 +2785,11 @@ class RoomScene {
       }
     }
     ctx.globalAlpha = 1;
+    if (this._hookT > 0) {                              // 勾魂圈：站着不动的倒计时（满圈=掉1条命）
+      const p = Math.min(1, this._hookT / 1.5);
+      ctx.strokeStyle = p > 0.66 ? '#ff6b81' : '#c8a2ff'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(this.px, this.py + 10, 16, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2); ctx.stroke();
+    }
     // 飘字
     for (const f of this.floats) f.draw(ctx);
     ctx.restore();
@@ -2747,6 +2889,19 @@ class RoomScene {
       }
     }
 
+    for (const h of this._rotPuddles) {                 // 腐烂妖尸沼：烂泥滩（踩=1心/0.5s）
+      const a = Math.min(1, h.t / 0.8);
+      ctx.fillStyle = 'rgba(96,116,46,' + (0.5 * a) + ')';
+      ctx.beginPath(); ctx.ellipse(h.x, h.y, h.r, h.r * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(58,74,26,' + (0.45 * a) + ')';
+      ctx.beginPath(); ctx.ellipse(h.x - h.r * 0.2, h.y - 3, h.r * 0.6, h.r * 0.32, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(154,176,80,' + (0.7 * a) + ')'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.ellipse(h.x, h.y, h.r, h.r * 0.55, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = 'rgba(190,214,120,' + (0.6 * a) + ')';
+      for (const [bx, by, br] of [[-0.4, 0.1, 2.5], [0.3, -0.15, 1.8], [0.05, 0.25, 1.4]]) {
+        ctx.beginPath(); ctx.arc(h.x + h.r * bx, h.y + h.r * by, br, 0, Math.PI * 2); ctx.fill();
+      }
+    }
     // ---- v9 关卡机制绘制：预警圈/毒沼/冲撞瞄线 ----
     for (const h of this.hazards) {
       if (h.t < h.tele) {                               // 预警：虚化光斑往里收（边缘渐隐不给像素线，用户令：别让人贴线卡距离）

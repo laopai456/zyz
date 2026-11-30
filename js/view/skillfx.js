@@ -112,7 +112,7 @@ SkillFx.reg('school_beiming', '北冥霜环', (room, a) => {
 // ---------------- 命格视觉签名 ----------------
 
 // 金钟罩吸伤：冰蓝双层小环扣在英雄身上（盾在吃刀）
-SkillFx.reg('sig_shield', '金钟罩', (room) => {
+SkillFx.reg('sig_shield', '护身罡气', (room) => {   // 2026-11-30 金钟罩→护身罡气（用户拍）
   room._ringFx(room.px, room.py - 12, '#6ab4f0', 30, 0.3, '#cfe8ff');
   room._ringFx(room.px, room.py - 12, '#cfe8ff', 18, 0.22);
 });

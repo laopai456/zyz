@@ -113,6 +113,8 @@ const Equip = {
       for (const [k, v] of Object.entries(item.affixes || {}))
         out[k] = (out[k] || 0) + v;
     }
+    const hx = run && run._hex;                         // 诅咒妖限时诅咒（8秒）：与穿戴妖咒同一通道，六处消费者自动生效
+    if (hx && hx.until > performance.now()) out[hx.key] = (out[hx.key] || 0) + hx.val;
     return out;
   },
 

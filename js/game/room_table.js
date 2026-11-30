@@ -175,7 +175,8 @@ Object.assign(RoomScene.prototype, {
     UI.panel(ctx, x, y, w, h, { border: gate && !M.gatePaid ? '#9a4a5a' : '#9a8a4a', corner: '#e8d9a0', color1: '#181c32' });
     ctx.textAlign = 'center';
     ctx.font = 'bold 17px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#e8d9a0';
-    ctx.fillText(`第 ${r.wave} 波清完了`, W / 2, y + 28);
+    const stgN = CONFIG.ROGUE.STAGES && CONFIG.ROGUE.STAGES[r.layer];   // 结算界面标题带关名（2026-11-30）
+    ctx.fillText(stgN && stgN.name ? `关${r.layer} ${stgN.name} - 第 ${r.wave} 波清完了` : `第 ${r.wave} 波清完了`, W / 2, y + 28);
     ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#9aa8dd';
     ctx.fillText('搏一搏，单车变摩托；DU一DU，摩托变路虎', W / 2, y + 48);
     ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';   // 押局规矩（2026-11-27 用户逐字拍板四行）

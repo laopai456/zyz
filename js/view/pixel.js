@@ -348,6 +348,58 @@ const Pixel = {
         c.save(); blobPath(c, 12, 4.4, 8.4, 22.4); c.clip();
         c.fillStyle = 'rgba(0,0,0,0.10)'; c.fillRect(2, 18.4, 20, 5); c.restore();
       },
+      stone(c) {                                           // 石化妖（占位皮：灰岩身+裂纹，换素材流水线后续替换）
+        shape(c, () => blobPath(c, 12, 4.6, 8.8, 22.2),
+          rg(c, 9, 8, 2, 14, [[0, '#cfd6e2'], [0.6, '#98a2b5'], [1, '#5f6878']]), MOB_OUT.purple);
+        c.strokeStyle = '#4a5162'; c.lineWidth = 1;        // 岩缝
+        c.beginPath(); c.moveTo(8, 10); c.lineTo(11, 13); c.lineTo(9.5, 17); c.stroke();
+        c.beginPath(); c.moveTo(15.5, 9); c.lineTo(13.5, 13.5); c.stroke();
+        eye(c, 9.4, 12.8, 3.6, 4.2, '#3a4050');
+        eye(c, 14.6, 12.8, 3.6, 4.2, '#3a4050');
+        c.strokeStyle = '#3a4050'; c.lineWidth = 1;
+        c.beginPath(); c.moveTo(10.4, 17.4); c.lineTo(13.6, 17.4); c.stroke();
+      },
+      infect(c) {                                          // 感染妖（占位皮：毒胞身+脓点）
+        shape(c, () => blobPath(c), rg(c, 9, 8, 2, 14, [[0, '#e59aff'], [0.6, '#b44ad0'], [1, '#6e2490']]), MOB_OUT.purple);
+        for (const [px, py, pr] of [[8, 8, 1.6], [15.5, 6.5, 1.3], [16, 12, 1.5], [7, 15, 1.2]])
+          shape(c, () => { c.arc(px, py, pr, 0, Math.PI * 2); }, '#e8b0f5', '#8a3aa8', 0.6);
+        eye(c, 9.6, 12.6, 3.8, 4.4, '#4a1a60');
+        eye(c, 14.4, 12.6, 3.8, 4.4, '#4a1a60');
+        c.fillStyle = '#4a1a60';                           // 滴毒嘴
+        c.beginPath(); c.moveTo(11, 17); c.quadraticCurveTo(12, 19.6, 13, 17); c.closePath(); c.fill();
+      },
+      hook(c) {                                            // 勾魂妖（占位皮：幽蓝身+白瞳+锁魂钩）
+        shape(c, () => blobPath(c, 12, 2.8, 7.8, 21.6),
+          rg(c, 9, 8, 2, 14, [[0, '#9fb4e8'], [0.6, '#4a5e96'], [1, '#232c4e']]), MOB_OUT.purple);
+        eye(c, 9.4, 11.6, 3.4, 4.0, '#e8f0ff');
+        eye(c, 14.6, 11.6, 3.4, 4.0, '#e8f0ff');
+        c.strokeStyle = '#c8d8ff'; c.lineWidth = 1.4;      // 锁魂链钩
+        c.beginPath(); c.moveTo(16.5, 14.5); c.quadraticCurveTo(20.5, 16, 19.5, 20); c.stroke();
+        c.beginPath(); c.arc(19, 20.2, 1.4, 0.4, Math.PI * 1.35); c.stroke();
+        c.strokeStyle = '#1a2240'; c.lineWidth = 1;
+        c.beginPath(); c.moveTo(10, 16.4); c.quadraticCurveTo(12, 18.2, 14, 16.4); c.stroke();
+      },
+      rot(c) {                                             // 腐烂妖（占位皮：矮胖毒沼身+鼓泡）
+        shape(c, () => blobPath(c, 12, 6.5, 9.2, 22.8),
+          rg(c, 9, 9, 2, 14, [[0, '#c2d070'], [0.6, '#8a9a3e'], [1, '#4e5c1e']]), MOB_OUT.gold);
+        for (const [px, py] of [[8, 9], [14.5, 7.5], [16.5, 12]])
+          shape(c, () => { c.arc(px, py, 1.3, 0, Math.PI * 2); }, 'rgba(210,230,140,0.85)', '#5c6e2a', 0.6);
+        eye(c, 9.4, 13.4, 3.5, 4.0, '#2c3410');
+        eye(c, 14.6, 13.4, 3.5, 4.0, '#2c3410');
+        c.strokeStyle = '#2c3410'; c.lineWidth = 1.2;
+        c.beginPath(); c.moveTo(9.5, 17.6); c.quadraticCurveTo(12, 19.4, 14.5, 17.6); c.stroke();
+        c.save(); blobPath(c, 12, 6.5, 9.2, 22.8); c.clip();
+        c.fillStyle = 'rgba(40,50,10,0.18)'; c.fillRect(2, 19, 20, 5); c.restore();
+      },
+      curse(c) {                                           // 诅咒妖（占位皮：紫黑身+独眼红瞳+符痕）
+        shape(c, () => blobPath(c, 12, 3.6, 8.2, 22),
+          rg(c, 9, 8, 2, 14, [[0, '#b48ae0'], [0.6, '#6e3aa8'], [1, '#341a58']]), MOB_OUT.purple);
+        eye(c, 12, 11.5, 4.6, 4.6, '#d02840');             // 独眼
+        c.fillStyle = '#1a0e2e';
+        c.beginPath(); c.arc(12, 11.5, 1.6, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#d02840'; c.lineWidth = 1;        // 符痕
+        c.beginPath(); c.moveTo(9.5, 17.5); c.lineTo(14.5, 17.5); c.moveTo(12, 16); c.lineTo(12, 19); c.stroke();
+      },
     };
 
     // ================= 妖将 / 妖王（32×32） =================

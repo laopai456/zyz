@@ -231,6 +231,7 @@ const Talents = {
     if (run._shenxingLayer === run.layer) m *= 1.2;              // 神行符：本关+20%，跨关自动失效
     m *= 1 - (Equip.stats(run).yaoSpeed || 0) / 100;             // 妖咒反噬：移速-%
     if (this.count(run, 52)) m *= [1.03, 1.08, 1.14, 1.2, 1.28][this.gstage(run, 52)];   // 影足（成长）
+    if (Origins.has(run, 'jiyingG')) m *= [1.04, 1.08, 1.13, 1.19, 1.26][Origins.gstage(run, 'jiyingG')];   // 疾影（成长命格）：移速 +%
     if (this.count(run, 68)) m *= 1.3;                          // 借东风（双刃）
     return m;
   },
@@ -255,6 +256,7 @@ const Talents = {
     if (Origins.has(r, 'huofu')) m *= 2;
     if (Origins.has(r, 'budexian')) m *= 0.5;
     if (Origins.has(r, 'sancai')) m *= 2;                         // 散财：散掉一半身家，换事事翻倍
+    if (Origins.has(r, 'fuzhongG')) m *= [1.05, 1.12, 1.2, 1.3, 1.45][Origins.gstage(r, 'fuzhongG')];   // 福种（成长命格）：功德获取 +% 随蜕变放大
     return m;
   },
 
@@ -306,6 +308,7 @@ const Talents = {
   },
   atk(run) {
     let a = heroAtk(run.cls, run.lv) * this.atkMult(run);
+    if (Origins.has(run, 'potongG')) a *= [1.03, 1.07, 1.12, 1.18, 1.28][Origins.gstage(run, 'potongG')];   // 破铜（成长命格）：攻击 +% 随蜕变放大
     if (this.bloodRage(run) && run.hp < this.maxHp(run) * 0.5) a *= 1.15;
     a *= 1 + 0.25 * this.stack(run, 23);              // 破军（红）：基础值高，随深度衰减
     const md = CONFIG.ROGUE.MODES[run.mode];
