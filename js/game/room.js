@@ -2799,28 +2799,34 @@ class RoomScene {
         ctx.restore();
       }
     }
-    if (r.shield > 0) {                                 // 护身罡气：赛亚人能量场——波状焰环随层数叠加+上升气流粒子（2026-12-01 用户拍，参考图=爆气能量场，替换纯圆）
+    if (r.shield > 0) {                                 // 护身罡气：赛亚人能量罩（2026-12-01 用户拍参考图=爆气火焰罩体，细线波纹版打回）——填充式锯齿火焰罩+竖向升腾火舌
       const tN = performance.now();
+      const cx = px0, cy = py0 - 16;
       const layers = Math.min(3, r.shield);
-      for (let L = 0; L < layers; L++) {                // 每层一道呼吸波纹焰环：沿椭圆的锯齿波动轮廓，缓慢旋转
-        ctx.beginPath();
-        const N = 24, rx = 15 + L * 4.5, ry = 25 + L * 6;
+      for (let L = layers - 1; L >= 0; L--) {           // 外层→内层画：大面积填充火焰罩（内层亮色覆盖外层），火舌尖刺随波窜动
+        const N = 26;
+        const rx = 16 * (1 + L * 0.16), ry = 26 * (1 + L * 0.16);
+        const pts = [];
         for (let i = 0; i <= N; i++) {
-          const a = (i / N) * Math.PI * 2 + tN / (300 - L * 60);
-          const wob = 1 + Math.sin(a * 5 + tN / 130 + L * 2.2) * 0.13 + Math.sin(a * 3 - tN / 190) * 0.08;
-          const x = px0 + Math.cos(a) * rx * wob, y = py0 - 14 + Math.sin(a) * ry * wob;
-          i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+          const a = (i / N) * Math.PI * 2;
+          const flame = 1 + Math.abs(Math.sin(a * 5.3 + tN / 130 + L * 1.9)) * 0.45 + Math.abs(Math.sin(a * 3.1 - tN / 220)) * 0.22;
+          pts.push([cx + Math.cos(a) * rx * flame, cy + Math.sin(a) * ry * flame]);
+        }
+        ctx.beginPath();
+        ctx.moveTo((pts[N][0] + pts[0][0]) / 2, (pts[N][1] + pts[0][1]) / 2);
+        for (let i = 0; i < N; i++) {
+          const mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2;
+          ctx.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
         }
         ctx.closePath();
-        ctx.strokeStyle = `rgba(150,205,255,${(0.55 - L * 0.14).toFixed(2)})`;
-        ctx.lineWidth = 2.2 - L * 0.6;
-        ctx.stroke();
+        ctx.fillStyle = L === 0 ? 'rgba(235,248,255,0.60)' : L === 1 ? 'rgba(160,212,255,0.42)' : 'rgba(110,180,245,0.30)';
+        ctx.fill();
       }
-      if (tN - (this._auraP || 0) > 60) {               // 上升气流粒子：从脚底沿身侧窜起（能量场在烧；60ms/粒双发更贴爆气感）
+      if (tN - (this._auraP || 0) > 55) {               // 竖向升腾火舌：脚底一圈向上窜的水滴光焰（能量罩在烧）
         this._auraP = tN;
-        for (let k = 0; k < 2; k++) {
+        for (let k = 0; k < 3; k++) {
           const side = Math.random() < 0.5 ? -1 : 1;
-          this.parts.push({ x: px0 + side * (6 + Math.random() * 12), y: py0 + 6, vx: side * (4 + Math.random() * 6), vy: -75 - Math.random() * 40, t: 0, dur: 0.6, color: Math.random() < 0.3 ? '#e8f6ff' : '#8cc8ff', size: k ? 3 : 2 });
+          this.parts.push({ x: cx + side * (5 + Math.random() * 13), y: py0 + 5, vx: side * 3, vy: -95 - Math.random() * 55, t: 0, dur: 0.55, color: Math.random() < 0.35 ? '#eef8ff' : '#9fd4ff', size: k === 0 ? 4 : 3, flame: true });
         }
       }
     }
@@ -2911,6 +2917,14 @@ class RoomScene {
         ctx.globalAlpha = (1 - q) * 0.95;
         Pixel.drawSprite(ctx, p.spr, p.x, p.y, s / Math.max(p.spr.width || 32, 1), 0);
         ctx.globalAlpha = 1;
+      } else if (p.flame) {                             // 能量罩火舌：竖向水滴光焰（上尖下圆，窜升渐隐）
+        const s = p.size * (1 - q * 0.4), h = s * 2.6;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y - h);
+        ctx.quadraticCurveTo(p.x + s * 0.8, p.y - h * 0.35, p.x, p.y + s * 0.4);
+        ctx.quadraticCurveTo(p.x - s * 0.8, p.y - h * 0.35, p.x, p.y - h);
+        ctx.fill();
       } else {
         ctx.fillStyle = p.color;
         const s = p.size * (1 - q * 0.5);
