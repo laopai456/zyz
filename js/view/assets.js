@@ -21,6 +21,7 @@ const Assets = {
       mobsk_wolf: 24, mobsk_redbat: 24, mobsk_rat: 24,
       mobsk_drop: 24, mobsk_oneeye: 24, mobsk_wraith: 24,
       mobsk_skull: 24, mobsk_scarab: 24, mobsk_warlock: 24,
+      mingui_ghost: 24, jiangshi_zombie: 24, zhiren_paper: 24,   // 鬼仙三仆从（AI原创自有版权，2026-12-01 用户选版）
       mobcq_shuiyu: 24, mobcq_feiyang: 24, mobcq_tutiaozi: 24,
       mobcq_shouma: 24, mobcq_jiaque: 24, mobcq_feie: 24,
       mobcq_feng: 24, mobcq_ma: 24, mobcq_yan: 24, mobcq_que: 24,
@@ -82,36 +83,45 @@ const Assets = {
         const img = new Image();
         img.onload = () => {
           this.modeArt[k + suf] = img;
-          if (suf === '_atk') {
-            // 场上单位版：走 Pixel.bakeArt 拿 8 倍超采样位图 + 白剪影（受击闪白），逻辑尺寸仍是 44×58
-            if (typeof Pixel !== 'undefined' && Pixel.bakeArt) {
-              this.modeUnit[k] = Pixel.bakeArt(44, 58, (c) => {
-                c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-                c.drawImage(img, 0, 0, 44, 58);
-              });
-            } else {
-              const cv = document.createElement('canvas'); cv.width = 44; cv.height = 58;
-              const g = cv.getContext('2d'); g.imageSmoothingEnabled = true;
-              g.drawImage(img, 0, 0, 44, 58);
-              const wc = document.createElement('canvas'); wc.width = 44; wc.height = 58;
-              const wg = wc.getContext('2d');
-              wg.drawImage(img, 0, 0, 44, 58);
-              wg.globalCompositeOperation = 'source-in';
-              wg.fillStyle = '#fff'; wg.fillRect(0, 0, 44, 58);
-              cv._white = wc;
-              this.modeUnit[k] = cv;
-            }
-          }
+          if (suf === '_atk') this._bakeModeUnit(k, img);
           console.log('模式人物图已接入:', k + suf);
         };
         img.onerror = () => { /* 缺图 → 选人面板/场上/灭杀切屏回退旧链 */ };
         img.src = `assets/modes/${k}${suf}.webp?v=${Date.now()}`;   // webp 480×640：六张共约250KB，公网/手机秒到（原768 PNG共4.5MB曾把手机端拖成豆丁兜底）
       }
+    // 符修一转持剑形象（平民专属转职，normal_fu.webp）：场上主角+灭杀切屏转职后走这张
+    {
+      const img = new Image();
+      img.onload = () => { this.modeArt.normal_fu = img; this._bakeModeUnit('normal_fu', img); console.log('模式人物图已接入: normal_fu'); };
+      img.onerror = () => { /* 缺图 → 场上回平民攻击图 */ };
+      img.src = `assets/modes/normal_fu.webp?v=${Date.now()}`;
+    }
     // 预载书法字体（canvas 绘制前必须已加载）
     if (document.fonts && document.fonts.load) {
       document.fonts.load('36px "MaShanZheng"');
       document.fonts.load('15px "ZhiMangXing"');
     }
+  },
+
+  // 攻击图烘 44×58 场上单位版：8 倍超采样位图 + 白剪影（drawSprite 受击闪白依赖 _white），逻辑尺寸不变
+  _bakeModeUnit(key, img) {
+    if (typeof Pixel !== 'undefined' && Pixel.bakeArt) {
+      this.modeUnit[key] = Pixel.bakeArt(44, 58, (c) => {
+        c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+        c.drawImage(img, 0, 0, 44, 58);
+      });
+      return;
+    }
+    const cv = document.createElement('canvas'); cv.width = 44; cv.height = 58;
+    const g = cv.getContext('2d'); g.imageSmoothingEnabled = true;
+    g.drawImage(img, 0, 0, 44, 58);
+    const wc = document.createElement('canvas'); wc.width = 44; wc.height = 58;
+    const wg = wc.getContext('2d');
+    wg.drawImage(img, 0, 0, 44, 58);
+    wg.globalCompositeOperation = 'source-in';
+    wg.fillStyle = '#fff'; wg.fillRect(0, 0, 44, 58);
+    cv._white = wc;
+    this.modeUnit[key] = cv;
   },
 
   // 套件目录优先 → 旧路径回退

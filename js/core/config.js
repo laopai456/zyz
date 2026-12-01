@@ -174,8 +174,8 @@ const CONFIG = {
     CHEST: { meritMin: 6, meritMax: 14, shenli: 2 },
     DRAFT_TIER_W: [50, 25, 12, 8, 3.5, 1.5],  // 命格六档权重（凡/灵/玄/异/仙/禁忌）
     TALENT_TIER_W: [40, 24, 16, 10, 6, 4, 1.2],    // 天赋七档权重（白/绿/蓝/紫/金/红/七彩）——七彩仅读狗/氪佬入池
-    XIANG_RATE: 5,               // 今日香火：挂机每分钟累积（午夜清零）
-    XIANG_REROLL_COST: 100,      // 香火兑换一次命格重抽的价钱
+    XIANG_RATE: 5,               // 跨局功德：挂机托管每分钟累积（2026-12-01 用户拍：香火退役并账，键名留旧防调用点漂移）
+    XIANG_REROLL_COST: 100,      // 功德兑换一次命格重抽的价钱
     IDLE_DMG_MULT: 0.7,          // 挂机托管伤害折损（手动操作全额，鼓励动手）
 
     // ---------------- v8 赌桌层（v9.6 改波键：闸口/押注一律以 r.wave 为键） ----------------
@@ -207,16 +207,16 @@ const CONFIG = {
     STONE: { chance: 0.75, delayMin: 2, delayMax: 4, warnT: 0.8, liveT: 6, pickR: 26, waitAfter: 2, min: 3, max: 6 },   // 天降奇石：每波75%掉一颗（预警0.8s→落地停6s→走过去摸），集满3~6颗（每轮重掷）灭杀技就绪，手点清屏+立绘切屏，清屏后停2秒再进下一波
     AD_GIFT: { merit: 120 },              // 新手礼包（直发，广告系统未实装）：功德+回春丹+护身符+妖物0.8倍+随机装备一件
     // ---------------- v9 十关机制表：每关教一种风险——难度来自机制不来自数值 ----------------
-    // noteMob=note讲的关主力怪：存档还没见过它时 note 让位，教学归首见弹窗一家（2026-12-01 用户拍）
+    // note=关机关提示（陨石/毒沼这类地形机关专用）；妖怪教学归首见弹窗一家=图鉴+机制，一句话提示退役（2026-12-01 用户拍）
     STAGES: {
-      1:  { name: '试手气', tag: '修仙，简单', note: '自爆妖 - 别让它们贴身', noteMob: 'bomb', force: ['bomb', 'green', 'red'] },
+      1:  { name: '试手气', tag: '修仙，简单', force: ['bomb', 'green', 'red'] },
       2:  { name: '开门红', tag: '赢才是最恐怖的', note: '陨石雨 - 地上先出圈后掉石，请躲避', hazard: { kind: 'meteor', int: 1.4, tele: 0.9, r: 34 } },
-      3:  { name: '手气不好', tag: '张张嘴，摇摇头', note: '冰霜妖 - 被咬一口就冻住', noteMob: 'freezer', force: ['freezer', 'green', 'red'] },
-      4:  { name: '输红眼', tag: '你就是怕我好起来', note: '冲撞妖 - 它冲之前先瞄你一眼', noteMob: 'charger', force: ['charger', 'red', 'green'] },
+      3:  { name: '手气不好', tag: '张张嘴，摇摇头', force: ['freezer', 'green', 'red'] },
+      4:  { name: '输红眼', tag: '你就是怕我好起来', force: ['charger', 'red', 'green'] },
       6:  { name: '套牢', tag: '你只是怕了', note: '毒沼 - 地上发绿光的别踩', hazard: { kind: 'poison', int: 2.4, tele: 1.0, r: 46, dur: 6 } },
-      5:  { name: '翻本', tag: '吃喝玩乐都是赔，只有博弈有来回', note: '感染妖 - 会把别的怪同化成它的样子', noteMob: 'infect', force: ['infect', 'green', 'red', 'purple'] },
-      7:  { name: '借贷', tag: '听君一席话，多打十年工', note: '石化妖 - 被咬中石化，动不了半秒', noteMob: 'stone', force: ['stone', 'split', 'green'] },
-      8:  { name: '孤注一掷', tag: '有杠杆就没问题', note: '勾魂妖 - 它在场别站桩，不动会掉命', noteMob: 'hook', force: ['hook', 'summoner', 'shielder', 'green'] },
+      5:  { name: '翻本', tag: '吃喝玩乐都是赔，只有博弈有来回', force: ['infect', 'green', 'red', 'purple'] },
+      7:  { name: '借贷', tag: '听君一席话，多打十年工', force: ['stone', 'split', 'green'] },
+      8:  { name: '孤注一掷', tag: '有杠杆就没问题', force: ['hook', 'summoner', 'shielder', 'green'] },
       9:  { name: '最后一舞', tag: '赢了会所嫩模，输了会所嫩模', note: '陨石又来了 - 地上烂泥滩别踩', hazard: { kind: 'meteor', int: 1.8, tele: 0.9, r: 30 }, force: ['freezer', 'rot', 'red'] },
       10: { name: '我不是DU神，谁是？' },                 // 关名收尾=DU神梗（用户拍；小写du按DU代字规归一大写）
     },
@@ -235,19 +235,19 @@ const CONFIG = {
       fu:  { name: '符修', color: '#ffd166',
              desc: { taoist: '符纳火雷冰，二转择符道流派' } },
       gui: { name: '鬼仙', color: '#9be8d8',
-             desc: { taoist: '赶尸役鬼，尸仆护身' } },
+             desc: { taoist: '身后幽灵撕咬妖物（撒符退役）' } },
     },
     // 二转流派（按系；fu 流派修饰符：mult=技能倍率加成 / crit=暴击率 / freeze=定身秒 / spread=灼杀蔓延）
     SCHOOLS: {
       fu: [
         { id: 'longhu',  name: '火符·龙虎', color: '#ff7043', desc: '符击点燃，灼杀蔓延火势', mult: 0, crit: 0, freeze: 0, spread: true },
         { id: 'tianshi', name: '雷符·天师', color: '#c8a2ff', desc: '落雷直伤+30%，暴击20%双倍', mult: 0.3, crit: 0.2, freeze: 0, spread: false },
-        { id: 'beiming', name: '冰符·北冥', color: '#6ab4f0', desc: '冰爆定身1.5秒，妖王减半', mult: -0.2, crit: 0, freeze: 1.5, spread: false },
+        { id: 'beiming', name: '冰符·北冥', color: '#6ab4f0', desc: '蓝符命中冰冻，冻住的挨打更痛（妖王减半）', mult: -0.2, crit: 0, freeze: 1.5, spread: false },
       ],
       gui: [
-        { id: 'jiangshi', name: '僵尸', color: '#8fd18f', desc: '常驻尸仆扑妖，随层成长', },
-        { id: 'zhiren',   name: '纸人', color: '#e8d9a0', desc: '纸人三只蜂群，脆而即补', },
-        { id: 'yanggui',  name: '养鬼', color: '#9be8d8', desc: '击杀积魂，放鬼越养越强', },
+        { id: 'jiangshi', name: '僵尸道长', color: '#8fd18f', desc: '僵尸仆从越打越多', },
+        { id: 'zhiren',   name: '纸匠', color: '#e8d9a0', desc: '定时产生自爆纸人', },
+        { id: 'yanggui',  name: '养鬼人', color: '#9be8d8', desc: '身后幽灵越养越大·攻高范围远', },
       ],
     },
     // 符修二转技能名（职业×流派）

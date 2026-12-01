@@ -309,7 +309,7 @@ const Main = {
     Rogue._enterLayer(layer);
     {   // 平民过了第一关：怂恿重开读狗（用户令）——福利都是真的：origins两红一金起手+开局上品宝物自动装备
       const r = Rogue.run;
-      if (r.mode === 'normal' && !r._recruitShown && layer >= 2) {
+      if (r.mode === 'normal' && !r.trial && !r._recruitShown && layer >= 2) {   // 试炼场（调试）不弹怂恿
         r._recruitShown = true;
         r._recruitTips = ['老实修仙，很枯燥吧？ 搏一把？ 你修仙的钱我出了！', 'DU狗：风浪越大鱼越贵 - 开局送高级天赋（两红一金） - 开局送上品宝物一件'];
       }
@@ -395,6 +395,7 @@ const Main = {
     this._last = t;
     FX.update(dt);
     const ctx = this.ctx;
+    ctx.setTransform(this._dpr, 0, 0, this._dpr, 0, 0);   // 每帧重置基准变换：任何一处 save/rotate 泄漏只歪一帧，下帧自愈（不再整屏永久斜掉）
     try {
       if (this.scene === 'menu') MenuUI.drawMenu(ctx);
       else if (this.scene === 'diff') MenuUI.drawDiff(ctx);

@@ -23,7 +23,7 @@ const SkillFx = {
   // slip=符纸本体 stroke=符纸描边 trail=拖尾 glow=光晕/起手光；gold=未转职默认金符
   TINT: {
     gold:   { slip: '#ffe66d', stroke: '#c8920f', trail: '#ffe66d', glow: '#ffd166' },   // 一转符修（无二转）
-    longhu: { slip: '#ff9d5c', stroke: '#b34d1c', trail: '#ffb74d', glow: '#ff7043' },   // 龙虎：火橙
+    longhu: { slip: '#ff5c4d', stroke: '#b3221c', trail: '#ff8a7a', glow: '#e8302a' },   // 龙虎：正红符纸（2026-12-01 用户拍）
     tianshi:{ slip: '#c8a2ff', stroke: '#7a5ab0', trail: '#e0d0ff', glow: '#c8a2ff' },   // 天师：雷紫（普攻直雷无符，此板用于环/浮字）
     beiming:{ slip: '#7db8f0', stroke: '#3a6ea8', trail: '#a8d8ff', glow: '#6ab4f0' },   // 北冥：冰蓝
     gui:    { slip: '#9be8d8', stroke: '#4a9a8f', trail: '#c8fff2', glow: '#9be8d8' },   // 鬼仙：青魂
@@ -33,9 +33,25 @@ const SkillFx = {
 
 // ---------------- 普攻 ----------------
 
-// 道士普攻：一张黄符弧线飞出（朱砂味）
+// 道士普攻：发射原点严格锁法器——氪佬=枪口 / 平民=指尖（2026-12-01 用户拍：不从角色周身撒）
+// 氪佬=枪口脉冲扇形爆发五张美钞（出膛猛冲带拖影→末段减速翻面摇摆坠落，扇形扩散轨迹交叉）；
+// DU狗=单骰弹出（原样）；平民/符修=指尖三符扇形脉冲（符纸随流派换色：金/正红/雷紫/冰蓝）
 SkillFx.reg('atk_taoist', '道士普攻', (room, a) => {
-  room._slipFx(room.px, room.py - 16, a.m.x, a.m.y - 12, 10, SkillFx.tintKey(Rogue.run));   // 符纸随流派换色（火橙/冰蓝/金）
+  const r = Rogue.run;
+  const tk = SkillFx.tintKey(r);
+  const face = room.face || 1;
+  const ox = room.px + face * 13, oy = room.py - 24;   // 发射原点：氪佬枪口 / 平民指尖
+  if (r.mode === 'whale' && !r.branch1) {
+    for (const [dx, arc] of [[-26, 18], [-13, 12], [0, 8], [13, 12], [26, 18]])
+      room._slipFx(ox, oy, a.m.x + dx * 0.7, a.m.y - 12, arc, tk);
+    return;
+  }
+  if (r.mode === 'lever' && !r.branch1) {
+    room._slipFx(ox, oy, a.m.x, a.m.y - 12, 3, tk);
+    return;
+  }
+  for (const [dx, arc] of [[-12, 12], [0, 9], [12, 12]])
+    room._slipFx(ox, oy, a.m.x + dx, a.m.y - 12, arc, tk);
 });
 
 // 天师普攻：不掷符，天雷直落（雷白紫）
@@ -45,11 +61,13 @@ SkillFx.reg('atk_tianshi', '天师普攻', (room, a) => {
 
 // ---------------- 技能 ----------------
 
-// 撒火符：六张符纸扇形齐飞 + 火圈收拢 + 流派色环（火橙/冰蓝）
+// 撒火符：六张符纸指尖脉冲扇形齐飞 + 火圈收拢 + 流派色环（火橙/冰蓝）
 SkillFx.reg('skill_taoist', '撒火符', (room, a) => {
   const { cx, cy, rad, branch2 } = a;
   const tk = SkillFx.tintKey(Rogue.run);
-  for (let i = 0; i < 6; i++) room._slipFx(room.px, room.py - 16, cx, cy, 8 + i * 5, tk);
+  const face = room.face || 1;
+  const ox = room.px + face * 13, oy = room.py - 24;   // 原点锁指尖（同普攻）
+  for (let i = 0; i < 6; i++) room._slipFx(ox, oy, cx, cy, 8 + i * 5, tk);
   room._fireFx(cx, cy, rad);
   room._ringFx(cx, cy - 10, branch2 === 'beiming' ? '#6ab4f0' : '#ff7043', rad, 0.32);
 });
@@ -121,4 +139,22 @@ SkillFx.reg('sig_shield', '护身罡气', (room) => {   // 2026-11-30 金钟罩�
 SkillFx.reg('sig_hufu', '护身符碎裂', (room) => {
   room._ringFx(room.px, room.py - 10, '#ffe66d', 60, 0.4);
   room._spark(room.px, room.py - 14, '#ffe66d', 14, 70);
+});
+
+// ---------------- 平民转职新形态（2026-12-01 用户拍设计） ----------------
+
+// 铜钱剑（符修近身收残）：金弧斩线落点 + 金火星 + 铜钱色小环（「收！」）
+SkillFx.reg('fu_coinsword', '铜钱剑收残', (room, a) => {
+  const m = a.m;
+  room._lineFx(room.px, room.py - 18, m.x, m.y - 12, '#ffd166', 0.14);
+  room._spark(m.x, m.y - 14, '#ffd166', 10, 85);
+  room._ringFx(m.x, m.y - 12, '#f2cf6e', 26, 0.22);
+});
+
+// 自爆纸人（纸匠）：纸白爆裂 + 双纸环（贴身即炸）
+SkillFx.reg('paper_boom', '自爆纸人', (room, a) => {
+  const n = a.n;
+  room._spark(n.x, n.y - 10, '#e8d9a0', 16, 95);
+  room._ringFx(n.x, n.y - 10, '#e8d9a0', 62, 0.3, '#f4f6fb');
+  room.shake = Math.max(room.shake || 0, 3);
 });

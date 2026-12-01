@@ -228,10 +228,10 @@ Object.assign(RoomScene.prototype, {
     ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';
     ctx.fillText(betOn ? '已押 - 下一波奖励×2' : '扣 1 条命，下一波奖励翻倍。', W / 2, cy + 40, w - 36);
     cy += 48;
-    if (canRedraw) {                                // 香火重抽：关≥6每局一次；闸波台禁用（与普通档同款）
-      const afford = Save.data.daily.amount >= CONFIG.ROGUE.XIANG_REROLL_COST;
-      UI.button(ctx, x + 90, cy + 2, w - 180, 26, `香火重抽 - 余额${Math.floor(Save.data.daily.amount)}`, { id: 'wa_redraw', enabled: afford && !lock, size: 12, color: '#5a4326', border: '#d9b45a' });
-      ctx.fillText('花100香火，重抽一次开局命格。', W / 2, cy + 38, w - 36);
+    if (canRedraw) {                                // 功德重抽：关≥6每局一次；闸波台禁用（与普通档同款）
+      const afford = Save.data.merit >= CONFIG.ROGUE.XIANG_REROLL_COST;
+      UI.button(ctx, x + 90, cy + 2, w - 180, 26, `功德重抽 - 余额${Math.floor(Save.data.merit)}`, { id: 'wa_redraw', enabled: afford && !lock, size: 12, color: '#5a4326', border: '#d9b45a' });
+      ctx.fillText('花100功德，重抽一次开局命格。', W / 2, cy + 38, w - 36);
     }
     if (M.cards) this._drawCardDuel(ctx, M, x, w, y + 116, Math.max(n * 56 + 70, 214));   // 台面内嵌小牌局：牌背→翻面比点（进行中盖住挑宝/命上桌区）
     ctx.textAlign = 'left';
@@ -360,9 +360,9 @@ Object.assign(RoomScene.prototype, {
       } else if (bid === 'wa_cash') {                 // 收手离场：带走净剩结算（挑宝区也可带走一件带给下一局）
         this.modal = null;
         Main.cashOut();
-      } else if (bid === 'wa_redraw') {               // 香火重抽：关≥6 且本局没用过；闸波台禁用（不能拿重玩躲买路钱）
+      } else if (bid === 'wa_redraw') {               // 功德重抽：关≥6 且本局没用过；闸波台禁用（不能拿重玩躲买路钱）
         if (gate || r.originRerolled || r.layer < CONFIG.diffOf(r).redrawAt) return;
-        if (Save.spendDaily(CONFIG.ROGUE.XIANG_REROLL_COST)) {
+        if (Save.spendMerit(CONFIG.ROGUE.XIANG_REROLL_COST)) {
           r.originRerolled = true;
           Sfx.play('event');
           this._waveModal = M;                        // 选完命格回总台继续挑（台面状态原样保留）
@@ -463,10 +463,10 @@ Object.assign(RoomScene.prototype, {
       ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';
       ctx.fillText(betOn ? '已押 - 下一波奖励×2' : '扣 1 条命，下一波奖励翻倍。', W / 2, cy + 40, w - 36);
       cy += 48;
-      if (canRedraw) {                                // 香火重抽：关≥6（波16起）每局一次；闸波台禁用（不能拿重玩躲买路钱）；按钮带余额（赵姐盲测：香火全程不可见）
-        const afford = Save.data.daily.amount >= CONFIG.ROGUE.XIANG_REROLL_COST;
-        UI.button(ctx, x + 90, cy + 2, w - 180, 26, `香火重抽 - 余额${Math.floor(Save.data.daily.amount)}`, { id: 'wa_redraw', enabled: afford, size: 12, color: '#5a4326', border: '#d9b45a' });
-        ctx.fillText('花100香火，重抽一次开局命格。', W / 2, cy + 38, w - 36);
+      if (canRedraw) {                                // 功德重抽：关≥6（波16起）每局一次；闸波台禁用（不能拿重玩躲买路钱）；按钮带余额（赵姐盲测：余额全程不可见→已上钮）
+        const afford = Save.data.merit >= CONFIG.ROGUE.XIANG_REROLL_COST;
+        UI.button(ctx, x + 90, cy + 2, w - 180, 26, `功德重抽 - 余额${Math.floor(Save.data.merit)}`, { id: 'wa_redraw', enabled: afford, size: 12, color: '#5a4326', border: '#d9b45a' });
+        ctx.fillText('花100功德，重抽一次开局命格。', W / 2, cy + 38, w - 36);
       }
       ctx.textAlign = 'left';
   }
