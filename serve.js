@@ -19,7 +19,7 @@ const PUBLIC_URL = 'https://fx-moshilu-08rc.zai.site';   // 云端公网版（ZC
 const ROOT = __dirname;
 const MIME = {
   '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.md': 'text/plain',
-  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif',
+    '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp',
   '.ttf': 'font/ttf', '.woff': 'font/woff', '.webm': 'video/webm',
 };
 
@@ -29,8 +29,12 @@ http.createServer((req, res) => {
   const file = path.join(ROOT, p);
   if (!file.startsWith(ROOT)) { res.writeHead(404); res.end('not found'); return; }
 
-  // /qr 扫码试玩页：本机浏览器打开它，手机扫码直玩（局域网地址由服务器现算）
+  // /qr 扫码试玩页：本机浏览器打开它，手机扫码直玩（局域网地址由服务器现算；公网码优先读 public-url.txt 实时隧道）
   if (p === '/qr' || p === '/qr.html') {
+    const tunFile = path.join(ROOT, 'public-url.txt');
+    const tun = fs.existsSync(tunFile) ? fs.readFileSync(tunFile, 'utf8').trim() : '';
+    const pub = tun || PUBLIC_URL;
+    const pubLabel = tun ? '公网版 · 实时隧道（本机最新版）' : '公网版 · 云端（旧包）';
     const urls = lanIPs()
       .sort((a, b) => (b.endsWith('.1') ? -1 : 1) - (a.endsWith('.1') ? -1 : 1))   // 网关尾号.1 的多是虚拟网卡（VMware/WSL），排后面
       .map(ip => `http://${ip}:8123`);
@@ -48,12 +52,12 @@ h2{color:#ffd166;margin:0 0 8px}
 </style>
 <h2>FX默示录 · 扫码试玩</h2>
 <div class="tip">公网码任何手机都能扫（不限 Wi-Fi）；局域网码需要手机和电脑同一网络。每人手机各自有独立存档，互不影响。<br>测完把反馈（卡在哪/看不懂啥）发我就行。</div>
-<div class="card"><div class="qr" id="qrpub"></div><div class="u">公网版 · ${PUBLIC_URL}</div></div>
+<div class="card"><div class="qr" id="qrpub"></div><div class="u">${pubLabel} · ${pub}</div></div>
 ${urls.length ? urls.map(u => `<div class="card"><div class="qr" id="qr${urls.indexOf(u)}"></div><div class="u">局域网 · ${u}</div></div>`).join('') : '<div class="tip">没找到局域网 IP——确认电脑已联网（Wi-Fi 或网线）。</div>'}
 <div class="hint">二维码离线生成（vendor/qrcode.min.js，MIT），不出本机网段，不上公网。</div>
 <script src="/vendor/qrcode.min.js"></script>
 <script>
-const pub = qrcode(0, 'M'); pub.addData(${JSON.stringify(PUBLIC_URL)}); pub.make();
+const pub = qrcode(0, 'M'); pub.addData(${JSON.stringify(pub)}); pub.make();
 document.getElementById('qrpub').innerHTML = pub.createSvgTag({ cellSize: 4, margin: 4 });
 ${JSON.stringify(urls)}.forEach((u, i) => {
   const qr = qrcode(0, 'M'); qr.addData(u); qr.make();

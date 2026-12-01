@@ -245,9 +245,24 @@ const MenuUI = {
       ctx.translate(180, landY - 8); ctx.scale(1, 0.32); ctx.translate(-180, -(landY - 8));
       ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(180, landY - 8, 70, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
-      ctx.fillStyle = 'rgba(0,0,0,0.35)';
-      ctx.beginPath(); ctx.ellipse(180, landY + 2, 26, 6, 0, 0, Math.PI * 2); ctx.fill();
-      Pixel.drawSprite(ctx, Pixel.sprites['taoist'], 180, footY + bob, 2.7, 0);
+      // 主菜单亮相 = 赌桌散件一排（2026-12-01 用户拍：不放人物，放赌博道具——牌/骰/麻将/钱/虚拟币/贴纸/潮鞋/刀皮/球类）
+      const PROPS_ROW = [
+        ['prop_card', 54, 1.5, -0.14, -2], ['prop_die', 84, 1.25, 0, 2], ['prop_coin', 112, 1.4, 0, -1],
+        ['prop_crypto', 141, 1.3, 0.1, 2], ['prop_mahjong', 169, 1.45, 0, -2], ['prop_sticker', 196, 1.05, 0.14, 2],
+        ['prop_sneaker', 225, 1.5, 0, -1], ['prop_knife', 256, 1.55, -0.12, 2],
+        ['prop_soccer', 285, 1.25, 0.1, -2], ['prop_bball', 311, 1.25, 0, 1],
+      ];
+      for (const [key, px, sc, rot, dy] of PROPS_ROW) {
+        const spr = Pixel.sprites[key];
+        if (!spr) continue;
+        ctx.save(); ctx.globalAlpha = 0.35; ctx.fillStyle = '#000';
+        ctx.beginPath(); ctx.ellipse(px, landY + 2, 11 * sc, 4, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        ctx.save();
+        ctx.translate(px, footY + bob + dy);
+        if (rot) ctx.rotate(rot);
+        Pixel.drawSprite(ctx, spr, 0, 0, sc, 0);
+        ctx.restore();
+      }
     }
 
     // 5_Footer 底部次要信息（整体压暗不抢主体）：左下操作提示 + 右下音效钮（像素喇叭）
@@ -323,6 +338,12 @@ const MenuUI = {
       UI.button(ctx, 30, y, 300, 92, ' ', { id: 'mode_' + k, invisible: true });
       UI.panel(ctx, 30, y, 300, 92, { border: ac + 'aa', corner: ac, color1: '#181c32' });
       ctx.fillStyle = ac; ctx.fillRect(39, y + 4, 282, 3);
+      const art = Assets.modeArt[k];   // 选人立绘（右栏 74×80，缺图自动跳过走纯文字卡）
+      if (art) {
+        const aw = art.width || art.naturalWidth || 768, ah = art.height || art.naturalHeight || 1024;
+        const s = Math.min(74 / aw, 80 / ah), dw = aw * s, dh = ah * s;
+        ctx.drawImage(art, 250 + (74 - dw) / 2, y + 8 + (80 - dh) / 2, dw, dh);
+      }
       ctx.textAlign = 'left';
       ctx.font = 'bold 18px "Microsoft YaHei", sans-serif'; ctx.fillStyle = ac;
       ctx.fillText(M.name, 46, y + 32);
@@ -332,13 +353,13 @@ const MenuUI = {
       let line = '', ln = 0;
       for (const ch of M.desc) {
         line += ch;
-        if (line.length >= 17) { ctx.fillText(line, 46, y + 56 + ln * 18); line = ''; ln++; }
+        if (line.length >= 14) { ctx.fillText(line, 46, y + 56 + ln * 18); line = ''; ln++; }
       }
       if (line) ctx.fillText(line, 46, y + 56 + ln * 18);
       ctx.textAlign = 'center';
-      // 普通行附新手礼包入口：挪到面板右上，不压注释行（注释是梗，别让按钮盖脸）
+      // 普通行附新手礼包入口：右栏让给立绘，按钮挪到左下（不压立绘不压注释行）
       if (k === 'normal')
-        UI.button(ctx, 212, y + 8, 104, 30, '领新手礼包', { id: 'mode_ad', size: 10, color: '#5a4326', border: '#d9b45a' });
+        UI.button(ctx, 46, y + 62, 118, 26, '领新手礼包', { id: 'mode_ad', size: 10, color: '#5a4326', border: '#d9b45a' });
       ctx.textAlign = 'left';
     });
     ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#6f7590';
@@ -651,6 +672,11 @@ const MenuUI = {
     this._toastUntil = performance.now() + 2500;
   },
 
+  _heroSpr() {                                        // 结算演出主角：本局模式人物（攻击形象），缺图回老豆丁
+    const m = Main._lastMode;
+    return (m && Assets.modeUnit && Assets.modeUnit[m]) || Pixel.sprites['taoist'];
+  },
+
   // ---- 结算（v8：帽式明账 + 赌狗梗行） ----
   // 平民谢幕：夜路路灯，慢慢走远——没有戏剧，就是走路回家
   _walkScene(ctx, t) {
@@ -686,7 +712,7 @@ const MenuUI = {
     const footY = roadY + 102 + Math.sin(t / 130) * 2;   // 走在面板底下那截可见的路面上
     ctx.fillStyle = 'rgba(0,0,0,0.35)';               // 脚下影子
     ctx.beginPath(); ctx.ellipse(wx, footY + 3, 22, 5, 0, 0, Math.PI * 2); ctx.fill();
-    Pixel.drawSprite(ctx, Pixel.sprites['taoist'], wx, footY, 1.9, 0);
+    Pixel.drawSprite(ctx, this._heroSpr(), wx, footY, 1.9, 0);
     const g = ctx.createLinearGradient(0, H - 140, 0, H);   // 底部渐黑：不见底
     g.addColorStop(0, 'rgba(6,8,16,0)'); g.addColorStop(1, 'rgba(6,8,16,0.96)');
     ctx.fillStyle = g; ctx.fillRect(0, H - 140, W, 140);
@@ -721,7 +747,7 @@ const MenuUI = {
       ctx.fillStyle = 'rgba(255,214,102,0.4)';
       ctx.fillRect(px, py, 2, 2);
     }
-    const spr = Pixel.sprites['taoist'];
+    const spr = this._heroSpr();
     const cyc = (t / 10) % (H + 200);                    // 缓缓升天，出画即换下一个
     const y = H + 80 - cyc;
     const x = 180 + Math.sin(t / 500) * 10;
@@ -768,7 +794,7 @@ const MenuUI = {
         ctx.beginPath(); ctx.arc(bx2, by, 2 + (i % 3), 0, Math.PI * 2); ctx.stroke();
       }
     }
-    const spr = Pixel.sprites['taoist'];
+    const spr = this._heroSpr();
     const cyc = (t / 11) % (H + 160);                    // 无力下沉：苦海无涯
     const y = WL - 30 + cyc;
     const x = 180 + Math.sin(t / 650) * 8;
@@ -843,7 +869,7 @@ const MenuUI = {
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(rot);
-      Pixel.drawSprite(ctx, Pixel.sprites['taoist'], 0, 0, scale, 0);
+      Pixel.drawSprite(ctx, this._heroSpr(), 0, 0, scale, 0);
       ctx.restore();
     }
     const g = ctx.createLinearGradient(0, H - 160, 0, H);   // 底部渐黑：不见底

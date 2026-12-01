@@ -6,3 +6,4 @@ assets/
 # 只带游戏本体（index.html/css/js/assets），设计文档不进包
 .zcode-site/
 .zcode-site.json
+public-url.txt

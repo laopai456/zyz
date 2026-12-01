@@ -207,15 +207,16 @@ const CONFIG = {
     STONE: { chance: 0.75, delayMin: 2, delayMax: 4, warnT: 0.8, liveT: 6, pickR: 26, waitAfter: 2, min: 3, max: 6 },   // 天降奇石：每波75%掉一颗（预警0.8s→落地停6s→走过去摸），集满3~6颗（每轮重掷）灭杀技就绪，手点清屏+立绘切屏，清屏后停2秒再进下一波
     AD_GIFT: { merit: 120 },              // 新手礼包（直发，广告系统未实装）：功德+回春丹+护身符+妖物0.8倍+随机装备一件
     // ---------------- v9 十关机制表：每关教一种风险——难度来自机制不来自数值 ----------------
+    // noteMob=note讲的关主力怪：存档还没见过它时 note 让位，教学归首见弹窗一家（2026-12-01 用户拍）
     STAGES: {
-      1:  { name: '试手气', tag: '修仙，简单', note: '自爆妖 - 别让它们贴身', force: ['bomb', 'green', 'red'] },
+      1:  { name: '试手气', tag: '修仙，简单', note: '自爆妖 - 别让它们贴身', noteMob: 'bomb', force: ['bomb', 'green', 'red'] },
       2:  { name: '开门红', tag: '赢才是最恐怖的', note: '陨石雨 - 地上先出圈后掉石，请躲避', hazard: { kind: 'meteor', int: 1.4, tele: 0.9, r: 34 } },
-      3:  { name: '手气不好', tag: '张张嘴，摇摇头', note: '冰霜妖 - 被咬一口就冻住', force: ['freezer', 'green', 'red'] },
-      4:  { name: '输红眼', tag: '你就是怕我好起来', note: '冲撞妖 - 它冲之前先瞄你一眼', force: ['charger', 'red', 'green'] },
+      3:  { name: '手气不好', tag: '张张嘴，摇摇头', note: '冰霜妖 - 被咬一口就冻住', noteMob: 'freezer', force: ['freezer', 'green', 'red'] },
+      4:  { name: '输红眼', tag: '你就是怕我好起来', note: '冲撞妖 - 它冲之前先瞄你一眼', noteMob: 'charger', force: ['charger', 'red', 'green'] },
       6:  { name: '套牢', tag: '你只是怕了', note: '毒沼 - 地上发绿光的别踩', hazard: { kind: 'poison', int: 2.4, tele: 1.0, r: 46, dur: 6 } },
-      5:  { name: '翻本', tag: '吃喝玩乐都是赔，只有博弈有来回', note: '感染妖 - 会把别的怪同化成它的样子', force: ['infect', 'green', 'red', 'purple'] },
-      7:  { name: '借贷', tag: '听君一席话，多打十年工', note: '石化妖 - 被咬中石化，动不了半秒', force: ['stone', 'split', 'green'] },
-      8:  { name: '孤注一掷', tag: '有杠杆就没问题', note: '勾魂妖 - 它在场别站桩，不动会掉命', force: ['hook', 'summoner', 'shielder', 'green'] },
+      5:  { name: '翻本', tag: '吃喝玩乐都是赔，只有博弈有来回', note: '感染妖 - 会把别的怪同化成它的样子', noteMob: 'infect', force: ['infect', 'green', 'red', 'purple'] },
+      7:  { name: '借贷', tag: '听君一席话，多打十年工', note: '石化妖 - 被咬中石化，动不了半秒', noteMob: 'stone', force: ['stone', 'split', 'green'] },
+      8:  { name: '孤注一掷', tag: '有杠杆就没问题', note: '勾魂妖 - 它在场别站桩，不动会掉命', noteMob: 'hook', force: ['hook', 'summoner', 'shielder', 'green'] },
       9:  { name: '最后一舞', tag: '赢了会所嫩模，输了会所嫩模', note: '陨石又来了 - 地上烂泥滩别踩', hazard: { kind: 'meteor', int: 1.8, tele: 0.9, r: 30 }, force: ['freezer', 'rot', 'red'] },
       10: { name: '我不是DU神，谁是？' },                 // 关名收尾=DU神梗（用户拍；小写du按DU代字规归一大写）
     },
@@ -225,7 +226,7 @@ const CONFIG = {
   CLASSES: {
     taoist:    { name: '道士', atkBase: 9,  atkRange: 110, skill: { name: '撒火符', mult: 1.2, cd: 6, radius: 80 } },
   },
-  PLAYER: { NAME: '王大海', SPEED: 75, RANGE: 36, ATK_INT: 0.9, HEARTS: 5, DASH_CD: 1.2, DASH_IFRAME: 0.45 },   // NAME=主角名（用户定 2026-11-27；职业名「道士」另存 CLASSES，命格「道士限定」标签在用，勿混）
+  PLAYER: { NAME: '贾见无', SPEED: 75, RANGE: 36, ATK_INT: 0.9, HEARTS: 5, DASH_CD: 1.2, DASH_IFRAME: 0.45 },   // NAME=主角名（用户定 2026-11-30，前名王大海退役；职业名「道士」另存 CLASSES，命格「道士限定」标签在用，勿混）
 
   // ---------------- 转职树（2026-11-27 调：一转=打完第二层进第三层路口弹、蛇王毕业考；二转=打完第五层进第六层路口弹、虎王毕业考（用户定）；两转与读狗三契错层不叠，构筑在终关前成型） ----------------
   BRANCH: {

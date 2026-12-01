@@ -17,9 +17,12 @@ const Main = {
     Save.load();
     Sfx.enabled = Save.data.sfx !== false;
     this.canvas = document.getElementById('game');
-    this.canvas.width = CONFIG.LOGICAL_W;
-    this.canvas.height = CONFIG.LOGICAL_H;
+    const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 3));   // 手机高分屏按设备像素渲染（cap 3x 防 4K 拖帧），画面不再整屏拉糊
+    this._dpr = dpr;
+    this.canvas.width = CONFIG.LOGICAL_W * dpr;
+    this.canvas.height = CONFIG.LOGICAL_H * dpr;
     this.ctx = this.canvas.getContext('2d');
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);           // 帧内所有绘制仍写 360×640 逻辑坐标，循环/场景零改动
     this.ctx.imageSmoothingEnabled = true;                  // 矢量立绘需要平滑缩放
 
     window.addEventListener('keydown', e => {
@@ -161,6 +164,7 @@ const Main = {
 
   // ---- Run 流转 ----
   launchRun(cls, diff, mode, ad) {
+    this._lastMode = mode;                         // 结算谢幕演出（走路回家/升天/苦海/坠楼）取本局人物用
     Rogue.startRun(cls, diff, mode);
     const r = Rogue.run;
     if (ad) {                                      // 新手礼包直发（2026-11-25 用户令：广告系统未实装不演戏）：功德+丹符+妖物0.8倍+随机装备一件

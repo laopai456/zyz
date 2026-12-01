@@ -363,8 +363,7 @@ class RoomScene {
       s.home = { x: s.x, y: s.y };
       this.mobs.push(s);
       this._meetVariant(s);   // 新妖首见弹窗
-      if (m.elite) this.float('精英现身！', '#ff9f6b', s.x, s.y - 44, 12);
-      else if (m.debut) this.float('场上出现新的妖怪 - ' + (DEBUT_NAMES[m.variant] || '妖物'), '#c8a2ff', s.x, s.y - 58, 12);
+      if (m.elite) this.float('精英现身！', '#ff9f6b', s.x, s.y - 44, 12);   // debut浮字退役（2026-12-01 用户拍）：首见撞弹窗标题、回头撞头顶红名，认怪归红名
       else if (m.buff) {
         const A = CONFIG.ROGUE.MOB_AFFIX[m.buff];
         this.float(A.name + '妖', A.color, s.x, s.y - 44, 12);
@@ -1441,7 +1440,7 @@ class RoomScene {
       Rogue.run._stageNameAt = layer;
       this.banner = { text: stg.tag ? `关${layer} ${stg.name} - ${stg.tag}` : `关${layer} ${stg.name}`, t: 3 };
     }
-    if (stg && stg.note) {
+    if (stg && stg.note && (!stg.noteMob || (Save.data.metVariants || []).includes(stg.noteMob))) {   // noteMob=关主力怪：存档没见过则 note 让位，教学归首见弹窗（2026-12-01 用户拍）
       const firstWave = this.waveMode && (Rogue.run.wave - 1) % 3 === 0;   // 关头波（含第1波）：机制提示定格弹窗
       if (firstWave || !this.waveMode) {
         this._tipQueue = this._tipQueue || [];
@@ -1932,10 +1931,11 @@ class RoomScene {
     this.float('清 屏 ！', '#ffd166', 180, this.mapY + 150, 20);
   }
 
-  _wipeArt(cls) {                                     // 灭杀切屏立绘：正式横图 Assets.ultImgs 优先，缺图用像素立绘自烘占位（素材槽同机制）
+  _wipeArt(cls) {                                     // 灭杀切屏立绘：模式攻击图 Assets.modeArt[mode_atk] 优先（氪佬钞票枪/平民撒符/DU狗摇骰）→ 正式横图 ultImgs → 像素立绘兜底
     this._wipePh = this._wipePh || {};
     if (this._wipePh[cls]) return this._wipePh[cls];
-    const src = Assets.ultImgs[cls] || Pixel.portraits[cls] || (Pixel.sprites && Pixel.sprites[cls]);
+    const mk = Rogue.run && Rogue.run.mode;
+    const src = (mk && Assets.modeArt && Assets.modeArt[mk + '_atk']) || Assets.ultImgs[cls] || Pixel.portraits[cls] || (Pixel.sprites && Pixel.sprites[cls]);
     if (!src) return null;
     const cv = document.createElement('canvas'); cv.width = 360; cv.height = 192;
     const g = cv.getContext('2d');
@@ -2663,7 +2663,10 @@ class RoomScene {
     const lgk = this.lungeT > 0 ? this.lungeT / 0.16 : 0;
     const px0 = this.px + this.lungeVX * lgk, py0 = this.py + this.lungeVY * lgk + hop;
     const accent = r.branch1 === 'gui' ? '#9be8d8' : '#ffd166';
-    Pixel.drawSprite(ctx, Pixel.sprites[r.cls], px0, py0, 1.3, this.playerFlash, sq, this.face < 0);
+    // 场上主角 = 设计好的攻击形象（氪佬钞票枪/平民撒符/DU狗摇骰，modeUnit 为归一烘版）；缺图回换色豆丁，再回 base
+    const heroSpr = (r.mode && Assets.modeUnit && Assets.modeUnit[r.mode])
+      || Pixel.sprites[r.cls + '_' + (r.mode || '')] || Pixel.sprites[r.cls];
+    Pixel.drawSprite(ctx, heroSpr, px0, py0, 1.3, this.playerFlash, sq, this.face < 0);
     {   // 词缀CC状态标识：石化=灰锁+脚下石纹 / 减速=蓝滴（写在头顶，看得见才躲得掉）
       if (this.holdT > 0) {
         ctx.fillStyle = 'rgba(201,178,145,0.25)';

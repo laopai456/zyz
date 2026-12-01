@@ -34,6 +34,10 @@ const Assets = {
   ULT: {},
   ultImgs: {},
 
+  // 模式人物图（assets/modes/{mode}.png 选人立绘 / {mode}_atk.png 战斗攻击切屏）：硬路径直载，缺图回退旧链
+  modeArt: {},
+  modeUnit: {},    // 攻击图烘出的场上单位版（44×58 画布+_white），room 主角绘制优先用它
+
   ASSET_SET: '',   // 当前素材套件名，由 manifest.activeSet 驱动；'' = 只用旧路径
   manifest: null,  // assets/manifest.json：槽位台账（出处/状态），发布前清点的唯一依据
   bgImgs: {},      // 地牢背景整图（bg/bg_XX，JPG 不透明，room 按 cover 裁绘；缺图回退棋盘格）
@@ -71,6 +75,38 @@ const Assets = {
       img.onerror = () => { /* 无素材 → 回退立绘卡版切屏 */ };
       img.src = `${this._urls('ult', cls)[0]}?v=${Date.now()}`;
     }
+    // 模式人物图：三模式×（立绘+攻击图）硬路径直载，缺图静默（选人面板/灭杀切屏自动回退）
+    // 攻击图额外烘一份 44×58 场上单位版（含 _white 白剪影，受击闪白用）——场上主角直接是设计好的攻击形象
+    for (const k of ['normal', 'whale', 'lever'])
+      for (const suf of ['', '_atk']) {
+        const img = new Image();
+        img.onload = () => {
+          this.modeArt[k + suf] = img;
+          if (suf === '_atk') {
+            // 场上单位版：走 Pixel.bakeArt 拿 8 倍超采样位图 + 白剪影（受击闪白），逻辑尺寸仍是 44×58
+            if (typeof Pixel !== 'undefined' && Pixel.bakeArt) {
+              this.modeUnit[k] = Pixel.bakeArt(44, 58, (c) => {
+                c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+                c.drawImage(img, 0, 0, 44, 58);
+              });
+            } else {
+              const cv = document.createElement('canvas'); cv.width = 44; cv.height = 58;
+              const g = cv.getContext('2d'); g.imageSmoothingEnabled = true;
+              g.drawImage(img, 0, 0, 44, 58);
+              const wc = document.createElement('canvas'); wc.width = 44; wc.height = 58;
+              const wg = wc.getContext('2d');
+              wg.drawImage(img, 0, 0, 44, 58);
+              wg.globalCompositeOperation = 'source-in';
+              wg.fillStyle = '#fff'; wg.fillRect(0, 0, 44, 58);
+              cv._white = wc;
+              this.modeUnit[k] = cv;
+            }
+          }
+          console.log('模式人物图已接入:', k + suf);
+        };
+        img.onerror = () => { /* 缺图 → 选人面板/场上/灭杀切屏回退旧链 */ };
+        img.src = `assets/modes/${k}${suf}.webp?v=${Date.now()}`;   // webp 480×640：六张共约250KB，公网/手机秒到（原768 PNG共4.5MB曾把手机端拖成豆丁兜底）
+      }
     // 预载书法字体（canvas 绘制前必须已加载）
     if (document.fonts && document.fonts.load) {
       document.fonts.load('36px "MaShanZheng"');
