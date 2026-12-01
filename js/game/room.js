@@ -1558,10 +1558,6 @@ class RoomScene {
   _waveBanner() {                                     // 每波开场大字：第 X 波（本关机制喊话同行带出，蜕变/妖王横幅会盖过它）
     const stg = CONFIG.ROGUE.STAGES && CONFIG.ROGUE.STAGES[this.stage];
     const r = Rogue.run;
-    if (r._xjShield) {                                // 血晶盾波末清空（2026-11-30 用户拍）：新波开始先扣掉上波叠的层数
-      r.shield = Math.max(0, (r.shield || 0) - r._xjShield);
-      r._xjShield = 0;
-    }
     r._xjKills = 0;
     const mdW = CONFIG.ROGUE.MODES[r.mode];
     if (mdW && mdW.waveFull && r.hp < Talents.maxHp(r)) {   // 氪佬：每波重置满命（2026-11-30 用户拍）
@@ -1578,15 +1574,14 @@ class RoomScene {
     this.banner = { text: stg && stg.note ? `第 ${r.wave} 波 - ${stg.note}` : `第 ${r.wave} 波`, t: 2.2 };
   }
 
-  // 护盾节奏：每波开始按词条回盾（2026-11-27 用户拍1B/3：1层盾=挡1条命，盾顶=寿命上限一半；妖咒·重伤=护盾禁用）
+  // 护盾节奏（2026-12-01 用户拍「加盾后基本平推」）：盾改当波资源——每波开始清掉剩余旧盾，再按词条回盾
+  // （与血晶盾波末清空同一哲学；命上限膨胀不再放大存盾，盾顶=maxHp/2 只约束单波内最多攒多少；1层盾=挡1条命不变；妖咒·重伤=护盾禁用）
   _waveShieldGain(r) {
     const cap = Talents.shieldCap(r);
-    const cur = r.shield || 0;
     let gain = Talents.waveShield(r) + Equip.waveShield(r);
     if ((Equip.stats(r).yaoRecv || 0) > 0) gain = 0;   // 重伤：护盾禁用（卡面写明，这里兜底）
-    if (gain <= 0 || cur >= cap) return;
-    r.shield = Math.min(cap, cur + gain);
-    this.float(`护盾 +${r.shield - cur}层`, '#6ab4f0', this.px, this.py - 64, 12);
+    r.shield = Math.min(cap, Math.max(0, gain));
+    if (r.shield > 0) this.float(`护盾 +${r.shield}层`, '#6ab4f0', this.px, this.py - 64, 12);
   }
 
   // 冲撞妖：瞄线0.6s（可读预警）→ 直线猛冲（碰到=1心）→ 硬直0.9s（惩罚窗口）
@@ -1952,7 +1947,7 @@ class RoomScene {
       }
       Sfx.play('levelup');
     }
-    if (Origins.has(r, 'xuejingG')) {                 // 血晶（成长命格）：每杀X只护盾+1层，波末清空（2026-11-30 用户拍）
+    if (Origins.has(r, 'xuejingG')) {                 // 血晶（成长命格）：每杀X只护盾+1层，波开始统一清零（2026-11-30 用户拍；2026-12-01 盾改当波资源，记账并入 _waveShieldGain）
       r._xjKills = (r._xjKills || 0) + 1;
       const need = Origins.XJ_KILLS[Origins.gstage(r, 'xuejingG')];
       if (r._xjKills >= need) {
@@ -1960,7 +1955,6 @@ class RoomScene {
         const cap = Talents.shieldCap(r);
         if ((Equip.stats(r).yaoRecv || 0) === 0 && (r.shield || 0) < cap) {   // 重伤禁盾+盾顶=寿命上限一半，口径照走
           r.shield = (r.shield || 0) + 1;
-          r._xjShield = (r._xjShield || 0) + 1;       // 记血晶层数：波末清空只扣这部分
           this.float('血晶 - 护盾+1层', '#ff9f6b', this.px, this.py - 56, 11);
         }
       }
