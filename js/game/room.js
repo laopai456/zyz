@@ -426,7 +426,7 @@ class RoomScene {
     this.mobsLeft = 1;
     this.banner = { text: `妖王 - ${m.bossName} 出阵`, t: 2.5 };
     this.float('最可怕的东西：超长前摇和零帧起手', '#ff9f6b', 180, this.mapY + 60, 11);
-    this.bossIntro = 1.1;                            // 出场黑幕+名帖（打击感三件套）
+    this.bossIntro = 2.0;                            // 出场黑幕+立绘C位+名帖（2026-12-01 用户拍「出场太草率」：加立绘大图+拉长定格）
   }
 
   _summonBossAdds(boss) {
@@ -2805,11 +2805,30 @@ class RoomScene {
         ctx.restore();
       }
     }
-    if (r.shield > 0) {                                 // 护身罡气：蓝环护体
-      ctx.strokeStyle = 'rgba(106,180,240,0.55)'; ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(px0, py0 - 12, 24 + Math.sin(performance.now() / 200) * 1.5, 0, Math.PI * 2);
-      ctx.stroke();
+    if (r.shield > 0) {                                 // 护身罡气：赛亚人能量场——波状焰环随层数叠加+上升气流粒子（2026-12-01 用户拍，参考图=爆气能量场，替换纯圆）
+      const tN = performance.now();
+      const layers = Math.min(3, r.shield);
+      for (let L = 0; L < layers; L++) {                // 每层一道呼吸波纹焰环：沿椭圆的锯齿波动轮廓，缓慢旋转
+        ctx.beginPath();
+        const N = 24, rx = 15 + L * 4.5, ry = 25 + L * 6;
+        for (let i = 0; i <= N; i++) {
+          const a = (i / N) * Math.PI * 2 + tN / (300 - L * 60);
+          const wob = 1 + Math.sin(a * 5 + tN / 130 + L * 2.2) * 0.13 + Math.sin(a * 3 - tN / 190) * 0.08;
+          const x = px0 + Math.cos(a) * rx * wob, y = py0 - 14 + Math.sin(a) * ry * wob;
+          i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+        }
+        ctx.closePath();
+        ctx.strokeStyle = `rgba(150,205,255,${(0.55 - L * 0.14).toFixed(2)})`;
+        ctx.lineWidth = 2.2 - L * 0.6;
+        ctx.stroke();
+      }
+      if (tN - (this._auraP || 0) > 60) {               // 上升气流粒子：从脚底沿身侧窜起（能量场在烧；60ms/粒双发更贴爆气感）
+        this._auraP = tN;
+        for (let k = 0; k < 2; k++) {
+          const side = Math.random() < 0.5 ? -1 : 1;
+          this.parts.push({ x: px0 + side * (6 + Math.random() * 12), y: py0 + 6, vx: side * (4 + Math.random() * 6), vy: -75 - Math.random() * 40, t: 0, dur: 0.6, color: Math.random() < 0.3 ? '#e8f6ff' : '#8cc8ff', size: k ? 3 : 2 });
+        }
+      }
     }
     // 头顶标记：一眼认出自己的角色（按职业配色，上下浮动）
     const bob = Math.sin(performance.now() / 180) * 2.5;
@@ -2915,24 +2934,32 @@ class RoomScene {
     ctx.restore();
 
     // 受伤红晕（不随震屏）
-    if (this.bossIntro > 0) {                           // 妖王出场：黑幕压暗+名帖（先声夺人）
-      const q = U.clamp(this.bossIntro / 1.1, 0, 1);
-      ctx.fillStyle = `rgba(5,6,12,${(0.72 * q).toFixed(3)})`;
+    if (this.bossIntro > 0) {                           // 妖王出场：黑幕压暗+立绘C位+名帖（先声夺人）
+      const q = U.clamp(this.bossIntro / 2.0, 0, 1);
+      ctx.fillStyle = `rgba(5,6,12,${(0.78 * q).toFixed(3)})`;
       ctx.fillRect(0, 0, W, CONFIG.LOGICAL_H);
       const boss0 = this.mobs.find(x => x.boss);
       if (boss0) {
         ctx.textAlign = 'center';
-        ctx.font = 'bold 15px "Microsoft YaHei", sans-serif';
+        const spr = Pixel.sprites[boss0.bossSlot] || Pixel.sprites[boss0.skin];
+        if (spr) {                                      // 立绘 C 位：40 逻辑图×3.2≈128px 大图，脚下红光衬
+          const gr = ctx.createRadialGradient(W / 2, 242, 10, W / 2, 242, 88);
+          gr.addColorStop(0, `rgba(255,80,70,${(0.32 * (1 - q * 0.4)).toFixed(3)})`);
+          gr.addColorStop(1, 'rgba(255,80,70,0)');
+          ctx.fillStyle = gr; ctx.fillRect(W / 2 - 92, 152, 184, 180);
+          Pixel.drawSprite(ctx, spr, W / 2, 242, 3.2);
+        }
+        ctx.font = 'bold 14px "Microsoft YaHei", sans-serif';
         ctx.fillStyle = `rgba(255,150,120,${(0.4 + 0.6 * (1 - q)).toFixed(3)})`;
-        ctx.fillText('—— 妖 王 出 阵 ——', W / 2, 296);
+        ctx.fillText('—— 妖 王 出 阵 ——', W / 2, 332);
         ctx.font = 'bold 27px "Microsoft YaHei", sans-serif';
         ctx.fillStyle = `rgba(255,236,240,${(0.45 + 0.55 * (1 - q)).toFixed(3)})`;
-        ctx.fillText(boss0.bossName || '无名妖王', W / 2, 330);
+        ctx.fillText(boss0.bossName || '无名妖王', W / 2, 366);
         ctx.font = '11px "Microsoft YaHei", sans-serif';
         ctx.fillStyle = 'rgba(200,162,255,0.8)';
-        ctx.fillText(boss0.bossPhase === 2 ? '狂暴阶段 - 小心弹幕' : '击倒它，层尽于此', W / 2, 352);
+        ctx.fillText(boss0.bossPhase === 2 ? '狂暴阶段 - 小心弹幕' : '击倒它，层尽于此', W / 2, 388);
+        ctx.textAlign = 'left';
       }
-      ctx.textAlign = 'left';
     }
     if (this.hurtFx > 0) {
       ctx.fillStyle = `rgba(255,60,80,${(0.22 * this.hurtFx).toFixed(3)})`;

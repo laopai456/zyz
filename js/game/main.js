@@ -173,6 +173,7 @@ const Main = {
       Rogue.gainMerit(r, CONFIG.ROGUE.AD_GIFT.merit);
       r.items.push('huichun', 'hufu');
       const gift = Equip.roll(3);                  // 随机装备宝物一件，开局直接上身
+      if (gift.affixes && gift.affixes.hpFlat) gift.affixes.hpFlat = Math.min(gift.affixes.hpFlat, 4);   // 礼包命上限≤4：开局总命≈5条，超过10太夸张（2026-12-01 用户拍）
       if (!r.equip[gift.slot]) r.equip[gift.slot] = gift;
       else r.items.push('huichun');                // 槽位竟被占（命格礼物路径）：折一颗回春丹
       r._adGiftItem = gift.name;
