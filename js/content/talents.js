@@ -19,24 +19,24 @@ const Talents = {
   DATA: [
     // ---- 白阶（tier0）：基础战斗层数，随层指数爆发 ----
     // v = 卡面真数值函数（入参为深度倍率）：卡面显示本层/终关实际值，不再写死满层 promises
-    { id: 1,  name: '利刃',     desc: 'ATK 提升-随层爆发',               tier: 0, max: 3, unlock: 0,
-      v: s => `ATK+${(10 * s).toFixed(1)}%` },
-    { id: 2,  name: '迅捷',     desc: '攻速提升-随层爆发',               tier: 0, max: 3, unlock: 0,
-      v: s => `攻速+${(6 * s).toFixed(1)}%` },
-    { id: 3,  name: '强体',     desc: '寿命上限 +1（可叠）',           tier: 0, max: 3, unlock: 0,
+    { id: 1,  name: '利刃',     desc: '攻击提升-随层爆发',               tier: 0, max: 3,
+      v: s => `攻击+${Math.round(10 * s)}%` },
+    { id: 2,  name: '迅捷',     desc: '攻速提升-随层爆发',               tier: 0, max: 3,
+      v: s => `攻速+${Math.round(6 * s)}%` },
+    { id: 3,  name: '强体',     desc: '寿命上限 +1（可叠）',           tier: 0, max: 3,
       v: s => `寿命+${Math.max(1, Math.round(s))}` },
-    { id: 10, name: '溅射',     desc: '普攻溅射周围妖物',                tier: 0, max: 2, unlock: 0,
+    { id: 10, name: '溅射',     desc: '普攻溅射周围妖物',                tier: 0, max: 2,
       v: s => `溅射${Math.round(15 * s)}%` },
-    { id: 19, name: '连刃',     desc: '普攻10%/层概率追击一段',          tier: 0, max: 2, unlock: 0 },
+    { id: 19, name: '连刃',     desc: '普攻10%/层概率追击一段',          tier: 0, max: 2 },
     // ---- 绿阶（tier1）：24层起发力 ----
-    { id: 4,  name: '疾风步',   desc: '移速提升-后期爆发',             tier: 1, max: 2, unlock: 0,
-      v: s => `移速+${(10 * s).toFixed(1)}%` },
-    { id: 5,  name: '借寿',     desc: '击杀借寿-随层增长',             tier: 1, max: 3, unlock: 0,
+    { id: 4,  name: '疾风步',   desc: '移速提升-后期爆发',             tier: 1, max: 2,
+      v: s => `移速+${Math.round(10 * s)}%` },
+    { id: 5,  name: '借寿',     desc: '击杀借寿-随层增长',             tier: 1, max: 3,
       v: s => `击杀回${Math.round(4 * s)}条命` },
-    { id: 14, name: '灵力充沛', desc: '每层开始多得灵力',              tier: 1, max: 2, unlock: 0,
+    { id: 14, name: '灵力充沛', desc: '每层开始多得灵力',              tier: 1, max: 2,
       v: s => `每层+${Math.round(2 * s)}灵力` },
-    { id: 15, name: '贪狼',     desc: '击杀功德 +20%/层',              tier: 1, max: 2, unlock: 0 },
-    { id: 18, name: '聚灵',     desc: '击杀30%/层概率+1灵力',          tier: 1, max: 2, unlock: 0 },
+    { id: 15, name: '贪狼',     desc: '击杀功德 +20%/层',              tier: 1, max: 2 },
+    { id: 18, name: '聚灵',     desc: '击杀30%/层概率+1灵力',          tier: 1, max: 2 },
     // ---- 成长天赋（★ 随波蜕变：4/10/18/26 波四道坎，越往后越慢——和成长命格同管线） ----
     { id: 48, name: '狂刀', desc: '攻击随波蜕变', tier: 1, max: 1, growth: true,
       gnames: ['狂刀', '狂刀·二重', '狂刀·三重', '狂刀·极意', '禁忌·狂刀'],
@@ -60,35 +60,35 @@ const Talents = {
       gthresholds: [4, 10, 18, 26] },
     { id: 53, name: '心火', desc: '寿命上限随波生长', tier: 1, max: 1, growth: true,
       gnames: ['心火', '心火·二重', '心火·三重', '心火·极意', '禁忌·心火'],
-      gvals: ['蓄势（寿命 +0）', '寿命上限 +1', '寿命上限 +2', '寿命上限 +3', '寿命上限 +4'],
+      gvals: ['寿命上限 +1', '寿命上限 +2', '寿命上限 +3', '寿命上限 +4', '寿命上限 +5'],   // 拿到手就 +1，之后每长一阶再 +1（2026-12-02 用户定；原首阶写「蓄势（寿命 +0）」，赵姐两轮盲测都看不懂是加了还是没加）
       gthresholds: [4, 10, 18, 26] },
     // ---- 蓝阶（tier2）：平缓成长 ----
-    { id: 11, name: '铁骨',     desc: '每波开始，护盾+1层（可叠）',      tier: 2, max: 2, unlock: 0 },
-    { id: 13, name: '稳手',     desc: '奖励 +30%',                   tier: 2, max: 2, unlock: 0 },
-    { id: 16, name: '药匣',     desc: '回春丹回复 +30%',                 tier: 2, max: 1, unlock: 0 },
-    { id: 17, name: '妖骨',     desc: '寿命<30%，每波开始护盾+2层',      tier: 2, max: 1, unlock: 0 },
+    { id: 11, name: '铁骨',     desc: '每波开始，护盾+1层（可叠）',      tier: 2, max: 2 },
+    { id: 13, name: '稳手',     desc: '奖励 +30%',                   tier: 2, max: 2 },
+    { id: 16, name: '药匣',     desc: '回春丹回复 +30%',                 tier: 2, max: 1 },
+    { id: 17, name: '妖骨',     desc: '寿命<30%，每波开始护盾+2层',      tier: 2, max: 1 },
     // ---- 紫阶（tier3）：全程恒定 ----
-    { id: 7,  name: '连斩',     desc: '击杀功德 +1',                     tier: 3, max: 1, unlock: 0 },
-    { id: 9,  name: '血怒',     desc: '寿命<50% 时伤害 +15%',              tier: 3, max: 1, unlock: 0 },
-    { id: 20, name: '荆棘',     desc: '受击反伤 2点/层',                 tier: 3, max: 2, unlock: 60 },
+    { id: 7,  name: '连斩',     desc: '击杀功德 +1',                     tier: 3, max: 1 },
+    { id: 9,  name: '血怒',     desc: '寿命<50% 时伤害 +15%',              tier: 3, max: 1 },
+    { id: 20, name: '荆棘',     desc: '受击反伤 2点/层',                 tier: 3, max: 2 },
+    { id: 12, name: '余烬',     desc: '事件收益 +20%',                   tier: 3, max: 1 },   // 金降紫（2026-12-02 用户拍「余烬降」；心法共用池 紫 5/金 4/红 1）
     // ---- 金阶（tier4）：前期强，缓降 ----
-    { id: 12, name: '余烬',     desc: '事件收益 +20%',                   tier: 4, max: 1, unlock: 60 },
-    { id: 21, name: '杀阵',     desc: '击杀后1.5秒移速+15%',             tier: 4, max: 1, unlock: 60 },
-    { id: 22, name: '拾荒',     desc: '宝箱功德 +50%/层',                tier: 4, max: 2, unlock: 80 },
+    { id: 21, name: '杀阵',     desc: '击杀后1.5秒移速+15%',             tier: 4, max: 1 },
+    { id: 22, name: '拾荒',     desc: '宝箱功德 +50%/层',                tier: 4, max: 2 },
     // ---- 红阶（tier5）：基础值最高，收益递减，100层最难赢 ----
-    { id: 23, name: '破军',     desc: 'ATK大幅提升-前猛后缓',            tier: 5, max: 2, unlock: 0,
-      v: s => `ATK+${(25 * s).toFixed(1)}%` },
+    { id: 23, name: '破军',     desc: '攻击大幅提升-前猛后缓',            tier: 5, max: 2,
+      v: s => `攻击+${Math.round(25 * s)}%` },
     // ---- 职业本命线（cls 限定：仅该职业三选一入池；一色一条，深度曲线与共用池同构） ----
     // 道士·玄冰线：符击减速控场 + 灼烧火伤（冰火双符）
-    { id: 30, name: '凝霜', desc: '符击减速妖物1.5秒',      tier: 0, max: 2, unlock: 0, cls: 'taoist',
+    { id: 30, name: '凝霜', desc: '符击减速妖物1.5秒',      tier: 0, max: 2, cls: 'taoist',
       v: s => `减速${Math.round((1 - Math.max(0.35, 0.75 - 0.08 * s)) * 100)}%` },
-    { id: 31, name: '燃魂', desc: '灼烧跳伤提升',           tier: 1, max: 2, unlock: 0, cls: 'taoist',
+    { id: 31, name: '燃魂', desc: '灼烧跳伤提升',           tier: 1, max: 2, cls: 'taoist',
       v: s => `灼伤+${Math.round(30 * s)}%` },
-    { id: 32, name: '朱砂', desc: '灼烧持续更久',           tier: 2, max: 2, unlock: 0, cls: 'taoist',
-      v: s => `灼烧+${s.toFixed(1)}秒` },
-    { id: 33, name: '五雷', desc: '撒火符20%落雷+1×攻',     tier: 3, max: 1, unlock: 60, cls: 'taoist' },
-    { id: 34, name: '焰灵', desc: '灼杀爆炸波及周身',       tier: 4, max: 1, unlock: 80, cls: 'taoist' },
-    { id: 35, name: '天师', desc: '灼烧可多层叠加',         tier: 5, max: 2, unlock: 0, cls: 'taoist',
+    { id: 32, name: '朱砂', desc: '灼烧持续更久',           tier: 2, max: 2, cls: 'taoist',
+      v: s => `灼烧+${(Math.round(s * 10) / 10).toFixed(1)}秒` },
+    { id: 33, name: '五雷', desc: '撒火符20%落雷+1×攻',     tier: 3, max: 1, cls: 'taoist' },
+    { id: 34, name: '焰灵', desc: '灼杀爆炸波及周身',       tier: 4, max: 1, cls: 'taoist' },
+    { id: 35, name: '天师', desc: '灼烧可多层叠加',         tier: 5, max: 2, cls: 'taoist',
       v: s => `叠${1 + Math.floor(s)}层` },
     // ---- 垃圾卡（赌感稀释：明弱/画饼/双刃。平民池 1/3 概率刷出——垃圾越多，金卡越香，读狗三红越诱人） ----
     { id: 60, name: '小功德', desc: '功德 +8', tier: 0, max: 99, junk: 'weak' },
@@ -101,21 +101,21 @@ const Talents = {
     { id: 67, name: '破釜沉舟', desc: '攻 +25%，寿命上限 -3', tier: 3, max: 99, junk: 'edge', capCut: 3 },
     { id: 68, name: '借东风', desc: '移速 +30%，冷却 +30%', tier: 3, max: 99, junk: 'edge' },
     // ---- 反制系（v9.1 词缀妖控场压力的对策位） ----
-    { id: 70, name: '净符', desc: '受控时长减半（叠2次减75%）', tier: 0, max: 2, unlock: 0 },
-    { id: 71, name: '金身', desc: '每波第一次受控无效', tier: 4, max: 1, unlock: 800 },
-    { id: 72, name: '破甲', desc: '高防妖的减伤对你失效', tier: 3, max: 1, unlock: 300 },
-    { id: 73, name: '虚弱符', desc: '命中的妖移速 -15%，叠3层', tier: 1, max: 1, unlock: 0 },
+    { id: 70, name: '净符', desc: '受控时长减半（叠2次减75%，最低25%）', tier: 0, max: 2 },
+    { id: 71, name: '金身', desc: '每波第一次受控无效', tier: 4, max: 1 },
+    { id: 72, name: '破甲', desc: '高防妖的减伤对你失效', tier: 3, max: 1 },
+    { id: 73, name: '虚弱符', desc: '命中的妖移速 -15%，叠3层', tier: 1, max: 1 },
     // ---- 动态系（每关随机激活一条未拥有天赋，本关有效） ----
-    { id: 74, name: '随缘', desc: '每关随机激活一条天赋（本关有效）', tier: 4, max: 1, unlock: 800 },
-    { id: 75, name: '命硬', desc: '寿命上限 +3/层（DU狗·氪佬限定）', tier: 6, max: 2, unlock: 0, modes: ['lever', 'whale'],
+    { id: 74, name: '随缘', desc: '每关随机激活一条天赋（本关有效）', tier: 4, max: 1 },
+    { id: 75, name: '命硬', desc: '寿命上限 +3/层（DU狗·氪佬限定）', tier: 6, max: 2, modes: ['lever', 'whale'],
       v: s => `寿命上限+${Math.round(3 * s)}` },   // 七彩首条：命是赌本，氪佬吃复活的肉盾盘
     // ---- 转职系天赋（branch 限定：一转后入池，系内三流派共用） ----
-    { id: 42, name: '敕令', desc: '技能伤害 +20%',             tier: 3, max: 1, unlock: 0, branch: 'fu' },
-    { id: 43, name: '符阵', desc: '技能范围+25%',             tier: 4, max: 1, unlock: 0, branch: 'fu' },
-    { id: 44, name: '万法归一', desc: '技能冷却 -25%',         tier: 5, max: 1, unlock: 0, branch: 'fu' },
-    { id: 45, name: '养鬼', desc: '鬼仆伤害 +30%',             tier: 3, max: 1, unlock: 0, branch: 'gui' },
-    { id: 46, name: '尸变', desc: '鬼仆抗打 +60%',             tier: 4, max: 1, unlock: 0, branch: 'gui' },
-    { id: 47, name: '役鬼通神', desc: '鬼仆上限 +1',           tier: 5, max: 1, unlock: 0, branch: 'gui' },
+    { id: 42, name: '敕令', desc: '技能伤害 +20%',             tier: 3, max: 1, branch: 'fu' },
+    { id: 43, name: '符阵', desc: '技能范围+25%',             tier: 4, max: 1, branch: 'fu' },
+    { id: 44, name: '万法归一', desc: '技能冷却 -25%',         tier: 5, max: 1, branch: 'fu' },
+    { id: 45, name: '养鬼', desc: '鬼仆伤害 +30%',             tier: 3, max: 1, branch: 'gui' },
+    { id: 46, name: '尸变', desc: '鬼仆抗打 +60%',             tier: 4, max: 1, branch: 'gui' },
+    { id: 47, name: '役鬼通神', desc: '鬼仆上限 +1',           tier: 5, max: 1, branch: 'gui' },
   ],
   CLS_TAG: { taoist: '符' },
   FILLER: { id: 0, name: '香火缘', desc: '功德 +30', max: 99 },
@@ -138,11 +138,14 @@ const Talents = {
   },
 
   // ---- 卡面真数值：本层/终关实际收益（无 v 的天赋为定值，desc 即实值不骗人） ----
+  // 显示的是「选了这张之后」的总量（当前层数+1），和实际生效的 stack() 同一个公式——
+  // 原先只传每层倍率，利刃叠到第3层卡面仍写第1层的数，玩家会严重低估叠加价值（2026-12-02 实测）
   cardText(t, run) {
     if (!t.v || !run) return null;
     const H = this.horizon(run);
-    const cur = t.v(this.depth(t, run.layer || 1, H));
-    const fin = t.v(this.depth(t, H, H));
+    const n = this.count(run, t.id) + 1;               // 拿后总层数：卡面说总量，不说增量
+    const cur = t.v(this.depth(t, run.layer || 1, H) * n);
+    const fin = t.v(this.depth(t, H, H) * n);
     return cur === fin ? [cur] : [cur, fin];
   },
 
@@ -174,10 +177,12 @@ const Talents = {
   },
 
   // 三选一：按品阶加权抽（同次不重复；未达上限的已解锁天赋入池，职业本命/系天赋按限定过滤；不足用香火缘填充）
+  // 档位开门（2026-12-02 用户令，命格同一把尺）：白绿蓝开局全有，紫/金/红打过关底妖王逐档解锁（Save.tierOpen）——
+  //   原先查的是手写名单 BASE_TALENTS，名单写定后新加的 26 张心法（成长心法/破军/净符/铁骨…）一张都进不了池
   // 垃圾稀释：第 2/3 张有 1/3 概率刷垃圾卡（明弱/画饼/双刃）——垃圾越多金卡越香，读狗三红越诱人
   draw3(run) {
     const pool = this.DATA.filter(t =>
-      (t.junk || Save.data.unlockedTalents.includes(t.id)) && this.count(run, t.id) < t.max &&
+      (t.junk || t.branch || Save.tierOpen(t.tier)) && this.count(run, t.id) < t.max &&   // 转职系天赋只认转职、不设档位门（转职本身就是要让人看见的奖励）
       (!t.cls || t.cls === run.cls) && (!t.branch || t.branch === run.branch1) &&
       (!t.eliteOnly || run.layer >= CONFIG.diffOf(run).curve.eliteAt) &&
       (!t.modes || t.modes.includes(run.mode)) &&   // 模式限定天赋：七彩命硬只进读狗/氪佬池
@@ -196,16 +201,24 @@ const Talents = {
       for (let i = 0; i < bag.length; i++) { x -= ws[i]; if (x <= 0) { idx = i; break; } }
       picks.push(bag.splice(idx, 1)[0]);
     }
+    // 刚解锁那一档掷定的心法（2026-12-02 用户「解锁都提示」）：下一局头一次心法三选一必出它。放在首张位——
+    // 垃圾稀释只碰第 2/3 张、本命线保底换的是末张，都碰不到它；试炼局不消耗这次保底
+    const ft = !run.trial && !Object.keys(run.talents).length ? this.byId(Save.data.unlocks.freshTalent) : null;
+    if (ft && pool.includes(ft)) {
+      const i = picks.indexOf(ft);
+      if (i < 0) picks[0] = ft; else if (i > 0) { picks[i] = picks[0]; picks[0] = ft; }
+      Save.data.unlocks.freshTalent = 0; Save.saveUnlocks();   // 兑现过了才清
+      run._freshTalentShown = ft.id;                            // 弹窗据此报一句「已解锁新心法」（room.update 建弹窗时取走）
+    }
     // 开局保底本命线：本局第一手必含一条本职业本命线（构筑身份从第一手开始，不是第5层）
     if (!Object.keys(run.talents).length && !picks.some(p => p.cls === run.cls)) {
       const cp = this.DATA.filter(t => t.cls === run.cls &&
-        Save.data.unlockedTalents.includes(t.id) && this.count(run, t.id) < t.max);
+        Save.tierOpen(t.tier) && this.count(run, t.id) < t.max);
       if (cp.length) picks.length ? picks[picks.length - 1] = U.pick(cp) : picks.push(U.pick(cp));
     }
     // 转职保底：转职后三选一必含一条本系天赋（有得选时）——转职要"看得见"
     if (run.branch1 && !picks.some(p => p.branch === run.branch1)) {
-      const bp = this.DATA.filter(t => t.branch === run.branch1 &&
-        Save.data.unlockedTalents.includes(t.id) && this.count(run, t.id) < t.max);
+      const bp = this.DATA.filter(t => t.branch === run.branch1 && this.count(run, t.id) < t.max);
       if (bp.length) picks.length ? picks[picks.length - 1] = U.pick(bp) : picks.push(U.pick(bp));
     }
     while (picks.length < 3) picks.push(this.FILLER);
@@ -290,7 +303,7 @@ const Talents = {
   onPick(run, id) {
     const mhBefore = this.maxHp(run);
     this.add(run, id);
-    if (id === 3 || id === 75) {                      // 强体/命硬：只补上限差值（血是押注本金，白送回满口已封）
+    if (id === 3 || id === 75 || id === 53) {         // 强体/命硬/心火：只补上限差值（血是押注本金，白送回满口已封）；心火拿到手当场多命（2026-12-02 用户拍「加」：卡面写 +几就当场多几条命，之后蜕变照旧只涨上限）
       const gain = this.maxHp(run) - mhBefore;
       if (gain > 0) run.hp = Math.min(this.maxHp(run), run.hp + gain);
     }
@@ -304,7 +317,7 @@ const Talents = {
   maxHp(run) {
     const eq = Equip.stats(run);
     const loanCut = run.contract === 'loan' ? CONFIG.ROGUE.CONTRACTS.loan.maxHpNow + Math.max(0, run.layer - 2) * CONFIG.ROGUE.CONTRACTS.loan.maxHpPerLayer : 0;   // 借据：签时-5上限，进第N关再-(N-2)（用户定：上限没了借寿借不回来）
-    return Math.max(1, Math.round((CONFIG.ROGUE.MODES[run.mode].hearts + run.maxHpBonus + this.stack(run, 3) + (Events.has(run, 'jingang') ? 2 : 0) + (eq.hpFlat || 0) + Origins.hpFlat(run) + (this.count(run, 53) ? this.gstage(run, 53) : 0) + 3 * this.stack(run, 75) - loanCut - 3 * this.count(run, 67)) * (1 - (eq.yaoMaxHpCut || 0) / 100)));   // v9.5：基础心=难度分化；强体+1心/层，金刚+2心，心火（成长）随波+心，命硬+3心/层（七彩·读狗氪佬限定）；破釜沉舟-3（1心制下受伤+%是空代价，2026-11-27改真代价）；下限1
+    return Math.max(1, Math.round((CONFIG.ROGUE.MODES[run.mode].hearts + run.maxHpBonus + (this.count(run, 3) ? Math.max(1, Math.round(this.stack(run, 3))) : 0) + (Events.has(run, 'jingang') ? 2 : 0) + (eq.hpFlat || 0) + Origins.hpFlat(run) + (this.count(run, 53) ? this.gstage(run, 53) + 1 : 0) + 3 * this.stack(run, 75) - loanCut - 3 * this.count(run, 67)) * (1 - (eq.yaoMaxHpCut || 0) / 100)));   // v9.5：基础心=难度分化；强体+1心/层，金刚+2心，心火（成长）拿到手+1心、随波再+心（2026-12-02 用户定，原首阶+0），命硬+3心/层（七彩·读狗氪佬限定）；破釜沉舟-3（1心制下受伤+%是空代价，2026-11-27改真代价）；下限1；强体选过至少算 +1（2026-12-02 用户令修：凡间第1-2关选第一张，卡面写寿命+1、上限实际 10→10——乘出来的数不到半条被四舍五入吃掉；现在和卡面 cardText 同一个公式 Math.max(1, round(stack))）
   },
   atk(run) {
     let a = heroAtk(run.cls, run.lv) * this.atkMult(run);

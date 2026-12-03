@@ -1,13 +1,14 @@
 // ============================================================
 // 入口：画布缩放、输入路由、场景切换（v5 肉鸽版）
-// 场景：menu → diff → draft → room → settle / enlighten / codex（class/battle 择角与消消战斗已退役，2026-11-27 清）
+// 场景：menu → diff → trial → draft → room → settle / codex（class/battle 择角与消消战斗已退役，2026-11-27 清；参悟屏 2026-12-02 退役）
 // ============================================================
 const Main = {
   canvas: null, ctx: null,
   keys: {},
-  scene: 'menu',                 // menu | diff | draft | room | enlighten | settle
+  scene: 'menu',                 // menu | diff | trial | draft | room | settle | codex
   room: null,
   settle: null,
+  auraStyle: 'shield',          // 主角光焰样式（Main.auraStyle）：shield=贴身能量罩（在用；2026-12-02 三案对比，慧光试过「不如原来的」换回）/ halo=身后慧光喷涌 / pillar=灵气光柱冲天（两案代码保留未删，日后当素材）
   _pid: null, _pd: null, _pl: null, _swiped: false, _held: false,   // 手势：手指 / 起点 / 末点 / 滑动 / 长按已施法
   _last: 0, _lastFrameAt: 0,
 
@@ -63,6 +64,7 @@ const Main = {
         this._held = false;
         // 底栏键按下即响应：濒死抢救开行囊不等人（弹窗开着时底栏不响应，防穿透顶掉弹窗）
         const bid = UI.hit(x, y);
+        if (this._tapLocked()) return;                 // 刚切过屏：连点的尾巴不碰底栏（防「合上→又打开」）
         if (!this.room.modal && (bid === 'bagBtn' || bid === 'idleBtn' || bid === 'ultBtn')) {
           this.room.onClick(x, y);
           this._held = true;                    // 松手不再当点按：防开→合二连
@@ -93,24 +95,27 @@ const Main = {
     this.canvas.addEventListener('pointerup', e => {
       const { x, y } = pt(e);
       const roomGesture = this.scene === 'room' && this.room && this._pd && e.pointerId === this._pid;
+      const locked = this._tapLocked();                // 刚切过屏：这一下是连点的尾巴，不响应
+      const snap = locked ? null : this._snapScreen();
       if (roomGesture) {
-        if (!this._held) {                                  // 翻滚已在滑动中触发：松手只补点按
+        if (!locked && !this._held) {                  // 翻滚已在滑动中触发：松手只补点按
           if (!this._swiped) this.room.onTap(x, y);
         }
         this._pid = null; this._pd = null; this._pl = null; this._swiped = false; this._held = false;
       }
+      else if (locked) { MenuUI._press = null; }
       else if (this.scene === 'menu') { MenuUI._press = null; MenuUI.clickMenu(x, y); }
       else if (this.scene === 'diff') MenuUI.clickDiff(x, y);
       else if (this.scene === 'trial') MenuUI.clickTrial(x, y);
       else if (this.scene === 'draft') MenuUI.clickDraft(x, y);
       else if (this.scene === 'codex') MenuUI.clickCodex(x, y);
-      else if (this.scene === 'enlighten') MenuUI.clickEnlighten(x, y);
       else if (this.scene === 'settle') MenuUI.clickSettle(x, y);
       // 只有真被指针管道消费的 up 才盖 _lastPtrUp：手势校验没过的 up（丢手势/换 id）不能压住 click 兜底，
       // 否则两条管道全哑（试玩「单点必死、乱点偶尔过」的另一条腿）
       if (this.scene !== 'room' || roomGesture) {
         this._lastPtrUp = performance.now();
         this._kick();                                 // 补一帧：点按结果立刻上屏（主循环停摆时屏幕不再钉死在旧帧）
+        if (snap) this._lockIfScreenChanged(snap);    // 这一下让屏幕变了 → 立刻锁点，吃掉连点的第二下
       }
     });
     // click 兜底管道：部分合成环境/个别 WebView 只发 click 不发配对指针事件（或 pointerId 对不上），
@@ -119,12 +124,15 @@ const Main = {
       const { x, y } = pt(e);
       this._kick();                                   // 纯 click 环境（无配对指针事件）同样先补一帧再命中
       if (performance.now() - (this._lastPtrUp || 0) < 600) return;
-      if (this.scene === 'room' && this.room) { this.room.onTap(x, y); return; }
+      if (this._tapLocked()) return;
+      const snap = this._snapScreen();
+      if (this.scene === 'room' && this.room) { this.room.onTap(x, y); this._lockIfScreenChanged(snap); return; }
       if (this.scene === 'menu') MenuUI.clickMenu(x, y);
       else if (this.scene === 'diff') MenuUI.clickDiff(x, y);
       else if (this.scene === 'trial') MenuUI.clickTrial(x, y);
       else if (this.scene === 'draft') MenuUI.clickDraft(x, y);
       else if (this.scene === 'settle') MenuUI.clickSettle(x, y);
+      this._lockIfScreenChanged(snap);
     });
 
     this._resize();
@@ -142,7 +150,7 @@ const Main = {
       this.startNextLayer(n);
       if (this.room) this.room.idle = true;
     }
-    requestAnimationFrame(t => this._loop(t));
+    this._armRaf();
     // 兜底：标签页隐藏时 rAF 会整帧暂停，用定时器补驱动（可见时自动闲置）
     setInterval(() => {
       if (performance.now() - this._lastFrameAt > 200) this._loop(performance.now());
@@ -162,9 +170,38 @@ const Main = {
     if (performance.now() - this._lastFrameAt > 200) this._loop(performance.now());
   },
 
+  // 帧回调只许排一条：后台/遮挡期间 rAF 停发，定时器和 _kick 补调的 _loop 若每次都再排一条，
+  // 回前台时全部同帧触发、各自再排——游戏从此每帧跑 N 遍且永不收敛（2026-12-01 实测：隐藏 8 秒=永久 8 遍）
+  _armRaf() {
+    if (this._rafPending) return;
+    this._rafPending = true;
+    requestAnimationFrame(tt => this._loop(tt, true));
+  },
+
+  // 切屏防连点（2026-12-01 实测：双击「开始」第二下落在氪佬卡上直接开局；双击人物卡第二下替玩家选中张命格；
+  // 躲怪的连点尾巴还会落在死亡结算的按钮上）。指针管道原先没有任何间隔闸。
+  // 做法：屏幕一变（换场景 / 开关弹窗），不管是什么原因变的，之后 TAP_LOCK_MS 内的点按一律不理；
+  // 战斗里不切屏的点按（走位连点、连放技能）不受影响
+  TAP_LOCK_MS: 400,
+  _snapScreen() { return { scene: this.scene, modal: this.scene === 'room' && this.room ? this.room.modal : null }; },
+  _tapLocked() { return performance.now() < (this._tapLockUntil || 0); },
+  _watchScreen() {                                  // 每帧查一次：死亡出结算、弹窗自己弹出来这类非点按造成的切屏也要锁
+    const now = this._snapScreen(), prev = this._screenSeen;
+    this._screenSeen = now;
+    if (prev && (now.scene !== prev.scene || now.modal !== prev.modal)) this._tapLockUntil = performance.now() + this.TAP_LOCK_MS;
+  },
+  _lockIfScreenChanged(before) {                    // 点按处理器里同步查：连点的第二下在下一帧画出来之前就可能到
+    const now = this._snapScreen();
+    if (now.scene !== before.scene || now.modal !== before.modal) {
+      this._screenSeen = now;
+      this._tapLockUntil = performance.now() + this.TAP_LOCK_MS;
+    }
+  },
+
   // ---- Run 流转 ----
   launchRun(cls, diff, mode, ad) {
     this._lastMode = mode;                         // 结算谢幕演出（走路回家/升天/苦海/坠楼）取本局人物用
+    this._modeCried = false;                       // 新局重置开局宣言标记：第二局起照常亮模式宣言与新手礼包横幅
     Rogue.startRun(cls, diff, mode);
     const r = Rogue.run;
     if (ad) {                                      // 新手礼包直发（2026-11-25 用户令：广告系统未实装不演戏）：功德+丹符+妖物0.8倍+随机装备一件
@@ -273,19 +310,20 @@ const Main = {
   resumeRun() {
     const m = Save.data.midrun;
     if (!m || !m.run || m.v !== 9) { Save.data.midrun = null; Save.flush(); return; }   // 旧版快照（v8 赌桌层时代）作废重开
-    if (!CONFIG.DIFFS[m.run.diff]) m.run.diff = 'fanjian';   // 旧档/异常档兜底
-    const r0 = m.run;
-    if (r0.yaoqi == null) r0.yaoqi = 0;                      // v8 字段兜底（防手改档缺字段）
+    const r0 = JSON.parse(JSON.stringify(m.run));             // 深拷贝恢复：重打期间的改动绝不能原地脏写快照本体（否则氪佬二次复活保留刷出的经验/功德/消耗品）
+    const room0 = m.room ? JSON.parse(JSON.stringify(m.room)) : null;
+    if (!CONFIG.DIFFS[r0.diff]) r0.diff = 'fanjian';          // 旧档/异常档兜底
+    if (r0.yaoqi == null) r0.yaoqi = 0;                       // v8 字段兜底（防手改档缺字段）
     if (r0._pledgeLeft == null) r0._pledgeLeft = CONFIG.ROGUE.PLEDGE_MAX;
-    if (r0._waveBet == null) r0._waveBet = 0;                // v9 押波注字段守卫（防手改档缺字段）
-    Rogue.run = m.run;
-    this.room = m.room
-      ? m.room.type === 'layerend'
-        ? new RoomScene({ type: 'combat', layer: m.run.layer })   // 层末弹窗期退出：重开弹窗，奖励快照里没发过
-        : m.room.type === 'doors'
-          ? new RoomScene({ type: 'combat', layer: m.run.layer })   // 旧门牌态快照：门系统已清，当普通战斗房续打
-          : new RoomScene(m.room)
-      : new RoomScene({ type: 'combat', layer: m.run.layer });
+    if (r0._waveBet == null) r0._waveBet = 0;                 // v9 押波注字段守卫（防手改档缺字段）
+    Rogue.run = r0;
+    this.room = room0
+      ? room0.type === 'layerend'
+        ? new RoomScene({ type: 'combat', layer: r0.layer })  // 层末弹窗期退出：重开弹窗，奖励快照里没发过
+        : room0.type === 'doors'
+          ? new RoomScene({ type: 'combat', layer: r0.layer })// 旧门牌态快照：门系统已清，当普通战斗房续打
+          : new RoomScene(room0)
+      : new RoomScene({ type: 'combat', layer: r0.layer });
     this.room.idle = !!(m.idle);                   // 断线前的挂机状态原样恢复（断线回连不重置节奏）
     this.scene = 'room';
   },
@@ -307,12 +345,18 @@ const Main = {
         return;
       }
     }
+    {   // 关底妖王闸（2026-12-02 用户令「补上妖王」）：从第 3/6 关跨到下一关（只认关号+1；奇遇跳层跨过去的不算），这一关还没打过妖王的话，
+        // 先进妖王房——打完过关面板点「确定」会再调本函数，那时 _bossBeat 已记上，放行进下一关
+      const r0 = Rogue.run, from = r0 && r0.layer;
+      if (from != null && layer === from + 1 && !(r0._bossBeat && r0._bossBeat[from]) && Rogue.bossGate(from)) { this.startRoom('boss'); return; }
+    }
     Rogue._enterLayer(layer);
+    if (Rogue.waveStage(Rogue.run.wave) !== layer) Rogue.run.wave = (layer - 1) * 3 + 1;   // 跳关/直跳/试炼场波号对齐到目标关第1波（正常跨关波号已对齐，不改）
     {   // 平民过了第一关：怂恿重开读狗（用户令）——福利都是真的：origins两红一金起手+开局上品宝物自动装备
       const r = Rogue.run;
       if (r.mode === 'normal' && !r.trial && !r._recruitShown && layer >= 2) {   // 试炼场（调试）不弹怂恿
         r._recruitShown = true;
-        r._recruitTips = ['老实修仙，很枯燥吧？ 搏一把？ 你修仙的钱我出了！', 'DU狗：风浪越大鱼越贵 - 开局送高级天赋（两红一金） - 开局送上品宝物一件'];
+        r._recruitTips = ['老实修仙，很枯燥吧？ 搏一把？ 你修仙的钱我出了！'];   // 仅放怂恿本身；DU狗奖励说明只在玩家点「搏一把」后弹（2026-12-03 修：原先排第二条，点「不碰理财产品」反而弹出来）
       }
     }
     {   // 读狗过了第一关：庄家摊牌三份契三选一（用户定：过一关再弹，信息量不压新手）
@@ -341,12 +385,13 @@ const Main = {
   onRunDeath() {
     const r = Rogue.run;
     if (r.mode === 'whale' && !r.trial) {          // 氪佬特权：无限复活（层数心法照常攒，就是死不了）
-      r._whaleRevives = (r._whaleRevives || 0) + 1;
+      const revives = (r._whaleRevives || 0) + 1;  // 复活计数跨快照保留（原先先加再被 retryRoom 覆写回 0，前两次都报「复活第1次」）
       this.retryRoom();
+      if (Rogue.run) Rogue.run._whaleRevives = revives;
       if (this.room) {
         this.room.invuln = 2;
         const lines = ['氪是一种智慧', '氪佬的世界没有失败', '赢了会所嫩模，输了会所嫩模', '又复活了？这就是钞能力'];
-        this.room.banner = { text: `复活第${r._whaleRevives}次 - ${lines[Math.min(r._whaleRevives - 1, lines.length - 1)]}`, t: 2.5 };
+        this.room.banner = { text: `复活第${revives}次 - ${lines[Math.min(revives - 1, lines.length - 1)]}`, t: 2.5 };
       }
       return;
     }
@@ -355,8 +400,11 @@ const Main = {
       this.settle = {
         death: true, retry: true, layer: r.layer, wave: r.wave, lv: r.lv, kills: r.kills, merit: 0,
         equip: Rogue.equipList(r),
-        origin: null, newCodex: [], gongfa: [], items: [],
-        talents: Object.entries(r.talents).map(([id, n]) => ({ t: Talents.byId(+id), n })),   // 首败屏也如实列心法（盲测赵姐：明明挑了却写「无」，账本睁眼瞎）
+        origin: r.origin ? Origins.byId(r.origin) : null,   // 首败屏照 finishRun 如实列命格/功法/行囊（原先硬编码置空，功法与行囊两行不显示，2026-12-01 实测）
+        newCodex: [],                                      // 图鉴新录留到真结算时再取，这里不提前取空
+        gongfa: (r.gongfa || []).filter(id => Events.GONGFA[id]).map(id => Events.GONGFA[id].name),   // 坏编号兜底同 finishRun
+        items: (r.items || []).filter(id => Events.ITEMS[id]).map(id => Events.ITEMS[id].name),
+        talents: Object.entries(r.talents).filter(([id]) => Talents.byId(+id)).map(([id, n]) => ({ t: Talents.byId(+id), n })),   // 首败屏也如实列心法（盲测赵姐：明明挑了却写「无」，账本睁眼瞎）
       };
       this.scene = 'settle';
       return;
@@ -389,9 +437,11 @@ const Main = {
   },
 
   // ---- 主循环 ----
-  _loop(t) {
+  _loop(t, fromRaf) {
     this._lastFrameAt = performance.now();
-    requestAnimationFrame(tt => this._loop(tt));   // 先排下一帧：单帧异常不会杀死循环
+    if (fromRaf) this._rafPending = false;         // 排队的那条已到位；定时器补帧时它还在排队，不能再排
+    this._armRaf();                                // 先排下一帧：单帧异常不会杀死循环
+    this._watchScreen();
     const dt = U.clamp((t - this._last) / 1000, 0, 0.05);
     this._last = t;
     FX.update(dt);
@@ -403,7 +453,6 @@ const Main = {
       else if (this.scene === 'trial') MenuUI.drawTrial(ctx);
       else if (this.scene === 'draft') MenuUI.drawDraft(ctx);
       else if (this.scene === 'codex') MenuUI.drawCodex(ctx);
-      else if (this.scene === 'enlighten') MenuUI.drawEnlighten(ctx);
       else if (this.scene === 'settle') MenuUI.drawSettle(ctx);
       else if (this.scene === 'room') { this.room.update(dt); this.room.draw(ctx); }
     } catch (e) { window.__lastErr = e; }

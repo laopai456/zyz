@@ -134,4 +134,27 @@ const UI = {
     }
     return null;
   },
+  // 一行里几段不同颜色的字（例：金字「已解锁新命格」+ 品阶色的命格名 + 浅色效果，2026-12-02 用户令「命格名字用颜色标注出他们本身的阶级」）：
+  // 整行居中；超宽时整行横向压进 maxW（不折行）
+  richLine(ctx, parts, cx, y, maxW) {
+    let total = 0;
+    for (const p of parts) { ctx.font = p.font; total += ctx.measureText(p.text).width; }
+    const k = total > maxW ? maxW / total : 1;
+    ctx.save();
+    ctx.textAlign = 'left';
+    if (k < 1) { ctx.translate(cx, 0); ctx.scale(k, 1); ctx.translate(-cx, 0); }
+    let x = cx - total / 2;
+    for (const p of parts) { ctx.font = p.font; ctx.fillStyle = p.color; ctx.fillText(p.text, x, y); x += ctx.measureText(p.text).width; }
+    ctx.restore();
+  },
+  // 按像素宽折行（中文按字断，用当前 ctx.font 量宽）：返回行数组；句号、右括号这类收尾符号不开头（宁可上一行略宽）
+  wrap(ctx, text, maxW) {
+    const out = [], NO_HEAD = '。，、；：？！」）】…';
+    let line = '';
+    for (const ch of String(text || '')) {
+      if (line && ctx.measureText(line + ch).width > maxW && !NO_HEAD.includes(ch)) { out.push(line); line = ch; } else line += ch;
+    }
+    if (line) out.push(line);
+    return out;
+  },
 };

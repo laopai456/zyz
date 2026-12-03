@@ -3,18 +3,19 @@
 // 元数据（功德/解锁）只在本次会话内存里活着，刷新即清
 // 跨局功德一本账（2026-12-01 用户拍：香火退役）：局末折算+挂机累积都进 data.merit，
 //   命格重抽（关6起每局一次·100）是唯一消费口——「活着收手拿钱→下局重抽」闭环
+// 永久解锁（2026-12-02 用户令「命格解锁是永久」）：白绿蓝开局全有；紫/金/红打过关底妖王逐档解锁
+//   （第3关妖王=紫 / 第6关妖王=金 / 末关通关=红）。这本账单独落 localStorage（同收手宝物 zyz_carry 的做法），
+//   是「每把都是新的」之外唯一跨刷新的进度；花功德解锁的参悟屏同日退役
 // ============================================================
 const Save = {
   data: null,
-
-  // 基础天赋池 + 三职业本命线免参悟档（白绿蓝/红；紫金本命仍需功德参悟）
-  BASE_TALENTS: [1, 2, 3, 4, 5, 6, 7, 8, 24, 25, 26, 29, 30, 31, 32, 35, 36, 37, 38, 41, 42, 43, 44, 45, 46, 47, 75],   // 75=命硬（七彩）：免解锁，靠模式门只进读狗/氪佬池
+  UNLOCK_KEY: 'zyz_unlocks',                     // 永久解锁账：{ boss: 已解锁到第几档（0/3/4/5）, fresh: 刚解锁、下一局开局必出一张的档位, freshId: 那一档里掷定的那张命格（下一局必出它，过关面板报的也是它）, freshTalent: 同一档里掷定的一张心法（下一局头一次心法三选一必出它；2026-12-02 用户「解锁都提示」） }
 
   fresh() {
     return {
       ver: 3, merit: 0, bestLayer: 0, sfx: true,
-      unlockedTalents: this.BASE_TALENTS.slice(),
-      unlockedOrigins: [], codex: [], metVariants: [],   // 已弹过首见弹窗的变种（会话级：无存档模式刷新后会再教）
+      codex: [], metVariants: [],                 // 已弹过首见弹窗的变种（会话级：无存档模式刷新后会再教）
+      unlocks: this.loadUnlocks(),
       _lossStreak: 0,                            // 跨局连败计数（连败垂怜用；收手/通关清零）
       midrun: null,                              // 局内快照（仅内存：首死重打用；刷新/关页即丢——2026-11-25 用户定「每把都是新的」，跨局只认收手宝物）
     };
@@ -43,4 +44,45 @@ const Save = {
   },
 
   recordLayer(layer) { if (layer > this.data.bestLayer) { this.data.bestLayer = layer; this.flush(); } },
+
+  // ---- 永久解锁：命格与天赋同一把尺（品阶 0~5；七彩 6 不设门，靠模式限定）----
+  loadUnlocks() {
+    const u = { boss: 0, fresh: 0, freshId: 0, freshTalent: 0 };
+    try { Object.assign(u, JSON.parse(localStorage.getItem(this.UNLOCK_KEY) || 'null') || {}); } catch (e) { }
+    if (!(u.boss >= 0)) u.boss = 0;                  // 账本被手改坏也不至于把池子锁死
+    if (!(u.fresh >= 0)) u.fresh = 0;
+    const hasO = typeof Origins !== 'undefined' && Origins.byId(u.freshId), hasT = typeof Talents !== 'undefined' && Talents.byId(u.freshTalent);
+    if (!hasO) u.freshId = 0;                        // 旧账没有这一项/卡被删了：退回该档随机（openDraft 兜底）
+    if (!hasT) u.freshTalent = 0;
+    return u;
+  },
+  saveUnlocks() {
+    const u = this.data.unlocks;
+    try { localStorage.setItem(this.UNLOCK_KEY, JSON.stringify({ boss: u.boss, fresh: u.fresh, freshId: u.freshId, freshTalent: u.freshTalent })); } catch (e) { /* 隐身模式等写不进就算了 */ }
+  },
+  tierOpen(tier) { return tier <= 2 || tier === 6 || tier <= (this.data.unlocks.boss || 0); },
+  // 这一层打下来解锁哪一档：关底位次查该难度的 bossAt（第1位=紫 第2位=金），末关妖王=通关=红；不是关底返回 0
+  unlockTierAt(layer, run) {
+    const D = CONFIG.diffOf(run);
+    if (layer >= D.layers) return 5;
+    const i = (D.bossAt || []).indexOf(layer);
+    return i >= 0 ? Math.min(4, 3 + i) : 0;
+  },
+  // 打过关底妖王时记一笔（试炼局不记，调用方把关）；返回这次新解锁的档位，没新增返回 0
+  recordBoss(layer, run) {
+    const tier = this.unlockTierAt(layer, run);
+    if (!tier || tier <= (this.data.unlocks.boss || 0)) return 0;
+    this.data.unlocks.boss = tier;
+    this.data.unlocks.fresh = tier;                  // 刚解锁的这一档：下一局开局三选一必出一张（解锁了得让人看见）
+    // 这一档里当场掷定一张（2026-12-02 用户令「打印出随机解锁的新命格和效果」）：过关面板报名字和效果，下一局必出的就是这同一张——说到做到
+    // 模式限定的卡（鸿运当头=DU狗专属）不掷：平民下一局出不了；寿命上限不够扣的卡由 openDraft 兜底换同档随机
+    const bag = (typeof Origins !== 'undefined' ? Origins.DATA : []).filter(o => o.tier === tier && !o.modes);
+    this.data.unlocks.freshId = bag.length ? U.pick(bag).id : 0;
+    // 心法同样掷定一张（2026-12-02 用户「解锁都提示」）：过关面板报名字+效果，下一局头一次心法三选一必出它。
+    // 垃圾卡、转职系（下一局转不转职没保证）、模式限定卡不掷
+    const tbag = (typeof Talents !== 'undefined' ? Talents.DATA : []).filter(t => t.tier === tier && !t.junk && !t.branch && !t.modes && (!t.cls || t.cls === 'taoist'));
+    this.data.unlocks.freshTalent = tbag.length ? U.pick(tbag).id : 0;
+    this.saveUnlocks();
+    return tier;
+  },
 };

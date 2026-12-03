@@ -1,5 +1,5 @@
 // ============================================================
-// 菜单界面：主菜单 / 选职业 / 参悟 / 结算（数据路由在 Main）
+// 菜单界面：主菜单 / 选职业 / 结算（数据路由在 Main；参悟屏 2026-12-02 退役）
 // 视觉：夜山月色共享背景 + 金匾式面板 + Q版矢量立绘
 // ============================================================
 const MenuUI = {
@@ -463,7 +463,22 @@ const MenuUI = {
 
   // ---- 开局命格三选一（重开模拟器的赌博感入口；开局无重抽，防刷命格） ----
   openDraft() {
-    this._draft = { picks: Origins.draw3(Rogue.run) };
+    const r = Rogue.run, picks = Origins.draw3(r);
+    // 刚解锁的那一档：下一局开局必出一张（解锁了得让人看见）；氪佬/DU狗本就整档起手不必保底，试炼局不消耗这次保底
+    const fresh = Save.data.unlocks.fresh, freshId = Save.data.unlocks.freshId;
+    let unlocked = false, unlockedId = 0;               // 这局开局有没有吃到「刚解锁必出一张」的保底：三选一屏要报一句（句子用户 2026-12-02 给「已解锁新命格」）
+    if (fresh && !r.trial && r.mode !== 'whale' && r.mode !== 'lever') {
+      const mh = Talents.maxHp(r);
+      const ok = o => o && o.tier === fresh && (!o.modes || o.modes.includes(r.mode)) && (!o.capCut || mh > o.capCut);
+      const want = ok(Origins.byId(freshId)) ? Origins.byId(freshId) : null;   // 解锁那刻掷定的那张优先（过关面板报的就是它）；查无此卡/模式不合/上限不够扣 → 退回该档随机
+      if (want && picks.includes(want)) { unlocked = true; unlockedId = want.id; }
+      else {
+        const bag = want ? [want] : Origins.DATA.filter(o => ok(o) && !picks.includes(o));
+        if (bag.length) { const c = U.pick(bag); unlocked = true; unlockedId = c.id; picks.length ? picks[picks.length - 1] = c : picks.push(c); }
+      }
+      Save.data.unlocks.fresh = 0; Save.data.unlocks.freshId = 0; Save.saveUnlocks();   // 保底兑现过了才清；氪佬/DU狗局不碰它，留给下一局平民（2026-12-02 起：原先氪佬/DU狗开局也会把它清掉，报过的那张就出不来）
+    }
+    this._draft = { picks, unlocked, unlockedId };
   },
 
   drawDraft(ctx) {
@@ -483,7 +498,7 @@ const MenuUI = {
       ctx.fillStyle = tc; ctx.fillRect(x + 9, y + 4, w - 18, 3);
       ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = tc;
       ctx.fillText(Origins.TIERS[v.tier], x + w / 2, y + 24);
-      ctx.font = 'bold 19px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#fff';
+      ctx.font = 'bold 19px "Microsoft YaHei", sans-serif'; ctx.fillStyle = tc;   // 名字用自己的品阶色（2026-12-02 用户令「命格名字用颜色标注出他们本身的阶级」；原先是白字）
       ctx.fillText(v.name, x + w / 2, y + 58);
       if (o.growth) {                                 // 成长命格：★蜕变徽标（起手弱，养到禁忌红）
         ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffd166';
@@ -501,6 +516,21 @@ const MenuUI = {
     });
     ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#6f7590';
     ctx.fillText('开局无重抽 - 每清完一波，台上可花100功德重抽命格', W / 2, 400);
+    if (D.unlocked) {                                  // 刚解锁的那一档这局开局必出一张（openDraft 记下）：金字报一句 + 那张命格的名字（品阶色）和效果（2026-12-02 用户令「打印出随机解锁的新命格和效果」）
+      ctx.font = 'bold 12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffd166';
+      ctx.fillText('已解锁新命格', W / 2, 440);      // 卡片底下的空地（灰字说明在 400、礼包行在 422，都别压着）
+      const uo = D.unlockedId && Origins.byId(D.unlockedId);
+      if (uo) {
+        ctx.font = 'bold 13px "Microsoft YaHei", sans-serif'; ctx.fillStyle = Origins.TIER_COLOR[uo.tier] || '#fff';
+        ctx.fillText(uo.name, W / 2, 460, 320);
+        ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#c9cede';
+        ctx.fillText(uo.desc, W / 2, 477, 320);
+      }
+    }
+    if (Rogue.run.adGift) {                          // 领了新手礼包：内容当场说一遍（进战斗后那条横幅排在开局提示后面，两轮盲测都没看见；2026-12-02 用户「可以说」）。句子沿用横幅原文，不另起文案
+      ctx.font = '12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffd166';
+      ctx.fillText(`新手礼包已到账 - ${Rogue.run._adGiftItem || '装备'}已装备 - 妖物0.8倍`, W / 2, 422);
+    }
     if ((Save.data._lossStreak || 0) >= 2) {          // 连败垂怜：天命照拂亮出来，别让保底白给
       ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#e8d9a0';
       ctx.fillText((Save.data._lossStreak || 0) >= 3
@@ -586,90 +616,7 @@ const MenuUI = {
     else if (bid === 'cdxNext') this._codexPage = Math.min(pages - 1, (this._codexPage || 0) + 1);
   },
 
-  // ---- 参悟 ----
-  drawEnlighten(ctx) {
-    UI.begin();
-    const W = CONFIG.LOGICAL_W, d = Save.data;
-    this._bg(ctx);
-    this._title(ctx, '参 悟', 54, 24);
-    ctx.textAlign = 'center';
-    ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#9aa8dd';
-    ctx.fillText(`功德 ${d.merit} —— 解锁即入池：命格走开局三选一 - 天赋走局中心法抽取`, W / 2, 78);
-    ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8a7a4a';
-    ctx.fillText('DU博了 - 你永远赚不到认知以外的钱，所以要参悟', W / 2, 94);
-
-    // 天赋与命格合并参悟（共用功德；命格卡带档位色角标）。单职业后只列道士本尊与无职业限定的条目——和尚/剑客老卡 2026-11-27 已随斩妖行残留清掉
-    const unlockables = [
-      ...Talents.DATA.filter(t => t.unlock > 0 && (!t.cls || t.cls === 'taoist')),
-      ...Origins.DATA.filter(o => o.unlock > 0),
-    ];
-    unlockables.forEach((t, i) => {
-      const col = i % 2, row = Math.floor(i / 2);
-      // 紧凑双列：15 张卡（8行）也必须全部落在返回键之上（原 76 行距挤出屏幕）
-      const x = 16 + col * 168, y = 82 + row * 58, w = 160, h = 52;
-      const isOrigin = !!t.tier;
-      const owned = isOrigin ? d.unlockedOrigins.includes(t.id) : d.unlockedTalents.includes(t.id);
-      const afford = d.merit >= t.unlock;
-      UI.button(ctx, x, y, w, h, ' ', { id: 'unl' + t.id, invisible: true });   // 全卡可点：没买的点一下也给出反馈（原来禁用态点了没反应像卡死了）
-      UI.panel(ctx, x, y, w, h, {
-        border: owned ? '#3a8a5a88' : afford ? '#7a6a3a' : '#3a3f58',
-        corner: owned ? '#66cc88' : afford ? (isOrigin ? Origins.TIER_COLOR[t.tier] : '#d9b45a') : '#555a70',
-        color1: '#181c32',
-      });
-      ctx.textAlign = 'left';
-      ctx.font = 'bold 12px "Microsoft YaHei", sans-serif';
-      ctx.fillStyle = owned ? '#2ecc71' : afford ? '#fff' : '#555a70';
-      ctx.fillText(t.cls ? `${Talents.CLS_TAG[t.cls]}·${t.name}` : t.name, x + 12, y + 15);
-      if (t.cls && isOrigin) {                           // 职业限定+档位双角标合并一行（原两标同 y 叠画）
-        ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = Origins.TIER_COLOR[t.tier];
-        ctx.fillText(Origins.TIERS[t.tier] + '·' + CONFIG.CLASSES[t.cls].name + '限定', x + w - 12, y + 15, 96);
-      } else if (t.cls) {                                // 本命线：职业角标
-        ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8a94c8';
-        ctx.fillText(CONFIG.CLASSES[t.cls].name + '限定', x + w - 12, y + 15, 70);
-      } else if (isOrigin) {
-        ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = Origins.TIER_COLOR[t.tier];
-        ctx.fillText(Origins.TIERS[t.tier] + '命格', x + w - 60, y + 15, 50);
-      }
-      ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#9aa0b5';
-      ctx.fillText(t.desc, x + 12, y + 29, w - 24);
-      ctx.font = '10px "Microsoft YaHei", sans-serif';
-      ctx.fillStyle = owned ? '#2ecc71' : '#ffd166';
-      ctx.fillText(owned ? '已参悟' : `${t.unlock} 功德`, x + 12, y + 44);
-      ctx.textAlign = 'center';
-    });
-
-    UI.button(ctx, 120, 552, 120, 40, '返回', { id: 'back', color: '#4a4480' });
-    if (this._toastUntil && performance.now() < this._toastUntil) {   // 参悟反馈条：买了/没买上都有一句话
-      ctx.font = '12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffd166';
-      ctx.fillText(this._toastText || '', W / 2, 544);
-    }
-    ctx.textAlign = 'left';
-  },
-
-  clickEnlighten(x, y) {
-    const bid = UI.hit(x, y);
-    if (bid === 'back') { Main.scene = 'menu'; return; }
-    if (bid && bid.startsWith('unl')) {
-      const rid = bid.slice(3);
-      const d = Save.data;
-      const t = Talents.byId(+rid);
-      const o = t ? null : Origins.byId(rid);
-      const item = t || o;
-      if (!item) return;
-      const owned = t ? d.unlockedTalents.includes(t.id) : d.unlockedOrigins.includes(o.id);
-      if (owned) { this._toast('已在池中 - 下局随机出现'); return; }
-      if (d.merit < item.unlock) { this._toast(`功德不足：还差 ${item.unlock - d.merit}（攒够即入池）`); return; }
-      d.merit -= item.unlock;
-      if (t) d.unlockedTalents.push(t.id); else d.unlockedOrigins.push(o.id);
-      Save.flush();
-      this._toast(`${item.name} 已入池 - ${t ? '局中心法随机出现' : '开局三选一随机出现'}（认知以内，稳了）`);   // 回答「我攒的东西什么时候生效」
-    }
-  },
-
-  _toast(text) {                                      // 参悟屏反馈条（2.5秒）
-    this._toastText = text;
-    this._toastUntil = performance.now() + 2500;
-  },
+  // （参悟屏 2026-12-02 退役：命格/天赋改「打过关底妖王逐档解锁」，见 Save.tierOpen；功德只剩命格重抽一个用途）
 
   _heroSpr() {                                        // 结算演出主角：本局模式人物（攻击形象），缺图回老豆丁
     const m = Main._lastMode;
@@ -906,10 +853,12 @@ const MenuUI = {
       if (Rogue.run && Rogue.run._waveBet) flavor.push('问你赢了输了——你说悟了');
       // 战绩评级行（关灯吃面）+输家嘲讽三连已删（用户令：抢死亡大标题的注意力，多余）
     }
-    const nTal = S.talents.length, nEq = S.equip ? S.equip.length : 0;
-    const nMisc = (S.gongfa && S.gongfa.length ? 1 : 0) + (S.items && S.items.length ? 1 : 0) + (S.newCodex && S.newCodex.length ? 1 : 0);
+    const tal = (S.talents || []).filter(e => e && e.t);   // 坏编号兜底：查不到心法的条目不画，别让整屏画到一半断掉、按钮全没（2026-12-01 实测）
+    const talEq = (S.equip || []).filter(e => e && e.it);
+    const nTal = tal.length, nEq = talEq.length;
+    const nMisc = (S.gongfa && S.gongfa.length ? 1 : 0) + (S.items && S.items.length ? 1 : 0) + (S.newCodex && S.newCodex.length ? 1 : 0) + (S.unlocked ? 2 : 0) + (S.unlockedTalent ? 2 : 0);   // 解锁那档占两行一块：金字一句 + 那张卡（命格一块、心法一块）
     const talH = nTal > 5 ? Math.ceil(nTal / 4) * 16 : nTal ? nTal * 17 : 15;   // 超过5条打包写×数字（用户定），否则屏幕装不下
-    const contentH = (S.retry || st.paid == null || (!S.win && !S.cashout) ? 21 : 42) + flavor.length * 18   // 死亡屏不再有账目行，正账只占一行     // 正账 + 梗行
+    const contentH = (!S.retry && !S.win && !S.cashout && st.paid != null ? 21 : 42) + flavor.length * 18   // 只有纯死亡屏（无重打）是「倒在了」一行；重打屏还多一行「本局功德 +0」，要按两行算——原先按一行算，面板矮 21px，末尾的功法/行囊行被挤掉（2026-12-01 实测）     // 正账 + 梗行
       + 18 + talH                                                                    // 心法节
       + 18 + (nEq ? Math.min(nEq, 4) * 16 + (nEq > 4 ? 15 : 0) : 15)                 // 装备节
       + nMisc * 16;
@@ -923,9 +872,20 @@ const MenuUI = {
     ctx.save();
     ctx.shadowColor = S.win ? 'rgba(46,204,113,0.5)' : S.cashout ? 'rgba(232,217,160,0.4)' : 'rgba(255,107,129,0.5)'; ctx.shadowBlur = 12;
     ctx.fillStyle = S.win ? '#2ecc71' : S.cashout ? '#e8d9a0' : '#ff6b81';
-    ctx.fillText(S.win ? '大的要来了' : S.cashout ? '问你赢了输了，你说悟了'
+    const title = S.win ? '大的要来了' : S.cashout ? '问你赢了输了，你说悟了'
       : S.blownUp ? '爆仓了 - 剩余不够10条命'
-      : dl || U.pick(['再来一把就回本', '输了不要紧，悟了就是赚了']), W / 2, y + 46);   // 兜底也上赌博梗，「力尽身陨」退役（用户点破）；爆仓线用自己的死题（杠杆书专属）
+      : dl || U.pick(['再来一把就回本', '输了不要紧，悟了就是赚了']);   // 兜底也上赌博梗，「力尽身陨」退役（用户点破）；爆仓线用自己的死题（杠杆书专属）
+    const titleMaxW = w - 24;
+    if (ctx.measureText(title).width <= titleMaxW) {
+      ctx.fillText(title, W / 2, y + 46);
+    } else {
+      // 挽联一行放不下（DU狗「不是修仙害了你，是这个乱世害了你啊」17 字≈323px，面板只有 300）：按标点折成两行；折不成两行就横向压进面板
+      const parts = title.match(/[^，、；。：？！]*[，、；。：？！]*/g).filter(Boolean);
+      let l1 = '', l2 = '';
+      for (const p of parts) { if (!l2 && ctx.measureText(l1 + p).width <= titleMaxW * 0.62) l1 += p; else l2 += p; }
+      if (l1 && l2 && ctx.measureText(l2).width <= titleMaxW) { ctx.fillText(l1, W / 2, y + 34); ctx.fillText(l2, W / 2, y + 58); }
+      else ctx.fillText(title, W / 2, y + 46, titleMaxW);
+    }
     ctx.restore();
     ctx.font = 'bold 13px "Microsoft YaHei", sans-serif';
     if (S.win) { ctx.fillStyle = '#ffe66d'; ctx.fillText('十局九输？你就是那十分之一', W / 2, y + 72); }   // 收手屏副标题「老实修炼，很枯燥吧？」已删（用户拍板：与怂恿弹窗「老实修仙」撞车，一张屏不重张大嘴）
@@ -956,10 +916,10 @@ const MenuUI = {
     line('本局心法：', '#8a94c4', F12B, 18);
     if (nTal > 5) {
       for (let i = 0; i < nTal; i += 4) {
-        line(S.talents.slice(i, i + 4).map(e => `${e.t.name}×${e.n}`).join('、'), '#a8b3d8', F12, 16);
+        line(tal.slice(i, i + 4).map(e => `${e.t.name}×${e.n}`).join('、'), '#a8b3d8', F12, 16);
       }
     } else if (nTal) {
-      S.talents.forEach(e => {
+      tal.forEach(e => {
         if (cy > BOT) return;
         ctx.font = F12; ctx.fillStyle = '#a8b3d8';
         ctx.fillText(`${e.t.name} ×${e.n}`, W / 2 - 64, cy, 104);
@@ -972,9 +932,9 @@ const MenuUI = {
     } else line('（无）', '#6f7590', F12, 15);
     // 装备宝物（死时穿在身上的才算「获得的」）：一件一行，多则截断报数
     line('装备宝物：', '#ffd166', F12B, 18);
-    if (S.equip && S.equip.length) {
-      S.equip.slice(0, 4).forEach(e => line(`${Equip.SLOTS[e.slot] || e.slot}·${e.it.name}`, '#ffd166', F12, 16));
-      if (S.equip.length > 4) line(`……等 ${S.equip.length - 4} 件`, '#6f7590', F12, 15);
+    if (talEq.length) {
+      talEq.slice(0, 4).forEach(e => line(`${Equip.SLOTS[e.slot] || e.slot}·${e.it.name}`, '#ffd166', F12, 16));
+      if (talEq.length > 4) line(`……等 ${talEq.length - 4} 件`, '#6f7590', F12, 15);
     } else line('（无）', '#6f7590', F12, 15);
     // 功法 / 剩余道具 / 新录图鉴：有位置就上
     if (S.gongfa && S.gongfa.length) {
@@ -987,6 +947,22 @@ const MenuUI = {
     if (S.newCodex && S.newCodex.length) {            // 死亡即进展：本局新录图鉴
       const more = S.newCodex.length > 3 ? ` 等${S.newCodex.length}条` : '';
       line('图鉴新录：' + S.newCodex.slice(0, 3).map(e => e.name).join('、') + more, '#c8a2ff', F12, 16);
+    }
+    if (S.unlocked) {                                  // 本局打过关底妖王新解锁一档（finishRun 带 unlocked）：金字一句（句子用户 2026-12-02 给）+ 掷定的那张卡（名字品阶色 + 效果，用户令）；心法同样一块（用户「解锁都提示」）
+      line('已解锁新命格', '#ffd166', F12B, 16);
+      const uo = S.unlockedId && Origins.byId(S.unlockedId);
+      if (uo && cy <= BOT) {
+        UI.richLine(ctx, [{ text: uo.name + ' - ', color: Origins.TIER_COLOR[uo.tier] || '#fff', font: F12B }, { text: uo.desc, color: '#c9cede', font: F12 }], W / 2, cy, w - 24);
+        cy += 16;
+      }
+    }
+    if (S.unlockedTalent) {
+      const ut = Talents.byId(S.unlockedTalent);
+      line('已解锁新心法', '#ffd166', F12B, 16);    // 同句换名词
+      if (ut && cy <= BOT) {
+        UI.richLine(ctx, [{ text: (ut.cls ? `${Talents.CLS_TAG[ut.cls]}·${ut.name}` : ut.name) + ' - ', color: Talents.TIER_COLOR[ut.tier] || '#fff', font: F12B }, { text: ut.desc, color: '#c9cede', font: F12 }], W / 2, cy, w - 24);
+        cy += 16;
+      }
     }
     if (S.retry) {
       UI.button(ctx, x + 24, y + h - 46, 124, 36, '我命由我不由天', { id: 'retryRoom', color: '#1f6f43', border: '#7fce9e', size: 12 });

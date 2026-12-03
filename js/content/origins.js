@@ -1,7 +1,8 @@
 // ============================================================
 // 开局命格：每次开 run 抽三选一（六档品阶加权），整局生效
 // 凡命(白)/灵命(绿)/玄命(蓝)/异命(紫)/仙命(金)/禁忌命(红)
-// 玄命以上需功德在参悟屏解锁
+// 白绿蓝开局全有；紫/金/红打过关底妖王逐档解锁，解锁是永久的（2026-12-02 用户令，参悟屏退役；见 Save.tierOpen）
+// 2026-12-02 用户拍「命格按建议改」：紫金红从多到少——紫 4→21 / 金 26→14 / 红 15→10（金降紫 17 条、红降金 5 条；名单见 2026-12-02 汇报）。心法那边的「余烬」没动（用户只说了命格）
 // 效果出口供 Talents / Events / Rogue 组合
 // ============================================================
 const Origins = {
@@ -22,17 +23,17 @@ const Origins = {
     { id: 'tiegu',   name: '铁骨凡胎', tier: 2, desc: '每波开始，护盾+1层' },
     { id: 'jianzhong', name: '剑冢悟剑', tier: 2, desc: '技能冷却 -10%' },
     // ---- 异命（紫） ----
-    { id: 'tiansha', name: '天煞孤星', tier: 3, desc: '攻击 +12%，寿命上限 -1', unlock: 300, capCut: 1 },
-    { id: 'buzhui',  name: '不堕轮回', tier: 3, desc: '每层开始回 15% 寿命', unlock: 300 },
+    { id: 'tiansha', name: '天煞孤星', tier: 3, desc: '攻击 +12%，寿命上限 -1', capCut: 1 },
+    { id: 'buzhui',  name: '不堕轮回', tier: 3, desc: '每层开始回 15% 寿命' },
     // ---- 仙命（金） ----
-    { id: 'shashen', name: '煞气护体', tier: 4, desc: '击杀回复 +6 条命', unlock: 800 },
-    { id: 'gongde',  name: '功德金身', tier: 4, desc: '击杀功德获取 +20%', unlock: 800 },
-    { id: 'xianlin', name: '仙人指路', tier: 4, desc: '移速 +15%，技能冷却 -15%', unlock: 800 },
+    { id: 'shashen', name: '煞气护体', tier: 4, desc: '击杀回复 +6 条命' },
+    { id: 'gongde',  name: '功德金身', tier: 3, desc: '击杀功德获取 +20%' },
+    { id: 'xianlin', name: '仙人指路', tier: 3, desc: '移速 +15%，技能冷却 -15%' },
     // ---- 禁忌命（红） ----
-    { id: 'tidie',   name: '禁忌·替死', tier: 5, desc: '致命伤免死回 30% 的寿命（每层一次）', unlock: 1500 },
-    { id: 'duoshe',  name: '夺舍重修', tier: 5, desc: '攻击 +25%，寿命上限 -2', unlock: 1500, capCut: 2 },
-    { id: 'nitian',  name: '逆天改命', tier: 5, desc: '寿命上限 +2，开局功德 +200', unlock: 1500 },
-    { id: 'buhua',   name: '不坏金身', tier: 4, desc: '受控时长减半，每中一次控回 1 灵力', unlock: 800 },
+    { id: 'tidie',   name: '禁忌·替死', tier: 5, desc: '致命伤免死回 30% 的寿命（每层一次）' },
+    { id: 'duoshe',  name: '夺舍重修', tier: 5, desc: '攻击 +25%，寿命上限 -2', capCut: 2 },
+    { id: 'nitian',  name: '逆天改命', tier: 5, desc: '寿命上限 +2，开局功德 +200' },
+    { id: 'buhua',   name: '不坏金身', tier: 4, desc: '受控时长减半，每中一次控回 1 灵力' },
     // ---- v9.1 反制/遭遇流批（命格管「你会遇到什么」，天赋管「遇到之后榨多少」） ----
     { id: 'shigu',   name: '蚀骨蛊', tier: 1, growth: true,
       names: ['蚀骨蛊', '蚀髓蛊', '蚀魂蛊', '万蛊图', '禁忌·万蛊'],
@@ -42,10 +43,10 @@ const Origins = {
     { id: 'tianyan', name: '天眼通', tier: 0, desc: '每波清完，先知道下一波掉什么' },
     { id: 'caixing', name: '财星照命', tier: 0, desc: '掉落偏财：补给和奇遇变多，空手变少' },
     { id: 'huofu',   name: '祸福相依', tier: 2, desc: '遇上的事收益翻倍，但每波要多杀一只' },
-    { id: 'pojun',   name: '破军星', tier: 3, desc: '攻击无视一切减伤：高防、精英硬化、妖盾全失效', unlock: 300 },
-    { id: 'cangbao', name: '藏宝鼠', tier: 3, desc: '每口宝箱都有守宝妖看着，但打开永远是双份', unlock: 300 },
-    { id: 'budexian', name: '不得闲', tier: 5, desc: '波波有事发生，就是每件事都打对折', unlock: 1500 },
-    { id: 'sangdan', name: '丧胆', tier: 5, desc: '你被控的瞬间，控你的妖也被定身1秒', unlock: 1500 },
+    { id: 'pojun',   name: '破军星', tier: 3, desc: '攻击无视一切减伤：高防、精英硬化、妖盾全失效' },
+    { id: 'cangbao', name: '藏宝鼠', tier: 3, desc: '每口宝箱都有守宝妖看着，但打开永远是双份' },
+    { id: 'budexian', name: '不得闲', tier: 5, desc: '波波有事发生，就是每件事都打对折' },
+    { id: 'sangdan', name: '丧胆', tier: 4, desc: '你被控的瞬间，控你的妖也被定身1秒' },
     // ---- 成长命格（绿起步，随波蜕变；越往后越慢：4/10/18/26 波四道坎，金→红最难破） ----
     { id: 'xuejingG', name: '血晶', tier: 1, growth: true,
       names: ['血晶', '血玉', '血珀', '血河图', '禁忌·血河'],
@@ -64,44 +65,44 @@ const Origins = {
       descs: ['移动速度 +4%', '移动速度 +8%', '移动速度 +13%', '移动速度 +19%', '移动速度 +26%'],
       thresholds: [4, 10, 18, 26] },
     // ---- v9.4 规则命格批：禁忌管「你要付什么代价」，金命管「世界给你什么方便」——条条挂活钩，鸡肋与苛刻自便 ----
-    { id: 'taozhai',    name: '禁忌·招灾', tier: 5, desc: '每波妖物都带词缀，功德获取 +40%', unlock: 1500 },
-    { id: 'xueqi',      name: '禁忌·卖命', tier: 5, desc: '翻滚无敌帧翻倍，翻滚冷却 +60%', unlock: 1500 },
-    { id: 'yaoluan',    name: '禁忌·捅妖窝', tier: 5, desc: '精英出没翻倍，终关妖王血 -20%', unlock: 1500 },
-    { id: 'sancai',     name: '禁忌·梭哈', tier: 5, desc: '结算界面上继续深入，功德散一半；事件奇遇收益翻倍', unlock: 1500 },
-    { id: 'kongshou',   name: '禁忌·苦修', tier: 5, desc: '不再掉补给，击杀功德 +1', unlock: 1500 },
-    { id: 'tanpiao',    name: '禁忌·貔貅', tier: 5, desc: '行囊扩至六格；装满后再捡的道具折成功德，只 +5', unlock: 1500 },
-    { id: 'guzhu',      name: '禁忌·手痒', tier: 5, desc: '每波都能收手，但结算界面只有两件挑', unlock: 1500 },
-    { id: 'ximing',     name: '禁忌·怕死', tier: 5, desc: '翻滚冷却 -40%，挨打后无敌帧减半', unlock: 1500 },
-    { id: 'huyufu',     name: '玉符随行', tier: 4, desc: '开局行囊自带一枚护身符', unlock: 800 },
-    { id: 'shunfeng',   name: '旗开得胜', tier: 4, desc: '每层第一波少杀 2 只，层末灵力 +1', unlock: 800 },
-    { id: 'shuangtiao', name: '挑花眼', tier: 4, desc: '收手挑宝变四选一', unlock: 800 },
-    { id: 'zhaocaijin', name: '开箱有喜', tier: 4, desc: '补给功德翻倍，附带装备品质更高', unlock: 800 },
-    { id: 'jubao',      name: '聚宝盆', tier: 4, desc: '奇遇功德翻倍', unlock: 800 },
-    { id: 'yaoxiang',   name: '药力浑厚', tier: 4, desc: '行囊里的回春丹效力 +50%', unlock: 800 },
-    { id: 'sanjia',     name: '回头客', tier: 4, desc: '妖商心情好，买丹送一颗', unlock: 800 },
-    { id: 'jianduo',    name: '长见识', tier: 4, desc: '每件事处理完，功德 +5', unlock: 800 },
-    { id: 'touzhu',     name: '灵台清明', tier: 4, desc: '每层开始灵力 +3', unlock: 800 },
-    { id: 'xueer',      name: '悟性过人', tier: 4, desc: '升级三选一变四选一', unlock: 800 },
-    { id: 'shiyi',      name: '路上捡钱', tier: 4, desc: '空手也有拾获：无事波折功德 +8', unlock: 800 },
-    { id: 'yingming',   name: '命硬', tier: 4, desc: '挨打后无敌更久（连招容错）', unlock: 800 },
-    { id: 'qinggong',   name: '轻功', tier: 4, desc: '翻滚滑得更远（+30%）', unlock: 800 },
-    { id: 'qianzhuang', name: '落袋为安', tier: 4, desc: '见好就收多带10%', unlock: 800 },
-    { id: 'yaotanmi',   name: '妖谭常客', tier: 4, desc: '怪谈更容易找上门', unlock: 800 },
-    { id: 'shuangdan',  name: '师门厚礼', tier: 4, desc: '开局师门多给一颗回春丹', unlock: 800 },
-    { id: 'wendang',    name: '先礼后兵', tier: 4, desc: '每层第一波不出精英', unlock: 800 },
-    { id: 'taotie',     name: '饕餮', tier: 4, desc: '服食任何道具，附带灵力 +1', unlock: 800 },
-    { id: 'chiyi',      name: '妖怯场', tier: 4, desc: '每波开头三秒，妖物慢半拍', unlock: 800 },
-    { id: 'shoulu',     name: '熬出头', tier: 4, desc: '撑到终关，妖王奖励 +50%', unlock: 800 },
+    { id: 'taozhai',    name: '禁忌·招灾', tier: 5, desc: '每波妖物都带词缀，功德获取 +40%' },
+    { id: 'xueqi',      name: '禁忌·卖命', tier: 5, desc: '翻滚无敌帧翻倍，翻滚冷却 +60%' },
+    { id: 'yaoluan',    name: '禁忌·捅妖窝', tier: 5, desc: '精英出没翻倍，终关妖王血 -20%' },
+    { id: 'sancai',     name: '禁忌·梭哈', tier: 5, desc: '结算界面上继续深入，功德散一半；事件奇遇收益翻倍' },
+    { id: 'kongshou',   name: '仙命·苦修', tier: 4, desc: '不再掉补给，击杀功德 +1' },
+    { id: 'tanpiao',    name: '仙命·貔貅', tier: 4, desc: '行囊扩至六格；装满后再捡的道具折成功德，只 +5' },
+    { id: 'guzhu',      name: '仙命·手痒', tier: 4, desc: '每波都能收手，但结算界面只有两件挑' },
+    { id: 'ximing',     name: '仙命·怕死', tier: 4, desc: '翻滚冷却 -40%，挨打后无敌帧减半' },
+    { id: 'huyufu',     name: '玉符随行', tier: 3, desc: '开局行囊自带一枚护身符' },
+    { id: 'shunfeng',   name: '旗开得胜', tier: 3, desc: '每层第一波少杀 2 只，层末灵力 +1' },
+    { id: 'shuangtiao', name: '挑花眼', tier: 4, desc: '收手挑宝变四选一' },
+    { id: 'zhaocaijin', name: '开箱有喜', tier: 4, desc: '补给功德翻倍，附带装备品质更高' },
+    { id: 'jubao',      name: '聚宝盆', tier: 3, desc: '奇遇功德翻倍' },
+    { id: 'yaoxiang',   name: '药力浑厚', tier: 3, desc: '行囊里的回春丹效力 +50%' },
+    { id: 'sanjia',     name: '回头客', tier: 3, desc: '妖商心情好，买丹送一颗' },
+    { id: 'jianduo',    name: '长见识', tier: 3, desc: '每件事处理完，功德 +5' },
+    { id: 'touzhu',     name: '灵台清明', tier: 3, desc: '每层开始灵力 +3' },
+    { id: 'xueer',      name: '悟性过人', tier: 4, desc: '升级三选一变四选一' },
+    { id: 'shiyi',      name: '路上捡钱', tier: 3, desc: '空手也有拾获：无事波折功德 +8' },
+    { id: 'yingming',   name: '命硬', tier: 3, desc: '挨打后无敌更久（连招容错）' },
+    { id: 'qinggong',   name: '轻功', tier: 3, desc: '翻滚滑得更远（+30%）' },
+    { id: 'qianzhuang', name: '落袋为安', tier: 3, desc: '见好就收多带10%' },
+    { id: 'yaotanmi',   name: '妖谭常客', tier: 3, desc: '怪谈更容易找上门' },
+    { id: 'shuangdan',  name: '师门厚礼', tier: 3, desc: '开局师门多给一颗回春丹' },
+    { id: 'wendang',    name: '先礼后兵', tier: 3, desc: '每层第一波不出精英' },
+    { id: 'taotie',     name: '饕餮', tier: 3, desc: '服食任何道具，附带灵力 +1' },
+    { id: 'chiyi',      name: '妖怯场', tier: 4, desc: '每波开头三秒，妖物慢半拍' },
+    { id: 'shoulu',     name: '熬出头', tier: 4, desc: '撑到终关，妖王奖励 +50%' },
     // ---- v9.6.1 金红档大规则批（2026-11-27 用户挑号 5/6/7/8 落地；1~4 号未选作废） ----
-    { id: 'hongyun', name: '禁忌·鸿运当头', tier: 5, desc: '奖励宝物×2：押一把赢到手两件，当场生效；收手时挑一件带走', unlock: 1500, modes: ['lever'] },
-    { id: 'yiya',    name: '禁忌·以牙还牙', tier: 5, desc: '挨打的瞬间反震一圈：身边小妖跟着挨一刀，杀一片', unlock: 1500 },
-    { id: 'duoshi',  name: '仙命·妖口夺食', tier: 4, desc: '带词缀的妖，死了必掉一颗奇石', unlock: 800 },
-    { id: 'duoyi',   name: '仙命·多一件', tier: 4, desc: '每波清完的结算界面，永远多摆一件宝物', unlock: 800 },
+    { id: 'hongyun', name: '禁忌·鸿运当头', tier: 5, desc: '奖励宝物×2：押一把赢到手两件，当场生效；收手时挑一件带走', modes: ['lever'] },
+    { id: 'yiya',    name: '禁忌·以牙还牙', tier: 5, desc: '挨打的瞬间反震一圈：身边小妖跟着挨一刀，杀一片' },
+    { id: 'duoshi',  name: '仙命·妖口夺食', tier: 4, desc: '带词缀的妖，死了必掉一颗奇石' },
+    { id: 'duoyi',   name: '仙命·多一件', tier: 4, desc: '每波清完的结算界面，永远多摆一件宝物' },
   ],
 
   byId(id) { return this.DATA.find(o => o.id === id); },
   has(r, id) { return !!r && (r.origin === id || r.origin2 === id); },
-  unlocked(o) { return !o.unlock || Save.data.unlockedOrigins.includes(o.id); },
+  unlocked(o) { return Save.tierOpen(o.tier); },
 
   // 成长命格：当前阶段（0=绿 … 4=红），由已过波数对阈值数出来
   gstage(r, id) {
@@ -152,7 +153,7 @@ const Origins = {
     }
   },
 
-  // 三选一：按品阶加权无放回抽 3（玄命以上只在参悟解锁后入池；开局无重抽，重玩唯一途径见过层弹窗）
+  // 三选一：按品阶加权无放回抽 3（紫/金/红打过对应关底妖王才入池；开局无重抽，重玩唯一途径见过层弹窗）
   // 难度起手分化：氪佬三金起手 / 读狗两红一金起手（难度自带的不看参悟解锁）；平民纯随机
   draw3(r) {
     const W = CONFIG.ROGUE.DRAFT_TIER_W;

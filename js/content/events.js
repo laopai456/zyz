@@ -699,6 +699,61 @@ const Events = {
         { label: '不喝', fx: r => '老妖撇撇嘴：「不喝拉倒，别挡着锅。」' },
       ],
     },
+    {
+      id: 'xuedangpu', title: '血当铺',
+      text: '暗巷口挂着盏血红灯笼，掌柜敲着算盘：「活命也能典当。押我三条命，先拿走一大笔功德——后头遇上了，还能凭票来赎压箱底的货。」',
+      cond: r => !r._pawnTag && r.hp >= 4,
+      choices: [
+        { label: '当3条命换功德', fx: r => {
+          if (r.hp < 4) return '命不够当的（至少留 1 条底命），掌柜把算盘拨回去。';
+          r.hp -= 3;
+          r._pawnTag = true;
+          const gain = Math.round(240 * Talents.evMult(r));
+          r.merit += gain;
+          return `3 条命押进柜台，换来功德 +${gain} 和一张血红当票。掌柜笑眯眯：「后头碰上了，凭票来赎好货。」`;
+        } },
+        { label: '留着命走人', fx: r => '你把命攥紧走开。掌柜在灯笼下摇摇头：「有急用再来。」' },
+      ],
+    },
+    {
+      id: 'xuedangpu_redeem', title: '血当铺 - 凭票赎物',
+      text: '那盏血红灯笼又出现在转角。掌柜从柜底托出个沉甸甸的红匣：「当票还在？拿 5 条命来，匣里的压箱底宝物归你。」',
+      cond: r => !!r._pawnTag,
+      choices: [
+        { label: '付5条命赎宝物', fx: r => {
+          if (r.hp < 6) return '命不够赎的（要留 1 条底命），掌柜把红匣扣上了。';
+          r.hp -= 5;
+          r._pawnTag = false;
+          const eq = Equip.roll(r.layer + 5);
+          Equip.putOn(r, eq);
+          return `当票化灰，5 条命换回【${eq.name}】（已装备）。` + Events.randItem(r, '掌柜顺手又塞给你一件零碎——');
+        } },
+        { label: '撕票不赎', fx: r => {
+          r._pawnTag = false;
+          return '你把当票撕成两半。掌柜笑笑：「也好，先前那三条命就归店里了。」';
+        } },
+      ],
+    },
+    {
+      id: 'gouhun_duya', title: '勾魂对押',
+      text: '路边鬼灯下支着张小桌，勾魂小鬼摇着骰子：「押 2 条命比大小——赢，我多贴你 3 条命；输，连本带利扣 4 条。敢不敢DU一把？」',
+      cond: r => r.hp >= 5,
+      choices: [
+        { label: '押2条命比点', fx: r => {
+          if (r.hp < 5) return '命不够押的，小鬼摆手赶你走。';
+          if (Math.random() < 0.45) {
+            const after = r.hp + 3, mh = Talents.maxHp(r);
+            if (after > mh) r.maxHpBonus += (after - mh);
+            r.hp = after;
+            return '骰子落地，你的点数大！小鬼骂骂咧咧吐出 3 条命。（命 +3）';
+          }
+          const lost = Math.min(r.hp - 1, 4);
+          r.hp -= lost;
+          return `点数小了一格！小鬼一把抓走 ${lost} 条命，提灯溜了。（命 -${lost}）`;
+        } },
+        { label: '不碰这局', fx: r => '你绕过鬼灯走开。小鬼在后头撇嘴：「胆小鬼。」' },
+      ],
+    },
   ],
 
 

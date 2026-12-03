@@ -12,7 +12,7 @@ const Rogue = {
       mode,                                      // 模式（v8：普通/氪佬/网贷/杠杆）
       mobMult: CONFIG.ROGUE.MODES[mode].mobMult || 1,   // 妖物强度倍率（看广告0.8/氪佬0.5/网贷2/杠杆10）
       hp: CONFIG.ROGUE.MODES[mode].hearts, maxHpBonus: 0,   // 心数按难度分化；读狗20实心=血=赌桌唯一的钱（关末不回满）
-      merit: CONFIG.ROGUE.MODES[mode].startMerit || 0, shenli: 0, contract: null,   // 读狗欠债-99999进场（还不清）；契：过第1关三选一（典当契/借据/杠杆书）；底层规则：功德为负=透支=回血道具锁死；氪佬每帧钳制恒不为负
+      merit: CONFIG.ROGUE.MODES[mode].startMerit || 0, shenli: CONFIG.ROGUE.SKILL_SHENLI, contract: null,   // 开局送10灵力=进场就能放一发技能（2026-12-03 用户拍「开局送」），之后杀妖回；读狗欠债-99999进场（还不清）；契：过第1关三选一（典当契/借据/杠杆书）；底层规则：功德为负=透支=回血道具锁死；氪佬每帧钳制恒不为负
       origin: null,                              // 开局命格（天定抽取，不可选）
       origin2: null,                             // 连锁命格（天命垂青类）
       originRerolled: false,                     // 命格重玩：过20层一次机会
@@ -239,10 +239,22 @@ const Rogue = {
     return { merit: Math.round(merit * this.leverMult(r)) };
   },
 
+  // ---- 关底妖王（2026-12-02 用户令「补上妖王」）：凡间 bossAt=[3,6] 这两关打完、跨到下一关之前先过关底妖王 ----
+  // （此前波流里只有波 30 终关赢家，第 3/6 关的妖王代码在、入口没接——紫/金两档真局里解不了）。第 10 关妖王=终关赢家走波 30，不在此列
+  bossGate(layer) {
+    const D = CONFIG.diffOf(this.run), at = D.bossAt || [];
+    return !!this.run && layer < D.layers && at.includes(layer);
+  },
+  bossInfo(layer) {                                  // 关底位次 → 名册条目（第 1 位地头蛇魔 / 第 2 位海嘴子魔）；不是关底返回 null
+    const at = CONFIG.diffOf(this.run).bossAt || [], i = at.indexOf(layer);
+    return i >= 0 ? (CONFIG.ROGUE.BOSS_LIST[i] || null) : null;
+  },
+
   // ---- 层与结算 ----
   onBossCleared() {
     const r = this.run, C = CONFIG.layerCfg(r.layer);
-    r.hp = Talents.maxHp(r);
+    if (!CONFIG.ROGUE.MODES[r.mode].empty) r.hp = Talents.maxHp(r);   // 打赢妖王寿命回满（DU狗照旧「寿命回不来」：命是它赌桌上唯一的钱）
+    r._bossBeat = r._bossBeat || {}; r._bossBeat[r.layer] = true;      // 记一笔打过：过关面板「确定」后 startNextLayer 凭这个放行，不会连环再弹一只
     if (!C.isBossLayer) {                            // 防御分支：普通层终点小额奖励
       const merit = Math.round(4 * this.yaoMult(r));
       const shenli = 2;
@@ -256,19 +268,32 @@ const Rogue = {
       shenli: CONFIG.ROGUE.BOSS.reward.shenli + Math.floor((r.yaoqi || 0) / 5),
     };
     const DL = CONFIG.diffOf(r);
+    {   // 永久解锁（2026-12-02 用户令）：打过关底妖王，紫/金/红逐档解锁；试炼局不算
+      const tier = r.trial ? 0 : Save.recordBoss(r.layer, r);
+      if (tier) {                                    // 过关面板/结算屏据此报「新解锁」+ 那张掷定的新命格、新心法（用户令「打印出随机解锁的新命格和效果」「解锁都提示」）
+        r._unlockedTier = tier;
+        r._unlockedId = Save.data.unlocks.freshId || 0;
+        r._unlockedTalent = Save.data.unlocks.freshTalent || 0;
+      }
+    }
     if (r.layer >= DL.layers) {                      // 终关妖王=玩家镜像「赢家」→ 通关（图鉴解锁「赢家」，旧三名退役）
       this.gainMerit(r, Math.round(rew.merit * (Origins.has(r, 'shoulu') ? 1.5 : 1)));   // 守路：撑到终关，妖王奖励+50%
       Codex.unlock('win_final');
-      return { win: true, bet: false, msg: `赢家授首！+${rew.merit}功德` };
+      return { win: true, bet: false, msg: `赢家授首！+${rew.merit}功德`, unlocked: r._unlockedTier || 0, unlockedId: r._unlockedId || 0, unlockedTalent: r._unlockedTalent || 0 };
     }
-    this.gainMerit(r, rew.merit);
+    const m0 = r.merit;
+    this.gainMerit(r, rew.merit);                     // 走统一收支口（读狗×3、杠杆书×1.5 在里面乘）
+    const got = r.merit - m0;                         // 面板报实入账的数（原先写基数 16，读狗实际到手 48，对不上）
     r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + rew.shenli);
-    const boss = CONFIG.ROGUE.BOSS_LIST[Math.max(0, Math.round(r.layer / CONFIG.ROGUE.BOSS_EVERY) - 1)];
+    const boss = this.bossInfo(r.layer);             // 按 bossAt 位次查名册（原先按「层号÷5」算，第 6 关会查成第 1 位地头蛇魔）
     const rec = boss && Codex.unlock(boss.slot);     // 遇到即录：图鉴死亡亦留痕
     return {
       nextLayer: r.layer + 1, gate: this.gateFor(r), bet: false,
-      msg: `${boss ? boss.name : '妖王'}伏诛！+${rew.merit}功德 +${rew.shenli}灵力` +
+      msg: `${boss ? boss.name : '妖王'}伏诛！+${got}功德 +${rew.shenli}灵力` +
            (rec ? `（图鉴已录「${boss.name}」）` : ''),
+      unlocked: r._unlockedTier || 0,
+      unlockedId: r._unlockedId || 0,
+      unlockedTalent: r._unlockedTalent || 0,
     };
   },
 
@@ -308,9 +333,13 @@ const Rogue = {
       equip: this.equipList(r),
       origin: r.origin ? Origins.byId(r.origin) : null,
       newCodex: Codex.drainNew(),                  // 本局新录图鉴（结算屏展示）
-      talents: Object.entries(r.talents).map(([id, n]) => ({ t: Talents.byId(+id), n })),
-      gongfa: (r.gongfa || []).map(id => Events.GONGFA[id].name),
-      items: (r.items || []).map(id => Events.ITEMS[id].name),
+      unlocked: r._unlockedTier || 0,              // 本局打过关底妖王新解锁的档位（结算屏报「新解锁」用；没有=0）
+      unlockedId: r._unlockedId || 0,             // 解锁那刻掷定的那张命格（结算屏报名字+效果用；没有=0）
+      unlockedTalent: r._unlockedTalent || 0,       // 解锁那刻掷定的那张心法（同上）
+      // 坏编号兜底：表里查不到的心法/功法/道具直接跳过——结算屏按这些条目逐行取名字，一个查不到的编号会让整屏画到一半断掉、按钮全没（2026-12-01 实测）
+      talents: Object.entries(r.talents).filter(([id]) => Talents.byId(+id)).map(([id, n]) => ({ t: Talents.byId(+id), n })),
+      gongfa: (r.gongfa || []).filter(id => Events.GONGFA[id]).map(id => Events.GONGFA[id].name),
+      items: (r.items || []).filter(id => Events.ITEMS[id]).map(id => Events.ITEMS[id].name),
     };
   },
 };

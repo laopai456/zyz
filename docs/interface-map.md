@@ -28,7 +28,7 @@ config → utils → audio → pixel → assets → moblook → save → origins
 | `Rogue` | js/rogue.js:4 | 局内核：开档/进层/房间配置/掷门/波次曲线/结算 |
 | `SkillFx` | js/skillfx.js:10 | 技能特效注册表：`reg(id,name,cast)` / `play(id,room,a)`，素材槽优先 |
 | `RoomScene` (class) | js/room.js:6 | 单屏战斗房：波次/门牌卡/弹窗/挂机（主玩法场景） |
-| `MenuUI` | js/menu.js | 菜单/选难度/命格/图鉴/参悟/结算等所有非 room 场景的绘制+点击 |
+| `MenuUI` | js/menu.js | 菜单/选难度/试炼场/命格三选一/图鉴/结算等所有非 room 场景的绘制+点击（参悟屏 2026-12-02 退役） |
 | `Main` | js/main.js:5 | 入口：画布/输入路由/场景切换/Run 流转/局内存档 |
 
 ## 2. 分模块明细
@@ -73,7 +73,7 @@ config → utils → audio → pixel → assets → moblook → save → origins
 ### talents（js/talents.js）
 - 状态：`DATA`(15，~60 条：共用池/职业本命 cls 限定/growth 成长 48-53/junk 垃圾 60-68/反制 70-74/转职 branch 限定 42-47)、`CLS_TAG`(133)、`FILLER`(134 香火缘)。
 - 关键函数：`byId`(136)、`gstage`(139)、`tview`(147)、`cardText`(154)、深度曲线 `depth(t,layer,H)`(163)/`horizon(run)`(175)/`stack(run,id)`(177)、`count(run,id)`(182 含 _tempTalent)、`add`(183)、`draw3(run)`(190)、属性出口 `atkMult`(226)/`atkIntMult`(234)/`speedMult`(238)/`vampHeal`(248)/`damageCut`(254)/`cdMult`(265)/`thorn`(271)/`evMult`(272)/`ccCutMult`(281)/`goldenStance`(286)/`armorPierce`(287)/`weakOnHit`(288)/`tempOn`(289)/`exeLine`(292)/`focusRamp`(293)/`chillMult`(294)/`chantRadius`(295)、`onPick(run,id)`(298)、`maxHp(run)`(311)、`atk(run)`(315)。
-- 调用方：room 90 处、rogue 23 处、equip.power(equip.js:119)、main(retryRoom 回满 main.js:327)、menu 参悟。
+- 调用方：room 90 处、rogue 23 处、equip.power(equip.js:119)、main(retryRoom 回满 main.js:327)。（menu 参悟屏 2026-12-02 退役）
 
 ### events（js/events.js）
 - 状态：`GONGFA`(8 功法表，26条：6基础+12奇功qj+8双刃shuang)、`ITEMS`(60 道具表：16件，w=随机池权重；清心/天雷/迷魂三件战斗结算在 room.js 行囊处理，use 只管纯 run 分支；读狗局回血/加心件折功德)、`POOL`(98 主事件池)、`GUAIPool`(408 妖谭池)、`CAT`(472 门牌分类 luck/risk/jump)。
@@ -149,11 +149,10 @@ config → utils → audio → pixel → assets → moblook → save → origins
 | 字段 | 初值(fresh save.js:11-20) | 含义/写点 |
 |---|---|---|
 | `ver` | 3 | 无实际迁移消费 |
-| `merit` | 0 | 元功德：参悟解锁消费(menu.js:734)、结算入账(Save.addMerit) |
+| `merit` | 0 | 元功德：命格重抽消费(Save.spendMerit，room_table.js/room.js 重抽处)、结算入账(Save.addMerit)；参悟解锁消费 2026-12-02 随参悟屏退役 |
 | `bestLayer` | 0 | recordLayer(save.js:61)，菜单展示 |
 | `sfx` | true | 音效开关 |
-| `unlockedTalents` | BASE_TALENTS 副本 | 参悟解锁入池 |
-| `unlockedOrigins` | [] | 同上 |
+| `unlocks` | loadUnlocks()（读 localStorage `zyz_unlocks`：{ boss, fresh, freshId, freshTalent }） | 永久解锁账（2026-12-02）：打过关底妖王逐档解锁（Rogue.onBossCleared → Save.recordBoss；紫=第3关妖王 / 金=第6关妖王 / 红=通关；试炼局不记）；`Save.tierOpen(tier)` 按档给命格/心法开门（白绿蓝恒开，转职系心法只认转职）；`fresh`=刚解锁那档，`freshId`=那一档里解锁当刻掷定的一张（Save.recordBoss；过关面板/结算屏报名字+效果），下一局平民开局三选一必出这同一张（MenuUI.openDraft 兑现后才清，氪佬/DU狗局不碰它）；`freshTalent`=同一档里掷定的一张心法，下一局头一次心法三选一首张必是它（Talents.draw3 兑现后才清，试炼局不碰它）。旧字段 unlockedTalents/unlockedOrigins 随参悟屏退役 |
 | `codex` | [] | 图鉴已录 id |
 | `daily` | `{date:'',amount:0}` | 今日香火：挂机累积/午夜 rollover/重抽消费 |
 | `_lossStreak` | 0 | 跨局连败计数（垂怜抽卡 :origins.js:146） |

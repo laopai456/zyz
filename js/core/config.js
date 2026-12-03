@@ -166,7 +166,7 @@ const CONFIG = {
             windupRing: 0.8, windupCharge: 0.7, windupSummon: 0.9 },
     MOBS_PER_ROOM: [3, 5],   // (已废弃，被讨伐配额制取代，留作兼容)
     XP_PER_KILL: 8, MERIT_PER_KILL: 1, SHENLI_PER_KILL: 1, SHENLI_CAP: 20,
-    SKILL_SHENLI: 10,                     // 一转后技能每次吃灵力（用户定起步值10；一转前照旧免费自动放；CD保留当节奏闸，灵力不够=哑火）
+    SKILL_SHENLI: 10,                     // 技能一次吃灵力（2026-12-03 用户定「一次10灵力」：手动长按=周身爆一圈必收，自动放也收；CD只管自动放的节奏，灵力不够=哑火）
     ELITE_WIN: { merit: 25, shenli: 3 },               // （缚妖阵已退役，字段留作兼容）
     ELITE_LOSE_PENALTY: 20,
     ELITE_TEACH: { bonusMerit: 45, bonusShenli: 3 },
@@ -220,6 +220,32 @@ const CONFIG = {
       9:  { name: '最后一舞', tag: '赢了会所嫩模，输了会所嫩模', note: '陨石又来了 - 地上烂泥滩别踩', hazard: { kind: 'meteor', int: 1.8, tele: 0.9, r: 30 }, force: ['freezer', 'rot', 'red'] },
       10: { name: '我不是DU神，谁是？' },                 // 关名收尾=DU神梗（用户拍；小写du按DU代字规归一大写）
     },
+    // 平民专属十关名（2026-12-01 用户逐字拍定；不挂DU狗赌博副题）
+    STAGE_NAMES_NORMAL: {
+      1: '莫欺少年穷',
+      2: '莫欺青年穷',
+      3: '莫欺壮年穷',
+      4: '莫欺中年穷',
+      5: '莫欺晚年穷',
+      6: '莫欺老年穷',
+      7: '死者为大',
+      8: '棺材板的震动',
+      9: '盗墓贼的眼泪',
+      10: '无',
+    },
+    // 氪佬专属十关名（2026-12-01 用户逐字拍定；不挂DU狗赌博副题）
+    STAGE_NAMES_WHALE: {
+      1: '我的超能力，就是有钱',
+      2: '你氪不过我，你信吗',
+      3: '穷人才谈取舍，富人只挑喜欢',
+      4: '今晚全场的消费由贾公子买单',
+      5: '做大事要成功，三个条件：钞票，钞票，还是钞票',
+      6: '我对钱没有兴趣',
+      7: '我交朋友不在乎他有没有钱，反正都没我有钱',
+      8: '家里没有几栋楼，谁干这个',
+      9: '努力是普通人的必修课，不是我的',
+      10: '误闯天家',
+    },
   },
 
   // ---------------- 职业（道士单职业：择角页已下架，剑客/和尚残留 2026-11-27 清） ----------------
@@ -269,6 +295,18 @@ const CONFIG = {
   },
 
   GEM_COLORS: ['#e74c3c', '#2f80c9', '#2ecc71', '#f1c40f', '#c957e6'],   // 蓝压深/紫提亮拉开色差（每色另有独立纹样兜底）
+};
+
+// 关名统一入口：平民走穷鬼十关，氪佬走有钱十关，DU狗走 STAGES 原赌博梗
+CONFIG.stageTitle = function (layer, mode) {
+  const md = mode || (typeof Rogue !== 'undefined' && Rogue.run && Rogue.run.mode);
+  if (md === 'normal' || md === 'whale') {
+    const tbl = md === 'whale' ? CONFIG.ROGUE.STAGE_NAMES_WHALE : CONFIG.ROGUE.STAGE_NAMES_NORMAL;
+    const nm = tbl && tbl[layer];
+    if (nm) return { name: nm, tag: '' };
+  }
+  const stg = CONFIG.ROGUE.STAGES && CONFIG.ROGUE.STAGES[layer];
+  return stg && stg.name ? { name: stg.name, tag: stg.tag || '' } : null;
 };
 
 // 派生数值：maxHP / 当前ATK / 升级需求
