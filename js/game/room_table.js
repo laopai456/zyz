@@ -121,14 +121,14 @@ Object.assign(RoomScene.prototype, {
       Sfx.play('event');
       return true;
     }
-    if (bid === 'bagIt') {                            // 见好就收：手货落袋（carry 槽），牌局台收场；鸿运当头先进二选一
+    if (bid === 'bagIt') {                            // 携宝转世重开（旧称见好就收，2026-12-03 用户拍改叫）：手货落袋（carry 槽），牌局台收场重开新局；鸿运当头先进二选一
       if (!M.stake || (M.cards && M.cards.stage !== 'done')) return true;
       if (M.stake.extra && !M.stake.picking) {
         M.stake.picking = true;
         return true;
       }
       this._carryWrite(M.stake.item);
-      this.float(`见好就收 - 【${M.stake.item.name}】入行囊`, '#ffd166', 180, this.mapY + 120, 12);
+      this.float(`携宝转世重开 - 【${M.stake.item.name}】入行囊`, '#ffd166', 180, this.mapY + 120, 12);
       Sfx.play('chest');
       M.stake = null; M.cards = null;
       return true;
@@ -137,7 +137,7 @@ Object.assign(RoomScene.prototype, {
       if (!M.stake || !M.stake.extra) return true;
       const it = bid === 'pickA' ? M.stake.item : M.stake.extra;
       this._carryWrite(it);
-      this.float(`见好就收 - 【${it.name}】入行囊`, '#ffd166', 180, this.mapY + 120, 12);
+      this.float(`携宝转世重开 - 【${it.name}】入行囊`, '#ffd166', 180, this.mapY + 120, 12);
       Sfx.play('chest');
       M.stake = null; M.cards = null;
       return true;
@@ -323,10 +323,10 @@ Object.assign(RoomScene.prototype, {
         UI.button(ctx, ox + ow / 2 + 7, oy + oh - 44, (ow - 42) / 2, 32, `带走「${M.stake.extra.name.split('·').pop()}」`, { id: 'pickB', size: 11, color: '#1f6f43', border: '#7fce9e' });
       } else if (M.stake) {                         // 手货收尾：见好就收 / 加注抬阶（连抬两次后加注钮消失）
         if (M.stake.raises < CONFIG.ROGUE.LEVER.RAISE_MAX) {
-          UI.button(ctx, ox + 14, oy + oh - 44, 130, 32, '见好就收', { id: 'bagIt', size: 12, color: '#1f6f43', border: '#7fce9e' });
+          UI.button(ctx, ox + 14, oy + oh - 44, 130, 32, '携宝转世重开', { id: 'bagIt', size: 12, color: '#1f6f43', border: '#7fce9e' });
           UI.button(ctx, ox + ow - 144, oy + oh - 44, 130, 32, '押1条命-升品质', { id: 'raiseIt', size: 12, enabled: Rogue.run.hp >= 2, color: '#6d4a2f', border: '#ff9f6b' });
         } else {
-          UI.button(ctx, ox + 60, oy + oh - 44, ow - 120, 32, '见好就收', { id: 'bagIt', size: 12, color: '#1f6f43', border: '#7fce9e' });
+          UI.button(ctx, ox + 60, oy + oh - 44, ow - 120, 32, '携宝转世重开', { id: 'bagIt', size: 12, color: '#1f6f43', border: '#7fce9e' });
         }
       } else {
         UI.button(ctx, ox + 60, oy + oh - 44, ow - 120, 32, (c.kind === 'heart' || c.kind === 'allin') ? '继续' : '知道了', { id: 'cardDone', size: 12 });
@@ -415,9 +415,9 @@ Object.assign(RoomScene.prototype, {
         UI.panel(ctx, x, y, w, h, { border: '#9a8a4a', corner: '#e8d9a0', color1: '#181c32' });
         ctx.textAlign = 'center';
         ctx.font = 'bold 17px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#e8d9a0';
-        ctx.fillText('见好就收', W / 2, y + 40);         // 大标题=收手屏（2026-11-28 用户拍，孤注小台同口径）
-        ctx.font = 'bold 12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffd166';   // 带走的后果用金字说清：句子用户逐字给（小台原是我自拟的一句，2026-12-02 换成和大台同一句原话）
-        ctx.fillText(`第 ${r.wave} 波 - 选择一件＝本局结束，宝物可携带至下一局`, W / 2, y + 62, w - 24);
+        ctx.fillText('携宝转世重开', W / 2, y + 40);     // 大标题=收手屏（2026-11-28 用户拍「见好就收」；2026-12-03 改「携宝转世重开」——三轮盲测三连误读「点宝物=拿了还能继续」，改叫后语义自明）
+        ctx.font = 'bold 12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffd166';   // 带走的后果用金字说清：句子用户逐字给（小台原是我自拟的一句，2026-12-02 换成和大台同一句原话；2026-12-03 用户改句）
+        ctx.fillText(`第 ${r.wave} 波 - 选择宝物后会重开，宝物可携带至下一局`, W / 2, y + 62, w - 24);
         const cw = 96, gap = 8, x0 = x + (w - (n * cw + (n - 1) * gap)) / 2, cy0 = y + 80;
         M.opts.forEach((it, i) => {                   // 货摆台面：一件一卡一「选择」（钮名 2026-12-02 用户拍「带走直接改成选择」；2026-11-25 赵姐盲测：三件货叠三条带走它=眼晕）
           const cx0 = x0 + i * (cw + gap);
@@ -450,9 +450,9 @@ Object.assign(RoomScene.prototype, {
       UI.panel(ctx, x, y, w, h, { border: gate && !M.gatePaid ? '#9a4a5a' : '#9a8a4a', corner: '#e8d9a0', color1: '#181c32' });
       ctx.textAlign = 'center';
       ctx.font = 'bold 17px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#e8d9a0';
-      ctx.fillText('见好就收', W / 2, y + 28);          // 大标题=收手屏（2026-11-28 用户拍：带走一件＝这局到头，标题明说）
-      ctx.font = 'bold 12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffd166';   // 带走的后果用金字说清（2026-12-02 赵姐第 2 轮：点「带走」以为只是挑货，结果整局结账；第 1 轮同一处也误读）：句子用户逐字给
-      ctx.fillText(`第 ${r.wave} 波 - 选择一件＝本局结束，宝物可携带至下一局`, W / 2, y + 48, w - 24);
+      ctx.fillText('携宝转世重开', W / 2, y + 28);      // 大标题=收手屏（2026-11-28 用户拍「见好就收」：带走一件＝这局到头，标题明说；2026-12-03 改「携宝转世重开」——三轮盲测三连误读「点宝物=拿了还能继续」，改叫后语义自明）
+      ctx.font = 'bold 12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffd166';   // 带走的后果用金字说清（2026-12-02 赵姐第 2 轮：点「带走」以为只是挑货，结果整局结账；第 1 轮同一处也误读）：句子用户逐字给；2026-12-03 用户改句「选择宝物后会重开」
+      ctx.fillText(`第 ${r.wave} 波 - 选择宝物后会重开，宝物可携带至下一局`, W / 2, y + 48, w - 24);
       let cy = y + 58;
       const cw = 104, gap = 8, x0 = x + (w - (n * cw + (n - 1) * gap)) / 2;
       M.opts.forEach((it, i) => {                     // 挑宝区：一件一卡一「选择」，品阶色卡面
@@ -467,7 +467,7 @@ Object.assign(RoomScene.prototype, {
         let ln = '', li = 0;
         for (const ch of Equip.affixText(it)) { ln += ch; if (ln.length >= 10 && li < 2) { ctx.fillText(ln, cx0 + cw / 2, cy + 50 + li * 13); ln = ''; li++; } }
         if (ln && li < 2) ctx.fillText(ln, cx0 + cw / 2, cy + 50 + li * 13);
-        UI.button(ctx, cx0 + 8, cy + cardH - 34, cw - 16, 26, '选择', { id: 'cd_' + i, size: 11, color: '#7a4a2a', border: '#d9b45a' });   // 钮名「带走」→「选择」（2026-12-02 用户拍；紫色「见好就收」照旧不动）
+        UI.button(ctx, cx0 + 8, cy + cardH - 34, cw - 16, 26, '选择', { id: 'cd_' + i, size: 11, color: '#7a4a2a', border: '#d9b45a' });   // 钮名「带走」→「选择」（2026-12-02 用户拍；紫色「见好就收」照旧不动=不带宝物直接结账，与「携宝转世重开」是台面上并列的两个出口）
       });
       cy += cardH + 10;
       UI.button(ctx, x + 12, cy + 4, 154, 34, '继续深入', { id: 'wa_go', enabled: !(gate && !M.gatePaid), color: '#1f6f43', border: '#7fce9e', size: 13 });

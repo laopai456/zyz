@@ -20,16 +20,19 @@ const MobLook = {
     const key = base._mlKey + '|' + stage;
     let cv = this._cache[key];
     if (cv) return cv;
-    const w = base.width, h = base.height;
+    const rw = base._white ? base._white.width : base.width,   // 真实位图尺寸：width/height 被逻辑值覆盖过（_normalize 尾巴），_white 是覆盖前烘的所以是真的
+          rh = base._white ? base._white.height : base.height;
     cv = document.createElement('canvas');
-    cv.width = w; cv.height = h;
+    cv.width = rw; cv.height = rh;
     const c = cv.getContext('2d');
-    c.drawImage(base, 0, 0, w, h);
+    c.drawImage(base, 0, 0, rw, rh);               // 2026-12-03 修：原先拿逻辑值 24×24 当画布尺寸=染色时先压瘪8倍，关2起每只妖糊一档（用户抓到「妖怪像素变模糊」）
     c.globalCompositeOperation = 'source-atop';
     c.globalAlpha = 0.34;
     c.fillStyle = this.tint(stage);
-    c.fillRect(0, 0, w, h);
+    c.fillRect(0, 0, rw, rh);
     cv._white = base._white;                       // 受击闪白沿用原剪影
+    Object.defineProperty(cv, 'width', { value: base.width });   // 逻辑尺寸覆盖回去，drawSprite 缩放数学不变
+    Object.defineProperty(cv, 'height', { value: base.height });
     this._cache[key] = cv;
     return cv;
   },

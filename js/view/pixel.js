@@ -41,6 +41,7 @@ const Pixel = {
     const h = spr.height * scale * squash;
     ctx.save();
     ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';            // 2026-12-03 补：默认 low 采样在大倍率缩放上又糊又躁（妖怪位图每帧重采样到屏上几十px）
     if (flip) { ctx.translate(x, y); ctx.scale(-1, 1); ctx.translate(-x, -y); }
     ctx.drawImage(spr, x - w / 2, y - h, w, h);
     if (flash > 0) {

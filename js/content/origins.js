@@ -78,7 +78,7 @@ const Origins = {
     { id: 'shuangtiao', name: '挑花眼', tier: 4, desc: '收手挑宝变四选一' },
     { id: 'zhaocaijin', name: '开箱有喜', tier: 4, desc: '补给功德翻倍，附带装备品质更高' },
     { id: 'jubao',      name: '聚宝盆', tier: 3, desc: '奇遇功德翻倍' },
-    { id: 'yaoxiang',   name: '药力浑厚', tier: 3, desc: '行囊里的回春丹效力 +50%' },
+    { id: 'yaoxiang',   name: '药力浑厚', tier: 3, desc: '行囊里的回春丹多补 1 条命，金疮药效力 +50%' },
     { id: 'sanjia',     name: '回头客', tier: 3, desc: '妖商心情好，买丹送一颗' },
     { id: 'jianduo',    name: '长见识', tier: 3, desc: '每件事处理完，功德 +5' },
     { id: 'touzhu',     name: '灵台清明', tier: 3, desc: '每层开始灵力 +3' },

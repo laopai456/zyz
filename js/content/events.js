@@ -59,7 +59,7 @@ const Events = {
 
   // ---- 道具（w=随机池权重，缺省1；清心/天雷/迷魂三件战斗现场结算在 room.js，use 只管纯 run 结算） ----
   ITEMS: {
-    huichun:    { name: '回春丹', desc: '回50%寿命', w: 3 },
+    huichun:    { name: '回春丹', desc: '寿命上限 +1，多 1 条命', w: 3 },
     hufu:       { name: '护身符', desc: '致命伤免死并回30%（自动）', w: 2 },
     yaodan:     { name: '妖丹',   desc: '使用：功德+25', w: 2 },
     linglu:     { name: '灵露',   desc: '使用：灵力+5', w: 3 },
@@ -99,9 +99,13 @@ const Events = {
     const debt = r.merit < 0;                            // 底层设定：功德为负=透支状态=回血道具锁死（任何模式适用；读狗开局欠400，还清自动解锁）
     if (id === 'huichun') {
       if (debt) return '功德是负的，身体透支着，回春丹也没用。';
-      const mh = Talents.maxHp(r), heal = Math.max(1, Math.round(mh * 0.5 * (1 + 0.3 * Talents.count(r, 16)) * (Origins.has(r, 'yaoxiang') ? 1.5 : 1)));   // 药匣 + 仙·药香
-      r.hp = Math.min(mh, r.hp + heal);
-      text = `回春化雾，补${heal}条命。`;
+      const extra = Origins.has(r, 'yaoxiang') ? 1 : 0;  // 药力浑厚：多补 1 条当前命（2026-12-03 用户拍「按推荐改」）；满血时顶不进的部分照孤注邀局「超上限照涨」先例顶进上限
+      const mh0 = Talents.maxHp(r), hp0 = r.hp;
+      r.maxHpBonus += 1;                                 // 2026-12-03 用户拍「甲」：回血改实打实加命（原「回50%寿命」满血时白吃还谎报，1命人物永无用武之地）
+      const after = hp0 + 1 + extra, mh1 = Talents.maxHp(r);
+      if (after > mh1) r.maxHpBonus += after - mh1;
+      r.hp = Math.min(Talents.maxHp(r), after);
+      text = `回春化雾，寿命上限 +${Talents.maxHp(r) - mh0}，多 ${r.hp - hp0} 条命。`;   // 数永远按实际涨的报，不谎报
     } else if (id === 'yaodan') {
       r.merit += Math.round(25 * Talents.evMult(r));
       text = '药力化开，功德 +25。';

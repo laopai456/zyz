@@ -50,14 +50,16 @@ const Rogue = {
   isFinalWave(wave) { return wave >= 30; },
   // 每波讨伐配额：平民基准每3波+1（波1=5 → 波28-29=13），波与波之间肉眼可见地涨；再乘 spawnMult 与 quotaGrowth——
   // 卡奴/读狗配额几何级抬升（2026-11-25 用户令「压迫感不够足」）：卡奴×1.025^波（波30≈29只）、读狗0.8底×1.03^波（波30≈26只，弃「少而凶」改压迫流）；氪佬/平民不挂生长恒定；祸福相依：事收益翻倍的代价是每波多杀一只
-  waveQuota(wave) {
+  waveQuota(wave, layer) {
     const md = CONFIG.ROGUE.MODES[this.run && this.run.mode];
     const base = (4 + Math.ceil(wave / 3)) * ((md && md.spawnMult) || 1) * (md && md.quotaGrowth ? Math.pow(md.quotaGrowth, wave - 1) : 1);
     const firstOfLayer = (wave - 1) % 3 === 0 && Origins.has(this.run, 'shunfeng') ? 2 : 0;   // 顺风局：每层第一波少杀2只
-    return Math.max(1, Math.round(base) - firstOfLayer + (Origins.has(this.run, 'huofu') ? 1 : 0));
+    let q = Math.max(1, Math.round(base) - firstOfLayer + (Origins.has(this.run, 'huofu') ? 1 : 0));
+    if (layer && this.run && this.run.mode === 'normal' && layer <= 3) q = Math.max(2, Math.round(q * 0.8));   // 平民前三关减压（2026-12-03 用户拍「稍微小心一点不会死」）：杀满开门的配额 -20%，关4起恢复
+    return q;
   },
-  waveSpeedMult(wave) { return 1 + 0.02 * (wave - 1); },   // 波次提速：平民基准每波+2%（波30≈1.6倍），全难度同一条线（难度差走 mobMult 属性差）
-  waveHpMult(wave) { return Math.pow(1.025, wave - 1); },   // 波次血量：每波×1.025（乙案，波30≈2.1倍），全难度同一条线；隐藏曲线不上屏（2026-11-29 用户拍）
+  waveSpeedMult(wave) { return 1 + 0.03 * (wave - 1); },   // 波次提速：每波+3%（波30≈1.87倍；2026-12-03 用户拍「后期整体加压」从+2%加陡，前期波数小几乎无感，难度差照旧走 mobMult 属性差）
+  waveHpMult(wave) { return Math.pow(1.035, wave - 1); },   // 波次血量：每波×1.035（波30≈2.7倍；2026-12-03 用户拍「后期整体加压」从×1.025加陡）；隐藏曲线不上屏（2026-11-29 用户拍）
 
   _enterLayer(layer) {
     const r = this.run;

@@ -272,7 +272,10 @@ const Main = {
     this.saveMidrun(cfg);                          // 房间开打前落盘（快照先于奖励，续玩重放恰好一次）
     const prev = this.room;
     this.room = new RoomScene(cfg);
-    if (prev) this.room.idle = prev.idle;          // 挂机托管跨房延续
+    if (prev) {
+      this.room.idle = prev.idle;          // 挂机托管跨房延续
+      this.room._bgShown = prev._bgShown != null ? prev._bgShown : prev.stage;   // 换景幕跨房接续：新房先亮旧景，关号变了 update 起压黑换幕（跨关重建房间也走渐变）
+    }
     this.scene = 'room';
     if (cfg.layer === 1 && !this._modeCried) {     // 模式开局宣言（首房喊一遍，规则先亮牌）
       this._modeCried = true;
@@ -328,7 +331,7 @@ const Main = {
     this.scene = 'room';
   },
 
-  // 收手：层末主动结算离场——「见好就收」的体面出口，也是「付不起=到头」的终点站
+  // 收手：层末主动结算离场——台面上「见好就收」（不带宝物）/「携宝转世重开」（点宝物，旧称见好就收，2026-12-03 用户拍改叫）两个出口共用这条结算，也是「付不起=到头」的终点站
   cashOut() {
     const res = Rogue.finishRun('cashout');
     this.settle = { ...res, cashout: true };

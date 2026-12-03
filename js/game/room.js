@@ -64,6 +64,7 @@ class RoomScene {
     this._infectedN = 0;                              // 感染妖同化计数（每房上限3）
     this._hookT = 0; this._hookBX = null; this._hookBY = null;   // 勾魂：站桩计时/基准点
     this.stageHazard = null; this._hzT = 0;
+    this._bgShown = null; this._bgFade = 0;           // 十关换景：当前亮出的关号 / 换幕压黑倒计时（跨关渐变换景用；startRoom 会从前一房接过 _bgShown）
     this.face = 1; this.moving = false;               // 朝向/移动状态（行走动效用）
     this.lungeT = 0; this.lungeVX = 0; this.lungeVY = 0;  // 攻击前冲（方向×剩余时长）
     this.swingT = 0; this.swingA0 = 0; this.swingA1 = 0;  // 挥砍弧（角度窗口随目标设定）
@@ -130,7 +131,7 @@ class RoomScene {
       this.state = 'fight';
       this.waveMode = true;                           // 单图30波：一座图刷到底，开门=推波
       this.stage = cfg.layer;
-      this.quota = Rogue.waveQuota(Rogue.run.wave);   // 每波讨伐配额按波平滑推进（3→12）；cfg.layer 本身就是关号
+      this.quota = Rogue.waveQuota(Rogue.run.wave, cfg.layer);   // 每波讨伐配额按波平滑推进（3→12）；cfg.layer 本身就是关号（layer 参与平民前三关减压）
       this.roomKills = 0;
       this._stageInit(cfg.layer);
       this._waveBanner();
@@ -180,7 +181,7 @@ class RoomScene {
         }
         if ((rr.items || []).includes('huichun') && !rr._pillHint) {
           rr._pillHint = true;
-          this.float('行囊里有颗回春丹 - 濒死时开行囊用', '#7de89a', this.px, this.py - 44, 11);
+          this.float('行囊里有颗回春丹 - 开行囊吃了多一条命', '#7de89a', this.px, this.py - 44, 11);
         }
       }
     }
@@ -268,6 +269,8 @@ class RoomScene {
       s.scale *= M.scaleMult; s.drop = 0;             // 奖励由层结算给
       s.miniboss = true;
     }
+    if (Rogue.run.mode === 'normal' && layer <= 3) s.speed *= 0.85;   // 平民前三关减压（2026-12-03 用户拍「稍微小心一点不会死」）：妖物移速 -15%，关4起恢复；关3妖王不吃这条（_spawnBoss 自建属性不走 _mobStats，2026-12-03 用户拍「妖王强度不变」）
+    // （2026-12-03 曾按「跑不出攻击范围」给自爆妖封顶玩家9折，用户同日撤回：「后期命多了其实炸也无所谓，增加难度是有趣味性的」——变种自爆 121 vs 玩家 75 的追杀压力是故意的设计，威胁性怪的强度别默认削）
     return s;
   }
 
@@ -332,7 +335,10 @@ class RoomScene {
     const remain = this.quota - this.roomKills;
     const capBase = C.spawnCap + (this.waveMode ? Math.floor((Rogue.run.wave - 1) / 5) : 0);   // 同屏上限随波放宽（波30=+5）
     let cap = (this.cfg.layer <= 2 && Rogue.run.mode !== 'lever') ? Math.min(capBase, 4) : capBase;   // 序章同屏≤4（原3玩家嫌空）；读狗要压迫感不受序章温和限制
-    if (Rogue.run.mode === 'normal') cap = Math.max(cap, 8);   // 平民同屏≥8（用户令：怪要密）
+    if (Rogue.run.mode === 'normal') {
+      if (this.cfg.layer <= 3) cap = Math.min(capBase, 5);       // 平民前三关减压（2026-12-03 用户拍「稍微小心一点不会死；同屏怪压到5只」）：同屏≤5，关4起恢复
+      else cap = Math.max(cap, 8);                               // 平民同屏≥8（用户令：怪要密），关4起恢复
+    }
     const n = Math.max(1, Math.min(C.waveSize, cap - this.mobs.length, remain));
     const list = Rogue.spawnWave(this.cfg.layer, n, this._rollModes(C));
     this._tagEliteList(list);
@@ -472,6 +478,15 @@ class RoomScene {
     if (this.hitstop > 0) { this.hitstop -= dt; return; }   // 顿帧：世界定格（打击感），一切表现一并暂停
     if (this.banner && !this.modal) { this.banner.t -= dt; if (this.banner.t <= 0) this.banner = null; }   // 弹窗定格期间不消耗横幅倒计时，关掉弹窗后完整亮出关名
     if (this.bossIntro > 0) this.bossIntro -= dt;
+    {   // 十关换景：关号变了起一轮压黑换幕（0.45s压黑→最黑那刻换图→0.45s揭黑；2026-12-03 用户拍「借妖王黑幕机件做渐变」）
+      if (this._bgShown == null) this._bgShown = this.stage;                        // 进房首帧直接亮本关景，不起幕
+      else if (this._bgShown !== this.stage && !(this._bgFade > 0)) this._bgFade = 0.9;
+      if (this._bgFade > 0) {
+        this._bgFade -= dt;
+        if (this._bgFade <= 0.45 && this._bgShown !== this.stage) this._bgShown = this.stage;   // 半程换图
+        if (this._bgFade < 0) this._bgFade = 0;
+      }
+    }
     if (this.playerFlash > 0) this.playerFlash = Math.max(0, this.playerFlash - dt * 3);
     if (this.invuln > 0) this.invuln -= dt;
     if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 26);
@@ -677,9 +692,11 @@ class RoomScene {
             this._ringFx(this.stone.x, this.stone.y, '#ffd166', 34, 0.5);
             Sfx.play('summon');
             this.float('天降奇石！', '#ffd166', this.stone.x, this.stone.y - 30, 13);
-            if (!r1._stoneTip) {                     // 头一回见奇石：把底栏「必杀」钮是干的说一遍（2026-12-02 赵姐盲测：灰钮戳一下没动静，到收摊不知道干嘛的；句子用户给）
+            if (!r1._stoneTip) {                     // 头一回见奇石：教学改弹窗（2026-12-03 用户拍「奇石的文案没看见，写成弹窗样式」——浮字在乱战里根本看不见，老周盲测两回没读到）；第二句沿用 2026-12-02 用户给的原句
               r1._stoneTip = true;
-              this.float('集齐可使用技能击杀全屏妖怪一次', '#c8a2ff', U.clamp(this.stone.x, 92, 268), this.stone.y - 10, 11);
+              this._tipQueue = this._tipQueue || [];
+              this._tipQueue.push('天降奇石 - 走近了自动拾取', '集齐可使用技能击杀全屏妖怪一次');
+              this._flushTips('fight');
             }
           } else if (this.stone.phase === 'live') {
             if (U.dist(this.px, this.py, this.stone.x, this.stone.y) < ST.pickR) {   // 走过去摸到=收集
@@ -706,7 +723,9 @@ class RoomScene {
         }
       }
       if (this.quota) {                               // 讨伐配额房：配额=房长，杀满即开门（余妖撤退，不要求清场）
-        const floorN = Rogue.run.mode === 'normal' ? 8 : (this.cfg.layer <= 2 ? Math.min(C.spawnCap, 3) : C.spawnCap);   // 单屏下限（用户令：场上始终保持的下限，死一只当场补齐；平民≥8）
+        const floorN = Rogue.run.mode === 'normal'
+          ? (this.cfg.layer <= 3 ? Math.min(C.spawnCap, 5) : 8)   // 前三关减压：补怪下限最多5；关4起恢复「平民≥8」怪要密（用户令；2026-12-03 用户拍前三关减压、同屏5只）
+          : (this.cfg.layer <= 2 ? Math.min(C.spawnCap, 3) : C.spawnCap);   // 单屏下限（用户令：场上始终保持的下限，死一只当场补齐）
         if (this.roomKills < this.quota && this.mobs.length < floorN &&
             !(Rogue.run.mode !== 'normal' && this.cfg.layer <= 2 && this.roomKills === 0)) {   // 序章杀过妖才补波：开局2只打完才进下一波（平民要密度，开局就补满）
           this._nextWave(C);
@@ -2281,7 +2300,7 @@ class RoomScene {
       Main.startNextLayer(st);
       return;
     }
-    this.quota = Rogue.waveQuota(r.wave);
+    this.quota = Rogue.waveQuota(r.wave, st);
     this.roomKills = 0;
     this._buffTagged = false;
     this.mobs.length = 0; this.mobsLeft = 0;
@@ -2705,9 +2724,11 @@ class RoomScene {
     ctx.beginPath(); ctx.rect(-ov, this.mapY - ov, W + ov * 2, this.MH + ov * 2); ctx.clip();
     ctx.fillStyle = '#23272a';
     ctx.fillRect(-ov, this.mapY - ov, W + ov * 2, this.MH + ov * 2);
-    // 地牢背景：按层段取整套场景图 cover 裁绘，压暗一档保精灵可读；缺图回退棋盘格
+    // 地牢背景：十关下行线每关一换（STAGE_BG_FILE）cover 裁绘，压暗一档保精灵可读；缺图回退旧段位表再回棋盘格
     const band = CONFIG.ROGUE.bgBand(r.layer, r.diff);
-    const bgImg = Assets.bgImgs[(CONFIG.ROGUE.BG_BAND_FILE && CONFIG.ROGUE.BG_BAND_FILE[band]) || ('bg_' + String(band).padStart(2, '0'))];
+    const bandFile = (CONFIG.ROGUE.BG_BAND_FILE && CONFIG.ROGUE.BG_BAND_FILE[band]) || ('bg_' + String(band).padStart(2, '0'));
+    const bgKey = this._bgShown != null ? this._bgShown : this.stage;
+    const bgImg = Assets.bgImgs[(CONFIG.ROGUE.STAGE_BG_FILE && CONFIG.ROGUE.STAGE_BG_FILE[bgKey]) || bandFile] || Assets.bgImgs[bandFile];
     if (bgImg) {
       const s = Math.max(W / bgImg.width, this.MH / bgImg.height);
       const dw = bgImg.width * s, dh = bgImg.height * s;
@@ -2722,6 +2743,12 @@ class RoomScene {
           ctx.fillStyle = (row + c) % 2 ? '#2d3230' : '#333835';
           ctx.fillRect(c * R.TILE, row * R.TILE + this.mapY, R.TILE, R.TILE);
         }
+    }
+    if (this._bgFade > 0) {                             // 换幕黑幕：只罩地皮不罩人（打架不断视线），借妖王出场同色
+      const p = 1 - this._bgFade / 0.9;
+      const a = (p < 0.5 ? p * 2 : (1 - p) * 2) * 0.9;
+      ctx.fillStyle = `rgba(5,6,12,${a.toFixed(3)})`;
+      ctx.fillRect(-8, this.mapY - 8, W + 16, this.MH + 16);
     }
     for (const d of this.decor) Pixel.drawSprite(ctx, Pixel.sprites[d.s], d.x, d.y, 1.4);
     if (this.walkTo) {                                  // 落点标记：脉动小圈
@@ -3155,10 +3182,10 @@ class RoomScene {
       : this.idle ? `挂机保命走位：伤害×${CONFIG.ROGUE.IDLE_DMG_MULT} - 快滑翻滚即接管`
       : '拖动走位 - 快滑翻滚（有无敌帧） - 攻击全自动', W / 2, 636);
     ctx.textAlign = 'left';
-    if (inDebt) {                                     // 透支整句：右下角常驻小牌（功德栏只挂红短标「透支」，黑带高度塞不下整句）
-      ctx.fillStyle = 'rgba(18,20,31,0.85)'; ctx.fillRect(210, 594, 142, 20);
+    if (inDebt) {                                     // 透支整句：底栏上方常驻小牌（功德栏只挂红短标「透支」，黑带高度塞不下整句）；原来贴在栏内 y594，正好盖住必杀钮面（198,586,86,40），DU狗局灰钮糊成看不清的叠影（2026-12-03 老周盲测：操作员看成「永字钮」）→ 挪到栏顶上沿
+      ctx.fillStyle = 'rgba(18,20,31,0.85)'; ctx.fillRect(210, 566, 142, 18);
       ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'right'; ctx.fillStyle = '#ff6b81';
-      ctx.fillText('透支，无法使用恢复道具', 346, 607);
+      ctx.fillText('透支，无法使用恢复道具', 346, 579);
       ctx.textAlign = 'left';
     }
 
