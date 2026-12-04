@@ -7,6 +7,7 @@ const MenuUI = {
   PAL: {
     night: '#141A33', gold: '#FFD056', goldStroke: '#B88A28', cinnabar: '#9F2822',
     ivory: '#E8E2D2', tip: '#9298AF', moon: '#FFF3C2',
+    mtMid: 'rgba(96,110,158,0.5)',   // K线山专用色（此前漏定义→canvas沿用月亮奶白，蜡烛亮得刺眼；12-04 底色融合批补上）
     SERIF: '"Noto Serif SC","Source Han Serif SC","STZhongsong","KaiTi","SimSun",serif',
     // 标题字体=马善政毛笔楷书（2026-12-04 用户拍：志莽行行书「有点绕看不清」被毙，楷书俏皮又认得清）：浏览器走 @font-face 全量（assets.js 已预热），
     // wx 走 wx.loadFont 五字子集（垫片注入 __titleFont，子集再生成命令见 adapter.js），vm/失败回退衬线
@@ -91,7 +92,12 @@ const MenuUI = {
   // ---- 共享背景：夜空 / 星 / 月 / 三层远山 / 雾 / 地面 / 萤火虫 ----
   _bg(ctx) {
     const W = CONFIG.LOGICAL_W, H = CONFIG.LOGICAL_H, t = performance.now(), P = this.PAL;
-    ctx.fillStyle = P.night; ctx.fillRect(0, 0, W, H);
+    // 夜空改连续渐变（12-04 底色融合批）：顶部最深、地平线微亮，不再整片一个死色
+    const sky = ctx.createLinearGradient(0, 0, 0, 470);
+    sky.addColorStop(0, '#101630');
+    sky.addColorStop(0.75, '#182141');
+    sky.addColorStop(1, '#1B2347');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, 470);
     // 星（惰性生成一次，低频闪烁不抢主体）
     if (!this._stars) this._stars = Array.from({ length: 46 }, () =>
       ({ x: Math.random() * W, y: Math.random() * 300, r: Math.random() * 1.2 + 0.4, tw: Math.random() * 6 }));
@@ -121,13 +127,18 @@ const MenuUI = {
     ctx.restore();
     // K线行情山：一条真·走势图，有涨有跌有断崖（赌徒眼里的远山）
     this._kSky(ctx, 470, 45, 265, P.mtMid, 22, 5);
-    // 云雾蒙版（半透明横带压在山脚）
-    ctx.fillStyle = 'rgba(160,180,230,0.07)';
-    ctx.fillRect(0, 430, W, 12); ctx.fillRect(0, 452, W, 9);
-    // 地面
-    const g = ctx.createLinearGradient(0, 470, 0, H);
-    g.addColorStop(0, '#1B2340'); g.addColorStop(1, '#10142a');
-    ctx.fillStyle = g; ctx.fillRect(0, 470, W, H - 470);
+    // 云雾蒙版改软雾带（12-04 底色融合批）：原来两条硬边横带=两道亮疤，改成一条渐入渐出
+    const fog = ctx.createLinearGradient(0, 424, 0, 468);
+    fog.addColorStop(0, 'rgba(160,180,230,0)');
+    fog.addColorStop(0.5, 'rgba(160,180,230,0.07)');
+    fog.addColorStop(1, 'rgba(160,180,230,0)');
+    ctx.fillStyle = fog; ctx.fillRect(0, 424, W, 44);
+    // 地面：从 420 起透明渐入（12-04 底色融合批）——原来 470 一条硬缝，现在山脚无缝长进地里
+    const g = ctx.createLinearGradient(0, 420, 0, H);
+    g.addColorStop(0, 'rgba(27,35,64,0)');
+    g.addColorStop((470 - 420) / (H - 420), '#1B2340');
+    g.addColorStop(1, '#10142a');
+    ctx.fillStyle = g; ctx.fillRect(0, 420, W, H - 420);
     // 萤火虫（时间驱动的漂移光点）
     ctx.fillStyle = '#ffe66d';
     for (let i = 0; i < 6; i++) {
@@ -164,7 +175,8 @@ const MenuUI = {
     const ls = v => { if ('letterSpacing' in ctx) ctx.letterSpacing = v; };
     this._bg(ctx);
 
-    // 1_Title 标题组：金光渐显 0.6s（内阴影沉一层 + 外描 + 柔光）
+    // 1_Title 标题组：金光渐显 0.6s（内阴影沉一层 + 外描 + 柔光）——12-04 用户供设计稿字样试过 logo 直贴/匾额挂件两案，
+    // 「融合不了」用户拍回退原字体（加工脚本退役留档 scripts/make_title_logo.py，捡回 logo 案时再用）
     const tk = fin(0.3, 0.9);
     if (tk > 0) {
       ctx.save();
