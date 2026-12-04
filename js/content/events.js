@@ -19,7 +19,7 @@ const Events = {
     shixue:   { name: '噬血',   desc: '普攻命中借寿2点', qj: true },
     yushuang: { name: '余霜',   desc: '技能命中后下一普攻+50%', qj: true },
     dizhen:   { name: '震地',   desc: '暴击附带0.8秒眩晕', qj: true },
-    guihuo:   { name: '鬼火',   desc: '灼杀爆火，波及60px并延烧', qj: true },
+    guihuo:   { name: '鬼火',   desc: '灼杀爆火，炸一片还会蔓延', qj: true },   // 原句「波及60px」（px=开发黑话不上屏，2026-12-03 老周第9轮词单改白话）
     hansui:   { name: '寒髓',   desc: '被减速的妖物受伤+25%', qj: true },
     bingpo:   { name: '冰爆',   desc: '定身破碎时炸一圈（0.8×攻）', qj: true },
     shezhao:  { name: '摄魂',   desc: '击杀后1.5秒内伤害+20%', qj: true },
@@ -423,22 +423,22 @@ const Events = {
       ],
     },
     {
-      id: 'dice_yao', cat: 'risk', cond: r => r.layer >= 4, title: '押坊妖骰',
-      text: '山洞里支着张骰桌，独眼妖荷官摇着骰盅：「客官，玩一把？吃喝玩乐都是赔，只有押注有来回。」',
+      id: 'dice_yao', cat: 'risk', cond: r => r.layer >= 4, title: '猜匣妖摊',
+      text: '山洞里支着张匣子摊，独眼妖商拍着木匣：「客官，猜一把？吃喝玩乐都是赔，只有猜匣有来回。」',
       choices: [
-        { label: '我押一包辣条 - 8功德（五五开）', fx: r => {
-          if (r.merit < 8) return '押金都不够，荷官斜眼看你。';
-          if (Math.random() < 0.5) { r.merit += Math.round(14 * Talents.evMult(r)); return '骰子停住——开的是你的点数！功德 +14。'; }
+        { label: '我掏一包辣条 - 8功德（五五开）', fx: r => {
+          if (r.merit < 8) return '本钱都不够，妖商斜眼看你。';
+          if (Math.random() < 0.5) { r.merit += Math.round(14 * Talents.evMult(r)); return '匣盖揭开——开的是你猜的图案！功德 +14。'; }
           r.merit -= 8;
-          return '骰子停住——荷官笑出了声。功德 -8。';
+          return '匣盖揭开——妖商笑出了声。功德 -8。';
         } },
-        { label: '押20功德 - 30%胜', fx: r => {
-          if (r.merit < 20) return '荷官掂了掂你的钱袋：「不够格。」';
-          if (Math.random() < 0.3) { r.merit += Math.round(50 * Talents.evMult(r)); return '豹！满桌妖物都静了。功德 +50。'; }
+        { label: '出20功德猜一把 - 30%胜', fx: r => {
+          if (r.merit < 20) return '妖商掂了掂你的钱袋：「不够格。」';
+          if (Math.random() < 0.3) { r.merit += Math.round(50 * Talents.evMult(r)); return '大满贯！满桌妖物都静了。功德 +50。'; }
           r.merit -= 20;
-          return '荷官收钱的手比你的眼睛还快。功德 -20。';
+          return '妖商收钱的手比你的眼睛还快。功德 -20。';
         } },
-        { label: '不玩', fx: r => '你转身就走，身后飘来一声「怂」。庄家放下助人情结，尊重你的命运。' },
+        { label: '不玩', fx: r => '你转身就走，身后飘来一声「怂」。妖商放下助人情结，尊重你的命运。' },
       ],
     },
     {
@@ -650,36 +650,36 @@ const Events = {
       ],
     },
     {
-      id: 'dangxin', title: '妖市当铺 - 当命根',
-      text: '柜后的老妖咧着嘴：「命根子也能当。利息嘛——嘿嘿，当出去的，可就长不回来了。」',
+      id: 'dangxin', title: '妖市当铺 - 当本源',
+      text: '柜后的老妖咧着嘴：「本源也能当。代价嘛——嘿嘿，当出去的，可就长不回来了。」',
       cond: r => r.mode === 'lever' || r.mode === 'whale',   // 赌狗/氪佬限定（平民心太少，扣不起）
       choices: [
-        { label: '当两条命根', fx: r => {
+        { label: '当两条本源', fx: r => {
           r.maxHpBonus -= 2;
           r.hp = Math.min(r.hp, Talents.maxHp(r));
           r.merit += Math.round(180 * Talents.evMult(r));
-          return '两条命根进了柜台，当票飘进钱袋。寿命上限 -2——长不回来了，功德 +180。';
+          return '两条本源进了柜台，当票飘进钱袋。寿命上限 -2——长不回来了，功德 +180。';
         } },
         { label: '攥紧胸口走人', fx: r => '你捂着胸口出去。老妖在背后笑：「还会回来的。」' },
       ],
     },
     {
-      id: 'xuechou', title: '桌角筹码',
-      text: '庄家收摊，桌角落下一支筹码没人收。筹身刻着小字：「按指为誓，一命换一物。」',
+      id: 'xuechou', title: '桌角骨签',
+      text: '摊主收摊，桌角落下一支骨签没人收。签身刻着小字：「按指为誓，一命换一物。」',
       cond: r => r.mode === 'lever' || r.mode === 'whale',
       choices: [
-        { label: '按指接筹', fx: r => {
+        { label: '按指接签', fx: r => {
           r.maxHpBonus -= 1;
           r.hp = Math.min(r.hp, Talents.maxHp(r));
           r.stoneHave = (r.stoneHave || 0) + 2;   // 不给宝物：随机宝物可能带hpFlat词缀净赚心上限，白嫖洞（实测+15）——改奇石充能，血换灭杀爆发
           return '指腹一按，小字亮起，一颗温热的奇石滚了出来。（寿命上限 -1，长不回来；奇石 +2）';
         } },
-        { label: '不碰它', fx: r => '筹码上的小字好像在笑。你没接。' },
+        { label: '不碰它', fx: r => '骨签上的小字好像在笑。你没接。' },
       ],
     },
     {
       id: 'rengxin', title: '没人认领的命',
-      text: '桌角滚着一条还温的命，庄家一拍惊堂木：「三局无人认领——归你了。」',
+      text: '桌角滚着一条还温的命，摊主一拍惊堂木：「三局无人认领——归你了。」',
       choices: [
         { label: '收下', fx: r => {
           r.maxHpBonus += 1;
@@ -705,7 +705,7 @@ const Events = {
     },
     {
       id: 'xuedangpu', title: '血当铺',
-      text: '暗巷口挂着盏血红灯笼，掌柜敲着算盘：「活命也能典当。押我三条命，先拿走一大笔功德——后头遇上了，还能凭票来赎压箱底的货。」',
+      text: '暗巷口挂着盏血红灯笼，掌柜敲着算盘：「活命也能典当。存我三条命，先拿走一大笔功德——后头遇上了，还能凭票来赎压箱底的货。」',
       cond: r => !r._pawnTag && r.hp >= 4,
       choices: [
         { label: '当3条命换功德', fx: r => {
@@ -714,7 +714,7 @@ const Events = {
           r._pawnTag = true;
           const gain = Math.round(240 * Talents.evMult(r));
           r.merit += gain;
-          return `3 条命押进柜台，换来功德 +${gain} 和一张血红当票。掌柜笑眯眯：「后头碰上了，凭票来赎好货。」`;
+          return `3 条命存进柜台，换来功德 +${gain} 和一张血红当票。掌柜笑眯眯：「后头碰上了，凭票来赎好货。」`;
         } },
         { label: '留着命走人', fx: r => '你把命攥紧走开。掌柜在灯笼下摇摇头：「有急用再来。」' },
       ],
@@ -739,21 +739,21 @@ const Events = {
       ],
     },
     {
-      id: 'gouhun_duya', title: '勾魂对押',
-      text: '路边鬼灯下支着张小桌，勾魂小鬼摇着骰子：「押 2 条命比大小——赢，我多贴你 3 条命；输，连本带利扣 4 条。敢不敢DU一把？」',
+      id: 'gouhun_duya', title: '勾魂猜灯',
+      text: '路边鬼灯下支着张小桌，勾魂小鬼提着灯笼：「拿 2 条命比灯苗——赢，我多贴你 3 条命；输，连本带利扣 4 条。你这辈子，有没有为修仙拼过命？」',
       cond: r => r.hp >= 5,
       choices: [
-        { label: '押2条命比点', fx: r => {
-          if (r.hp < 5) return '命不够押的，小鬼摆手赶你走。';
+        { label: '拿2条命比灯苗', fx: r => {
+          if (r.hp < 5) return '本钱不够，小鬼摆手赶你走。';
           if (Math.random() < 0.45) {
             const after = r.hp + 3, mh = Talents.maxHp(r);
             if (after > mh) r.maxHpBonus += (after - mh);
             r.hp = after;
-            return '骰子落地，你的点数大！小鬼骂骂咧咧吐出 3 条命。（命 +3）';
+            return '灯苗窜得更高，你赢了！小鬼骂骂咧咧吐出 3 条命。（命 +3）';
           }
           const lost = Math.min(r.hp - 1, 4);
           r.hp -= lost;
-          return `点数小了一格！小鬼一把抓走 ${lost} 条命，提灯溜了。（命 -${lost}）`;
+          return `灯苗矮了一截！小鬼一把抓走 ${lost} 条命，提灯溜了。（命 -${lost}）`;
         } },
         { label: '不碰这局', fx: r => '你绕过鬼灯走开。小鬼在后头撇嘴：「胆小鬼。」' },
       ],

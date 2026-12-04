@@ -40,7 +40,7 @@ http.createServer((req, res) => {
       .map(ip => `http://${ip}:8123`);
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(`<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>扫码试玩 · FX默示录</title>
+<title>扫码试玩 · 修仙不一样</title>
 <style>
 body{background:#14161f;color:#dde;font-family:Microsoft YaHei;margin:0;padding:32px;text-align:center}
 h2{color:#ffd166;margin:0 0 8px}
@@ -50,7 +50,7 @@ h2{color:#ffd166;margin:0 0 8px}
 .u{font-size:13px;color:#7fd4e8;margin-top:10px;word-break:break-all}
 .hint{font-size:12px;color:#8a94c4;margin-top:26px}
 </style>
-<h2>FX默示录 · 扫码试玩</h2>
+<h2>修仙不一样 · 扫码试玩</h2>
 <div class="tip">公网码任何手机都能扫（不限 Wi-Fi）；局域网码需要手机和电脑同一网络。每人手机各自有独立存档，互不影响。<br>测完把反馈（卡在哪/看不懂啥）发我就行。</div>
 <div class="card"><div class="qr" id="qrpub"></div><div class="u">${pubLabel} · ${pub}</div></div>
 ${urls.length ? urls.map(u => `<div class="card"><div class="qr" id="qr${urls.indexOf(u)}"></div><div class="u">局域网 · ${u}</div></div>`).join('') : '<div class="tip">没找到局域网 IP——确认电脑已联网（Wi-Fi 或网线）。</div>'}

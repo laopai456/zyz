@@ -1,6 +1,6 @@
 // ============================================================
 // 结算界面与读狗押局（waveask 弹窗）：自 room.js 拆出（2026-11-27 整理批 B）
-// 范围：挑宝带走 / 押一把 / 直接买断 / 命上桌生死局 / 品质提升 / 香火重抽——
+// 范围：挑宝带走 / 猜一把 / 直接买断 / 命上桌搏命局 / 品质提升 / 香火重抽——
 //       普通档台面与读狗押局台面的全部交互(_waveAskClick)与绘制(_drawWaveAsk)
 // 形式：RoomScene 类体在 room.js，本文件 Object.assign 原型续写；
 //       加载顺序必须晚于 room.js（index.html 已排好，勿动）。
@@ -9,7 +9,7 @@
 // ============================================================
 Object.assign(RoomScene.prototype, {
   // ---------- 读狗押局（lever 台面牌局，拍板§三之二）：一切牌局按钮必须玩家手点，托管永不代点 ----------
-  _cardDeal(kind, extra) {                            // 开一把：先掷输赢（默认五五开，孤注邀局45%）再按输赢发两张不重复的牌——牌面永远和判定自洽
+  _cardDeal(kind, extra) {                            // 开一把：先掷输赢（默认五五开，翻倍邀局45%）再按输赢发两张不重复的牌——牌面永远和判定自洽
     let mine = U.randInt(1, 13), dl = U.randInt(1, 13);
     while (dl === mine) dl = U.randInt(1, 13);
     const rate = (extra && extra.winRate != null) ? extra.winRate : 0.5;
@@ -27,7 +27,7 @@ Object.assign(RoomScene.prototype, {
 
   _cardResolve(c) {
     const M = this.modal, r = Rogue.run;
-    if (c.kind === 'item') {                          // 押一把：赢=货到手；输=货退庄家+开局扣的1心照扣+本波功德-20%
+    if (c.kind === 'item') {                          // 猜一把：赢=货到手；输=货退庄家+开局扣的1心照扣+本波功德-20%
       if (c.win) {
         M.stake = { item: c.item, raises: 0 };
         M.wonItem = true;                             // 同一结算界面只许赢一件（carry 槽只有一格）
@@ -45,7 +45,7 @@ Object.assign(RoomScene.prototype, {
         r.merit -= pen;
         Sfx.play('lose');
         this.float('输了 - 宝物退回，白扣1条命', '#ff6b81', 180, this.mapY + 120, 12);
-        this.float(`庄家扣走功德 -${pen}`, '#ff9f6b', 180, this.mapY + 144, 12);
+        this.float(`摊主扣走功德 -${pen}`, '#ff9f6b', 180, this.mapY + 144, 12);
       }
     } else if (c.kind === 'raise') {                  // 加注抬阶：赢=品阶+1重掷词条；输=心白扣，货还在手（品阶不降）
       if (c.win) {
@@ -58,20 +58,20 @@ Object.assign(RoomScene.prototype, {
         Sfx.play('lose');
         this.float('输了 - 白扣1条命，宝物还在', '#ff9f6b', 180, this.mapY + 120, 12);
       }
-    } else if (c.kind === 'allin') {                  // 孤注邀局（2026-12-01）：押一半命，赢翻倍且超出上限同步涨寿命上限，输扣半
+    } else if (c.kind === 'allin') {                  // 翻倍邀局（2026-12-01）：出一半命，赢翻倍且超出上限同步涨寿命上限，输扣半
       if (c.win) {
         const after = r.hp + 2 * c.N, mh = Talents.maxHp(r);
         if (after > mh) r.maxHpBonus += (after - mh);
         r.hp = after;
         Sfx.play('levelup');
-        this.float(`孤注邀局 - 赢 - +${c.N}条命`, '#ffe66d', 180, this.mapY + 120, 13);
+        this.float(`翻倍邀局 - 赢 - +${c.N}条命`, '#ffe66d', 180, this.mapY + 120, 13);
       } else {
         Sfx.play('hurt');
-        this.float(`孤注邀局 - 输 - 支付${c.N}条命`, '#ff6b81', 180, this.mapY + 120, 13);
+        this.float(`翻倍邀局 - 输 - 支付${c.N}条命`, '#ff6b81', 180, this.mapY + 120, 13);
       }
     } else {                                          // 心上桌：赢变2N心（净+N），输归零（开局已扣N）
-      if (c.win) { r.hp = Math.min(Talents.maxHp(r), r.hp + 2 * c.N); Sfx.play('heal'); this.float(`生死局 - 赢 - +${c.N}条命`, '#7de89a', 180, this.mapY + 120, 12); }
-      else { Sfx.play('hurt'); this.float(`生死局 - 输 - 支付${c.N}条命`, '#ff6b81', 180, this.mapY + 120, 12); }
+      if (c.win) { r.hp = Math.min(Talents.maxHp(r), r.hp + 2 * c.N); Sfx.play('heal'); this.float(`搏命局 - 赢 - +${c.N}条命`, '#7de89a', 180, this.mapY + 120, 12); }
+      else { Sfx.play('hurt'); this.float(`搏命局 - 输 - 支付${c.N}条命`, '#ff6b81', 180, this.mapY + 120, 12); }
     }
   },
 
@@ -82,11 +82,11 @@ Object.assign(RoomScene.prototype, {
 
   _leverTableClick(M, bid) {                          // 返回 true=已消费；被锁的钮点不到（置灰），这里再挡一道
     const r = Rogue.run;
-    if (bid.startsWith('stake_') || bid.startsWith('buy_')) {   // 押一把 / 直接买断：同一台面只许赢一件，赢过/买过全灰
+    if (bid.startsWith('stake_') || bid.startsWith('buy_')) {   // 猜一把 / 直接买断：同一台面只许赢一件，赢过/买过全灰
       const i = +bid.slice(bid.startsWith('stake_') ? 6 : 4);
       const it = M.opts[i];
       if (!it || M.cards || M.stake || M.wonItem) return true;
-      if (bid.startsWith('stake_')) {                 // 押一把：开局先扣1心
+      if (bid.startsWith('stake_')) {                 // 猜一把：开局先扣1心
         if (r.hp < 2) return true;                    // 扣心底线：押完必须剩1心
         r.hp -= 1;
         M.cards = this._cardDeal('item', { item: it, idx: i });
@@ -103,7 +103,7 @@ Object.assign(RoomScene.prototype, {
       }
       return true;
     }
-    if (bid === 'allin_go') {                         // 孤注邀局：DU狗非闸总台波（5/10/20/25）每台限一次，押一半命45%赢翻倍
+    if (bid === 'allin_go') {                         // 翻倍邀局：DU狗非闸总台波（5/10/20/25）每台限一次，出一半命45%赢翻倍
       if (M.cards || M.stake || M.gate || ![5, 10, 20, 25].includes(r.wave) || r._allinWave === r.wave || r.hp < 4) return true;
       const N = Math.max(2, Math.floor(r.hp / 2));
       r.hp -= N;
@@ -185,11 +185,11 @@ Object.assign(RoomScene.prototype, {
     ctx.fillText(tag, x + w / 2, y + h + 12);
   },
 
-  _drawLeverTable(ctx, M, r) {                        // 读狗总台：挑宝区（押一把/直接买断）+ 心上桌区 + 原去留/闸口/押注/重抽区
+  _drawLeverTable(ctx, M, r) {                        // 读狗总台：挑宝区（猜一把/直接买断）+ 心上桌区 + 原去留/闸口/押注/重抽区
     const W = CONFIG.LOGICAL_W, w = 340, x = (W - w) / 2;
     const gate = M.gate;
     const canRedraw = !gate && !r.originRerolled && r.layer >= CONFIG.diffOf(r).redrawAt;
-    const hasAllin = !gate && [5, 10, 20, 25].includes(r.wave);   // 孤注邀局：DU狗非闸总台波出现（不挤闸波高度）
+    const hasAllin = !gate && [5, 10, 20, 25].includes(r.wave);   // 翻倍邀局：DU狗非闸总台波出现（不挤闸波高度）
     const lock = !!M.cards;                           // 牌局进行中（含手货收尾）：台面其余按钮全部置灰
     const n = M.opts.length;
     const h = 116 + n * 56 + 58 + 60 + (hasAllin ? 46 : 0) + (gate ? 76 : 0) + 48 + (canRedraw ? 48 : 0) + 12;
@@ -200,11 +200,11 @@ Object.assign(RoomScene.prototype, {
     const stgN = CONFIG.stageTitle(r.layer, r.mode);   // 结算界面标题带关名（2026-11-30；平民/DU狗分流）
     ctx.fillText(stgN && stgN.name ? `关${r.layer} ${stgN.name} - 第 ${r.wave} 波清完了` : `第 ${r.wave} 波清完了`, W / 2, y + 28);
     ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#9aa8dd';
-    ctx.fillText('搏一搏，单车变摩托；DU一DU，摩托变路虎', W / 2, y + 48);
+    ctx.fillText('想明白修仙的意义吗？', W / 2, y + 48);
     ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';   // 押局规矩（2026-11-27 用户逐字拍板四行）
-    ctx.fillText('翻开两张牌，跟庄家比点数。你的大，宝物归你。', W / 2, y + 66, w - 24);
-    ctx.fillText('想跳过比点数，按标价直接买走。', W / 2, y + 80, w - 24);
-    ctx.fillText('比输了：宝物退回庄家，押的那条命不退，功德再扣20%（至少10）。', W / 2, y + 94, w - 24);
+    ctx.fillText('揭盖猜大小，猜对了，宝物归你。', W / 2, y + 66, w - 24);
+    ctx.fillText('不想猜，按标价直接买走。', W / 2, y + 80, w - 24);
+    ctx.fillText('猜错了：宝物退回摊主，出的那条命不退，功德再扣20%（至少10）。', W / 2, y + 94, w - 24);
     ctx.fillText('一个结算界面只许赢一件。', W / 2, y + 108, w - 24);
     let cy = y + 116;
     M.opts.forEach((it, i) => {                     // 挑宝区：货摆台面，押/买同一行（赢过一件后全部置灰）
@@ -214,27 +214,27 @@ Object.assign(RoomScene.prototype, {
       ctx.fillText(`${it.name} - ${Equip.SLOTS[it.slot] || it.slot}`, W / 2, cy + 12);
       ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f9bd4';
       ctx.fillText(Equip.affixText(it), W / 2, cy + 27, w - 40);
-      UI.button(ctx, x + 12, cy + 32, 150, 24, '押一把', { id: 'stake_' + i, size: 11, enabled: !lock && !M.wonItem && r.hp >= 2, color: '#7a4a2a', border: '#d9b45a' });
+      UI.button(ctx, x + 12, cy + 32, 150, 24, '猜一把', { id: 'stake_' + i, size: 11, enabled: !lock && !M.wonItem && r.hp >= 2, color: '#7a4a2a', border: '#d9b45a' });
       UI.button(ctx, x + w - 162, cy + 32, 150, 24, `一口价 ${cost}条命`, { id: 'buy_' + i, size: 11, enabled: !lock && !M.wonItem && r.hp >= cost + 1, color: '#4a4480' });
       cy += 56;
     });
     ctx.font = 'bold 12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ff9f6b';   // 心上桌区：台面常设押心局
-    ctx.fillText('生死局', W / 2, cy + 12);
+    ctx.fillText('搏命局', W / 2, cy + 12);
     CONFIG.ROGUE.LEVER.STAKES.forEach((N, si) => {
-      UI.button(ctx, x + 12 + si * 108, cy + 18, 100, 26, `押${N}条命`, { id: 'heart_' + N, size: 12, enabled: !lock && M.tablePlays < CONFIG.ROGUE.LEVER.TABLE_PLAY_MAX && r.hp >= N + 1, color: '#6d4a2f', border: '#ff9f6b' });
+      UI.button(ctx, x + 12 + si * 108, cy + 18, 100, 26, `出${N}条命`, { id: 'heart_' + N, size: 12, enabled: !lock && M.tablePlays < CONFIG.ROGUE.LEVER.TABLE_PLAY_MAX && r.hp >= N + 1, color: '#6d4a2f', border: '#ff9f6b' });
     });
     ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';
-    ctx.fillText('押N条命开一把生死局：赢，翻倍；输，赔光。每个结算界面最多玩三把。', W / 2, cy + 54, w - 24);
+    ctx.fillText('出N条命开一把搏命局：赢，翻倍；输，赔光。每个结算界面最多玩三把。', W / 2, cy + 54, w - 24);
     cy += 60;
-    if (hasAllin) {                                 // 孤注邀局：庄家特邀押一半命，45%翻倍（超上限照涨）
+    if (hasAllin) {                                 // 翻倍邀局：庄家特邀出一半命，45%翻倍（超上限照涨）
       const done = r._allinWave === r.wave;
       const halfN = Math.max(2, Math.floor(r.hp / 2));
-      UI.button(ctx, x + 22, cy + 2, w - 44, 26, done ? '本波孤注邀局已结' : `孤注邀局 - 押一半命（${halfN}条）`, { id: 'allin_go', enabled: !lock && !done && r.hp >= 4, size: 11, color: '#7a2234', border: '#ff6b81' });
+      UI.button(ctx, x + 22, cy + 2, w - 44, 26, done ? '本波翻倍邀局已结' : `翻倍邀局 - 出一半命（${halfN}条）`, { id: 'allin_go', enabled: !lock && !done && r.hp >= 4, size: 11, color: '#7a2234', border: '#ff6b81' });
       ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ff9f9f';
-      ctx.fillText('庄家特邀：押一半命翻牌，赢翻倍（超上限照涨），输扣半。', W / 2, cy + 38, w - 24);
+      ctx.fillText('摊主特邀：出一半命猜大小，赢翻倍（超上限照涨），输扣半。', W / 2, cy + 38, w - 24);
       cy += 46;
     }
-    UI.button(ctx, x + 12, cy + 4, 154, 34, '狂DU之渊', { id: 'wa_go', enabled: !(gate && !M.gatePaid) && !lock, color: '#1f6f43', border: '#7fce9e', size: 13 });
+    UI.button(ctx, x + 12, cy + 4, 154, 34, '邪门外道', { id: 'wa_go', enabled: !(gate && !M.gatePaid) && !lock, color: '#1f6f43', border: '#7fce9e', size: 13 });
     UI.button(ctx, x + w - 166, cy + 4, 154, 34, '见好就收', { id: 'wa_cash', enabled: !lock, color: '#4a4480', size: 13 });
     ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';
     ctx.fillText('妖气 +1，之后每波奖励更多，也更危险。', x + 89, cy + 50, 160);
@@ -248,15 +248,15 @@ Object.assign(RoomScene.prototype, {
       ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#c9b291';
       ctx.fillText(`要打此路过，留下买路钱：${gate.toll} 功德。不够？欠着照样过。`, W / 2, cy + 26, w - 36);
       UI.button(ctx, x + 12, cy + 32, 154, 28, M.gatePaid ? '已交钱' : '交买路钱', { id: 'wa_pay', enabled: !M.gatePaid && !lock, color: '#1f6f43', size: 12 });
-      UI.button(ctx, x + w - 166, cy + 32, 154, 28, '押命抵半', { id: 'wa_pledge', enabled: canPledge && !lock, color: '#6d4a2f', border: '#ff9f6b', size: 12 });
+      UI.button(ctx, x + w - 166, cy + 32, 154, 28, '以命抵半', { id: 'wa_pledge', enabled: canPledge && !lock, color: '#6d4a2f', border: '#ff9f6b', size: 12 });
       ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';
       ctx.fillText('砍掉15%寿命上限，买路钱减半。每局限两次。', W / 2, cy + 70, w - 36);
       cy += 76;
     }
     const betOn = r._waveBet === r.wave + 1;        // 押注区：扣1心，下一波的波间保底×2（与普通档同款）
-    UI.button(ctx, x + 90, cy + 2, w - 180, 28, betOn ? '已押下一波' : '押下一波', { id: 'wa_bet', enabled: !lock && r.hp > 1 && !betOn, size: 12, color: '#6d4a2f', border: '#ff9f6b' });
+    UI.button(ctx, x + 90, cy + 2, w - 180, 28, betOn ? '已定下波翻倍' : '下波翻倍', { id: 'wa_bet', enabled: !lock && r.hp > 1 && !betOn, size: 12, color: '#6d4a2f', border: '#ff9f6b' });
     ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';
-    ctx.fillText(betOn ? '已押 - 下一波奖励×2' : '扣 1 条命，下一波奖励翻倍。', W / 2, cy + 40, w - 36);
+    ctx.fillText(betOn ? '已定 - 下一波奖励×2' : '扣 1 条命，下一波奖励翻倍。', W / 2, cy + 40, w - 36);
     cy += 48;
     if (canRedraw) {                                // 功德重抽：关≥6每局一次；闸波台禁用（与普通档同款）
       const afford = Save.data.merit >= CONFIG.ROGUE.XIANG_REROLL_COST;
@@ -267,7 +267,7 @@ Object.assign(RoomScene.prototype, {
     ctx.textAlign = 'left';
   },
 
-  _drawLeverSmall(ctx, M, r) {                        // 读狗孤注小台：押一把/直接买断（无心上桌；你甘心吗照旧深入），货件数沿用小台现状
+  _drawLeverSmall(ctx, M, r) {                        // 读狗孤注小台：猜一把/直接买断（无心上桌；你甘心吗照旧深入），货件数沿用小台现状
     const W = CONFIG.LOGICAL_W, w = 320, x = (W - w) / 2;
     const lock = !!M.cards;                           // 牌局进行中（含手货收尾）：台面其余按钮全部置灰
     const n = M.opts.length;
@@ -277,9 +277,9 @@ Object.assign(RoomScene.prototype, {
     ctx.font = 'bold 17px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#e8d9a0';
     ctx.fillText(`第 ${r.wave} 波清完`, W / 2, y + 40);
     ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';   // 押局规矩（2026-11-27 用户逐字拍板四行，同总台）
-    ctx.fillText('翻开两张牌，跟庄家比点数。你的大，宝物归你。', W / 2, y + 62, w - 24);
-    ctx.fillText('想跳过比点数，按标价直接买走。', W / 2, y + 76, w - 24);
-    ctx.fillText('比输了：宝物退回庄家，押的那条命不退，功德再扣20%（至少10）。', W / 2, y + 90, w - 24);
+    ctx.fillText('揭盖猜大小，猜对了，宝物归你。', W / 2, y + 62, w - 24);
+    ctx.fillText('不想猜，按标价直接买走。', W / 2, y + 76, w - 24);
+    ctx.fillText('猜错了：宝物退回摊主，出的那条命不退，功德再扣20%（至少10）。', W / 2, y + 90, w - 24);
     ctx.fillText('一个结算界面只许赢一件。', W / 2, y + 104, w - 24);
     M.opts.forEach((it, i) => {
       const cost = Equip.BUYOUT_HEARTS[Math.min(it.tier, Equip.BUYOUT_HEARTS.length - 1)];
@@ -289,7 +289,7 @@ Object.assign(RoomScene.prototype, {
       ctx.fillText(`${it.name} - ${Equip.SLOTS[it.slot] || it.slot}`, W / 2, oy + 13);
       ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f9bd4';
       ctx.fillText(Equip.affixText(it), W / 2, oy + 31, w - 40);
-      UI.button(ctx, x + 12, oy + 38, 144, 30, '押一把', { id: 'stake_' + i, size: 11, enabled: !lock && !M.wonItem && r.hp >= 2, color: '#7a4a2a', border: '#d9b45a' });
+      UI.button(ctx, x + 12, oy + 38, 144, 30, '猜一把', { id: 'stake_' + i, size: 11, enabled: !lock && !M.wonItem && r.hp >= 2, color: '#7a4a2a', border: '#d9b45a' });
       UI.button(ctx, x + w - 156, oy + 38, 144, 30, `一口价 ${cost}条命`, { id: 'buy_' + i, size: 11, enabled: !lock && !M.wonItem && r.hp >= cost + 1, color: '#4a4480' });
     });
     UI.button(ctx, x + 70, y + 124 + n * 78 + 14, w - 140, 38, '你甘心吗', { id: 'wa_go', enabled: !lock, color: '#3d6a54', border: '#7fce9e', size: 12 });
@@ -303,9 +303,9 @@ Object.assign(RoomScene.prototype, {
     UI.panel(ctx, ox, oy, ow, oh, { border: '#9a8a4a', corner: '#e8d9a0', color1: '#1b2036' });
     ctx.textAlign = 'center';
     ctx.font = 'bold 14px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#e8d9a0';
-    ctx.fillText(c.kind === 'item' ? '押一把' : c.kind === 'raise' ? '品质提升一级' : c.kind === 'allin' ? '孤注邀局' : '生死局', ox + ow / 2, oy + 24);
+    ctx.fillText(c.kind === 'item' ? '猜一把' : c.kind === 'raise' ? '品质提升一级' : c.kind === 'allin' ? '翻倍邀局' : '搏命局', ox + ow / 2, oy + 24);
     ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#9aa8dd';
-    ctx.fillText(c.kind === 'heart' ? `押 ${c.N} 条命开一把` : c.kind === 'allin' ? `押一半命（${c.N}条）跟庄家翻牌` : c.kind === 'raise' ? '再开一把：赢，品质提升一级；输，白扣1条命' : c.item.name, ox + ow / 2, oy + 42);
+    ctx.fillText(c.kind === 'heart' ? `出 ${c.N} 条命开一把` : c.kind === 'allin' ? `出一半命（${c.N}条）跟摊主猜大小` : c.kind === 'raise' ? '再开一把：赢，品质提升一级；输，白扣1条命' : c.item.name, ox + ow / 2, oy + 42);
     const cw = 56, ch = 72;
     this._playCard(ctx, ox + ow / 2 - cw - 12, oy + 52, cw, ch, c.mine, c.stage !== 'deal', '你');
     this._playCard(ctx, ox + ow / 2 + 12, oy + 52, cw, ch, c.dl, c.stage !== 'deal', '庄');
@@ -324,7 +324,7 @@ Object.assign(RoomScene.prototype, {
       } else if (M.stake) {                         // 手货收尾：见好就收 / 加注抬阶（连抬两次后加注钮消失）
         if (M.stake.raises < CONFIG.ROGUE.LEVER.RAISE_MAX) {
           UI.button(ctx, ox + 14, oy + oh - 44, 130, 32, '携宝转世重开', { id: 'bagIt', size: 12, color: '#1f6f43', border: '#7fce9e' });
-          UI.button(ctx, ox + ow - 144, oy + oh - 44, 130, 32, '押1条命-升品质', { id: 'raiseIt', size: 12, enabled: Rogue.run.hp >= 2, color: '#6d4a2f', border: '#ff9f6b' });
+          UI.button(ctx, ox + ow - 144, oy + oh - 44, 130, 32, '出1条命-升品质', { id: 'raiseIt', size: 12, enabled: Rogue.run.hp >= 2, color: '#6d4a2f', border: '#ff9f6b' });
         } else {
           UI.button(ctx, ox + 60, oy + oh - 44, ow - 120, 32, '携宝转世重开', { id: 'bagIt', size: 12, color: '#1f6f43', border: '#7fce9e' });
         }
@@ -333,13 +333,13 @@ Object.assign(RoomScene.prototype, {
       }
     } else {
       ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#6f7590';
-      ctx.fillText(c.stage === 'deal' ? '开牌…' : '翻牌…', ox + ow / 2, oy + 158);
+      ctx.fillText(c.stage === 'deal' ? '开匣…' : '揭盖…', ox + ow / 2, oy + 158);
     }
   },
 
   _waveAskClick(M, bid) {                            // 结算界面点击分发（自 room.js onClick waveask 分支拆出，行为原样；r/gate 原是外层与方法内局部量）
     const r = Rogue.run, gate = M.gate;
-      if (r.mode === 'lever' && this._leverTableClick(M, bid)) return;   // 读狗押局：押一把/买断/心上桌/落袋/抬阶（普通档没有这些钮，永不进这里）
+      if (r.mode === 'lever' && this._leverTableClick(M, bid)) return;   // 读狗押局：猜一把/买断/心上桌/落袋/抬阶（普通档没有这些钮，永不进这里）
       if (bid.startsWith('cd_')) {                    // 挑一件=收手：localStorage+会话双写（跨刷新存活），下局开局自动上身，上完即清
         const it = M.opts[+bid.slice(3)];
         if (it) {
@@ -368,26 +368,26 @@ Object.assign(RoomScene.prototype, {
       } else if (bid === 'wa_pay') {                  // 交钱过闸：闸口波专用，付清后本台上「继续深入」解锁（读狗功德不够=赊账欠更深）
         if (!gate || M.gatePaid || !Rogue.spendMerit(r, gate.toll, r.mode === 'lever')) return;
         M.gatePaid = true;
-        this.float(r.mode === 'lever' ? `欠账过闸 -${gate.toll}（越欠越深，庄家笑纳）` : `交了买路钱 -${gate.toll}（功德没丢，庄家替你存着）`, '#ffd166', 180, 300, 13);
+        this.float(r.mode === 'lever' ? `欠账过闸 -${gate.toll}（越欠越深，债主笑纳）` : `交了买路钱 -${gate.toll}（功德没丢，山大王替你存着）`, '#ffd166', 180, 300, 13);
       } else if (bid === 'wa_pledge') {               // 押命抵半：付一成半上限血，闸费对折（每局限2次）
         if (!gate || M.gatePaid || r._pledgeLeft <= 0) return;
         const cost = Math.max(1, Math.round(Talents.maxHp(r) * CONFIG.ROGUE.PLEDGE_PCT));
         const toll = Math.ceil(gate.toll / 2);
-        if (r.hp <= cost + 1) { this.float('命不够押的 - 见好就收吧', '#ff9f9f', 180, 300, 12); return; }
-        if (r.mode !== 'lever' && r.merit < toll) { this.float('押了命也凑不齐半价 - 见好就收吧', '#ff9f9f', 180, 300, 12); return; }   // 读狗半价也赊
+        if (r.hp <= cost + 1) { this.float('命不够抵的 - 见好就收吧', '#ff9f9f', 180, 300, 12); return; }
+        if (r.mode !== 'lever' && r.merit < toll) { this.float('抵了命也凑不齐半价 - 见好就收吧', '#ff9f9f', 180, 300, 12); return; }   // 读狗半价也赊
         r.hp -= cost;
         r._pledgeLeft--;
         Rogue.spendMerit(r, toll, r.mode === 'lever');
         M.gatePaid = true;
         const cry = r._pledgeLeft === 0 ? '别人恐惧我贪婪 - 命-' + cost + ' 功德-' + toll + '，买路钱两清'
-                                        : '梭哈是一种智慧 - 命-' + cost + ' 功德-' + toll + '，买路钱两清';
+                                        : '飞升是一种智慧 - 命-' + cost + ' 功德-' + toll + '，买路钱两清';
         this.float(cry, '#ff9f6b', 180, 300, 13);
-      } else if (bid === 'wa_bet') {                  // 押下一波：扣1心，下一波的波间保底×2（终关波30没有波间结算=不算兑现）
+      } else if (bid === 'wa_bet') {                  // 下波翻倍：扣1心，下一波的波间保底×2（终关波30没有波间结算=不算兑现）
         const next = r.wave + 1;
         if (r._waveBet === next || r.hp <= 1) return;
         r.hp -= 1;
         r._waveBet = next;
-        this.float(`押下一波 - 支付1条命 - 第${next}波奖励×2`, '#ff9f6b', 180, 300, 12);
+        this.float(`下波翻倍 - 支付1条命 - 第${next}波奖励×2`, '#ff9f6b', 180, 300, 12);
       } else if (bid === 'wa_cash') {                 // 收手离场：带走净剩结算（挑宝区也可带走一件带给下一局）
         this.modal = null;
         Main.cashOut();
@@ -484,15 +484,15 @@ Object.assign(RoomScene.prototype, {
         ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#c9b291';
         ctx.fillText(`要打此路过，留下买路钱：${gate.toll} 功德。`, W / 2, cy + 26, w - 36);
         UI.button(ctx, x + 12, cy + 32, 154, 28, M.gatePaid ? '已交钱' : '交买路钱', { id: 'wa_pay', enabled: !M.gatePaid && r.merit >= gate.toll, color: '#1f6f43', size: 12 });
-        UI.button(ctx, x + w - 166, cy + 32, 154, 28, '押命抵半', { id: 'wa_pledge', enabled: canPledge, color: '#6d4a2f', border: '#ff9f6b', size: 12 });
+        UI.button(ctx, x + w - 166, cy + 32, 154, 28, '以命抵半', { id: 'wa_pledge', enabled: canPledge, color: '#6d4a2f', border: '#ff9f6b', size: 12 });
         ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';
         ctx.fillText('砍掉15%寿命上限，买路钱减半。每局限两次。', W / 2, cy + 70, w - 36);
         cy += 76;
       }
       const betOn = r._waveBet === r.wave + 1;        // 押注区：扣1心，下一波的波间保底×2（终关波30不算兑现）
-      UI.button(ctx, x + 90, cy + 2, w - 180, 28, betOn ? '已押下一波' : '押下一波', { id: 'wa_bet', enabled: r.hp > 1 && !betOn, size: 12, color: '#6d4a2f', border: '#ff9f6b' });
+      UI.button(ctx, x + 90, cy + 2, w - 180, 28, betOn ? '已定下波翻倍' : '下波翻倍', { id: 'wa_bet', enabled: r.hp > 1 && !betOn, size: 12, color: '#6d4a2f', border: '#ff9f6b' });
       ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';
-      ctx.fillText(betOn ? '已押 - 下一波奖励×2' : '扣 1 条命，下一波奖励翻倍。', W / 2, cy + 40, w - 36);
+      ctx.fillText(betOn ? '已定 - 下一波奖励×2' : '扣 1 条命，下一波奖励翻倍。', W / 2, cy + 40, w - 36);
       cy += 48;
       if (canRedraw) {                                // 功德重抽：关≥6（波16起）每局一次；闸波台禁用（不能拿重玩躲买路钱）；按钮带余额（赵姐盲测：余额全程不可见→已上钮）
         const afford = Save.data.merit >= CONFIG.ROGUE.XIANG_REROLL_COST;

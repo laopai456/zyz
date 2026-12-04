@@ -97,7 +97,7 @@ const Talents = {
     { id: 63, name: '天命所归', desc: '天道亲女儿，妖物绕行', tier: 4, max: 99, junk: 'pie' },   // 画饼：金阶卡面，无事发生
     { id: 64, name: '功德圆满', desc: '功德如山 - +88', tier: 4, max: 99, junk: 'pie' },         // 画饼：实发+8
     { id: 65, name: '富甲一方', desc: '财源滚滚来', tier: 4, max: 99, junk: 'pie' },             // 画饼：实发+3
-    { id: 66, name: '押上全部', desc: '攻 +40%，寿命只剩 1', tier: 3, max: 99, junk: 'edge' },
+    { id: 66, name: '豁出去', desc: '攻 +40%，寿命只剩 1', tier: 3, max: 99, junk: 'edge' },
     { id: 67, name: '破釜沉舟', desc: '攻 +25%，寿命上限 -3', tier: 3, max: 99, junk: 'edge', capCut: 3 },
     { id: 68, name: '借东风', desc: '移速 +30%，冷却 +30%', tier: 3, max: 99, junk: 'edge' },
     // ---- 反制系（v9.1 词缀妖控场压力的对策位） ----
@@ -107,7 +107,7 @@ const Talents = {
     { id: 73, name: '虚弱符', desc: '命中的妖移速 -15%，叠3层', tier: 1, max: 1 },
     // ---- 动态系（每关随机激活一条未拥有天赋，本关有效） ----
     { id: 74, name: '随缘', desc: '每关随机激活一条天赋（本关有效）', tier: 4, max: 1 },
-    { id: 75, name: '命硬', desc: '寿命上限 +3/层（DU狗·氪佬限定）', tier: 6, max: 2, modes: ['lever', 'whale'],
+    { id: 75, name: '命硬', desc: '寿命上限 +3/层（邪修·仙二代限定）', tier: 6, max: 2, modes: ['lever', 'whale'],
       v: s => `寿命上限+${Math.round(3 * s)}` },   // 七彩首条：命是赌本，氪佬吃复活的肉盾盘
     // ---- 转职系天赋（branch 限定：一转后入池，系内三流派共用） ----
     { id: 42, name: '敕令', desc: '技能伤害 +20%',             tier: 3, max: 1, branch: 'fu' },
@@ -325,7 +325,7 @@ const Talents = {
     if (this.bloodRage(run) && run.hp < this.maxHp(run) * 0.5) a *= 1.15;
     a *= 1 + 0.25 * this.stack(run, 23);              // 破军（红）：基础值高，随深度衰减
     const md = CONFIG.ROGUE.MODES[run.mode];
-    if (md && md.atkMult) a *= md.atkMult;            // 档位刀补（读狗2.5×：妖物10×血，刀跟着翻，技能/斩杀全 inherit）
+    if (md && md.atkMult) a *= md.atkMult;            // 档位刀补（读狗2.5×：妖物2×血，刀跟着翻，技能/斩杀全 inherit——2026-12-04 血墙从15×降到2×）
     if (run._zhuxingWave === run.wave) a *= 1.25;     // 壮行酒：本波+25%，跨波自动失效
     return Math.round(a);
   },

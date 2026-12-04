@@ -615,24 +615,51 @@ const Pixel = {
         },
       });
     }
-    // ================= 赌博道具小摆件（2026-12-01 用户拍：主菜单不放人物，放赌桌散件——牌/骰/麻将/钱/虚拟币/潮鞋/刀皮贴纸/球类） =================
-    function paintPropCard(c) {                          // 纸牌一对：后垫牌 + 红心前排
+    // ================= 潮玩小摆件（2026-12-01 用户拍：主菜单不放人物放道具——牌/骰/麻将/钱/虚拟币/潮鞋/刀皮贴纸/球类；12-04 用户拍骰子/纸牌修仙化=葫芦/符纸+按钮签筒） =================
+    function paintPropFu(c) {                            // 符纸两张：后垫符 + 朱砂符文前排
       c.save(); c.translate(10.5, 17.5); c.rotate(-0.2);
-      shape(c, () => rr(c, -6.5, -9, 13, 18, 2), '#dfe6f2', OUT, 1);
+      shape(c, () => rr(c, -6.5, -9, 13, 18, 2), '#e9d9a8', OUT, 1);
       c.restore();
       c.save(); c.translate(20, 15); c.rotate(0.14);
-      shape(c, () => rr(c, -6.5, -9, 13, 18, 2), '#f6f8fc', OUT, 1);
-      c.fillStyle = '#d9302a'; c.beginPath();
-      c.moveTo(0, 4.2); c.bezierCurveTo(-4.4, -0.8, -2.4, -4, 0, -1.4);
-      c.bezierCurveTo(2.4, -4, 4.4, -0.8, 0, 4.2); c.fill();
+      shape(c, () => rr(c, -6.5, -9, 13, 18, 2), lg(c, -6.5, -9, 6.5, 9, [[0, '#f6e8bd'], [1, '#e8d49a']]), OUT, 1);
+      c.strokeStyle = '#c8202a'; c.lineWidth = 1.2; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(0, -5.5); c.lineTo(0, 5.5); c.stroke();
+      c.beginPath(); c.moveTo(-3, -3); c.lineTo(3, -1.2); c.moveTo(3, 1.2); c.lineTo(-3, 3); c.stroke();
+      c.fillStyle = '#c8202a'; c.beginPath(); c.arc(0, 4.6, 1.2, 0, Math.PI * 2); c.fill();
       c.restore();
     }
-    function paintPropDie(c) {                           // 色子：白五点
-      shape(c, () => rr(c, 7, 7, 18, 18, 4), lg(c, 7, 7, 25, 25, [[0, '#ffffff'], [1, '#d8dde8']]), OUT, 1.1);
-      c.fillStyle = '#232030';
-      for (const [px, py] of [[12, 12], [20, 12], [16, 16], [12, 20], [20, 20]]) {
-        c.beginPath(); c.ellipse(px, py, 1.7, 1.7, 0, 0, Math.PI * 2); c.fill();
+    function paintPropGourd(c) {                         // 葫芦：红身金塞系绳
+      shape(c, () => { c.ellipse(16, 20, 9, 7.5, 0, 0, Math.PI * 2); },
+        lg(c, 7, 13, 25, 27, [[0, '#e8574a'], [1, '#b3281f']]), OUT, 1.1);
+      shape(c, () => { c.ellipse(16, 11.5, 5.2, 4.6, 0, 0, Math.PI * 2); },
+        lg(c, 11, 7, 21, 16, [[0, '#f07a68'], [1, '#c8392e']]), OUT, 1);
+      shape(c, () => rr(c, 13.6, 5.6, 4.8, 3.4, 1.2), '#e0a52e', OUT, 0.9);
+      c.strokeStyle = '#e0a52e'; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(16, 5.6); c.quadraticCurveTo(19.5, 2.8, 22, 4.4); c.stroke();
+      c.fillStyle = 'rgba(255,232,160,0.55)';
+      c.beginPath(); c.ellipse(12.8, 18.5, 1.6, 2.4, -0.5, 0, Math.PI * 2); c.fill();
+    }
+    function paintPropQiantong(c) {                      // 签筒：竹筒签束，一支签弹出
+      c.strokeStyle = '#a8875a'; c.lineWidth = 1.6; c.lineCap = 'round';
+      for (const [sx, sy, ex, ey] of [[11, 12, 9.4, 5.5], [16, 11, 16, 4], [21, 12, 22.6, 5.5]]) {
+        c.beginPath(); c.moveTo(sx, sy); c.lineTo(ex, ey); c.stroke();
       }
+      c.fillStyle = '#d9302a'; c.beginPath(); c.arc(16, 4, 1.1, 0, Math.PI * 2); c.fill();
+      shape(c, () => {
+        c.moveTo(9, 13); c.lineTo(23, 13); c.lineTo(21.6, 27); c.lineTo(10.4, 27); c.closePath();
+      }, lg(c, 9, 13, 23, 27, [[0, '#e2cf9e'], [1, '#b3985f']]), OUT, 1.1);
+      c.strokeStyle = '#8f753f'; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(9.8, 18); c.lineTo(22.2, 18); c.moveTo(10.2, 22.5); c.lineTo(21.8, 22.5); c.stroke();
+      shape(c, () => { c.ellipse(16, 13, 7, 2.2, 0, 0, Math.PI * 2); },
+        lg(c, 9, 11, 23, 15, [[0, '#f2e4b8'], [1, '#cdb27a']]), OUT, 1);
+      c.fillStyle = '#d9302a'; c.fillRect(10.2, 14.6, 11.6, 2.2);
+      c.fillStyle = '#ffe08a'; c.fillRect(14.6, 14.6, 2.8, 2.2);
+    }
+    function paintPropQian(c) {                          // 单签：竹签一支朱砂头
+      shape(c, () => rr(c, 13.6, 4, 4.8, 24, 2.2), lg(c, 13.6, 4, 18.4, 28, [[0, '#e2cf9e'], [1, '#b3985f']]), OUT, 1);
+      c.fillStyle = '#d9302a'; c.beginPath(); c.arc(16, 7.5, 1.5, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#8f753f'; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(14, 16); c.lineTo(18, 16); c.stroke();
     }
     function paintPropMahjong(c) {                       // 麻将两张：红中 + 垫牌
       c.save(); c.translate(10, 17); c.rotate(-0.15);
@@ -651,16 +678,18 @@ const Pixel = {
       c.fillStyle = '#8a5a12'; c.fillRect(15.6, 10.6, 6.8, 6.8);
       c.fillStyle = '#ffe08a'; c.fillRect(16.8, 11.8, 4.4, 4.4);
     }
-    function paintPropCrypto(c) {                        // 虚拟货币：暗底金币'B'上下两叉
-      shape(c, () => { c.ellipse(16, 17, 10.5, 10.5, 0, 0, Math.PI * 2); },
-        lg(c, 6, 7, 26, 27, [[0, '#3a3450'], [1, '#1c1830']]), OUT, 1.1);
-      c.save(); c.strokeStyle = '#f2cf6e'; c.lineWidth = 1.4;
-      c.beginPath(); c.ellipse(16, 17, 8.2, 8.2, 0, 0, Math.PI * 2); c.stroke(); c.restore();
-      c.fillStyle = '#f2cf6e'; c.font = 'bold 13px "Microsoft YaHei", sans-serif';
-      c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.fillText('B', 16, 17.5);
-      c.fillRect(13.2, 9.2, 1.2, 2.6); c.fillRect(17.6, 9.2, 1.2, 2.6);
-      c.fillRect(13.2, 22.4, 1.2, 2.6); c.fillRect(17.6, 22.4, 1.2, 2.6);
+    function paintPropLingshi(c) {                       // 灵石：青碧晶石+亮棱两粒星
+      shape(c, () => {
+        c.moveTo(9, 24); c.lineTo(6, 15); c.lineTo(11, 7.5); c.lineTo(21, 7.5); c.lineTo(26, 15); c.lineTo(23, 24); c.closePath();
+      }, lg(c, 6, 7.5, 26, 24, [[0, '#9df2df'], [1, '#27a08b']]), OUT, 1.1);
+      shape(c, () => {
+        c.moveTo(11, 7.5); c.lineTo(21, 7.5); c.lineTo(23.5, 12.5); c.lineTo(8.5, 12.5); c.closePath();
+      }, '#d2fcf0', OUT, 0.9);
+      c.fillStyle = '#eafffa';
+      c.beginPath(); c.ellipse(13.5, 18.5, 1.5, 2.6, -0.4, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#fff';
+      c.beginPath(); c.arc(6, 6, 0.9, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(26.5, 6, 0.7, 0, Math.PI * 2); c.fill();
     }
     function paintPropSticker(c) {                       // 贴纸：金圆底红星
       shape(c, () => { c.ellipse(16, 17, 9.5, 9.5, 0, 0, Math.PI * 2); }, '#ffdf6b', OUT, 1.1);
@@ -732,11 +761,12 @@ const Pixel = {
       this.sprites[name] = this.bakeArt(48, 48, fn);
     for (const [m, P] of Object.entries(TAOIST_MODES))   // 三模式换色皮：场上小豆丁按 Rogue.run.mode 取 taoist_{mode}，缺皮回 base
       if (m !== 'base') this.sprites['taoist_' + m] = this.bakeArt(48, 48, (c) => paintTaoist(c, P));
-    const PROPS = {                                      // 赌桌散件（主菜单亮相用）
-      prop_card: paintPropCard, prop_die: paintPropDie, prop_mahjong: paintPropMahjong,
-      prop_coin: paintPropCoin, prop_crypto: paintPropCrypto, prop_sticker: paintPropSticker,
+    const PROPS = {                                      // 潮玩散件（主菜单亮相+开局钮签筒用）
+      prop_fu: paintPropFu, prop_gourd: paintPropGourd, prop_mahjong: paintPropMahjong,
+      prop_coin: paintPropCoin, prop_lingshi: paintPropLingshi, prop_sticker: paintPropSticker,
       prop_sneaker: paintPropSneaker, prop_knife: paintPropKnife,
       prop_soccer: paintPropSoccer, prop_bball: paintPropBasketball,
+      prop_qiantong: paintPropQiantong, prop_qian: paintPropQian,
     };
     for (const [name, fn] of Object.entries(PROPS))
       this.sprites[name] = this.bakeArt(32, 32, fn);

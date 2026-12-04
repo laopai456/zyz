@@ -68,7 +68,7 @@ const Origins = {
     { id: 'taozhai',    name: '禁忌·招灾', tier: 5, desc: '每波妖物都带词缀，功德获取 +40%' },
     { id: 'xueqi',      name: '禁忌·卖命', tier: 5, desc: '翻滚无敌帧翻倍，翻滚冷却 +60%' },
     { id: 'yaoluan',    name: '禁忌·捅妖窝', tier: 5, desc: '精英出没翻倍，终关妖王血 -20%' },
-    { id: 'sancai',     name: '禁忌·梭哈', tier: 5, desc: '结算界面上继续深入，功德散一半；事件奇遇收益翻倍' },
+    { id: 'sancai',     name: '禁忌·飞升', tier: 5, desc: '结算界面上继续深入，功德散一半；事件奇遇收益翻倍' },
     { id: 'kongshou',   name: '仙命·苦修', tier: 4, desc: '不再掉补给，击杀功德 +1' },
     { id: 'tanpiao',    name: '仙命·貔貅', tier: 4, desc: '行囊扩至六格；装满后再捡的道具折成功德，只 +5' },
     { id: 'guzhu',      name: '仙命·手痒', tier: 4, desc: '每波都能收手，但结算界面只有两件挑' },
@@ -94,7 +94,7 @@ const Origins = {
     { id: 'chiyi',      name: '妖怯场', tier: 4, desc: '每波开头三秒，妖物慢半拍' },
     { id: 'shoulu',     name: '熬出头', tier: 4, desc: '撑到终关，妖王奖励 +50%' },
     // ---- v9.6.1 金红档大规则批（2026-11-27 用户挑号 5/6/7/8 落地；1~4 号未选作废） ----
-    { id: 'hongyun', name: '禁忌·鸿运当头', tier: 5, desc: '奖励宝物×2：押一把赢到手两件，当场生效；收手时挑一件带走', modes: ['lever'] },
+    { id: 'hongyun', name: '禁忌·鸿运当头', tier: 5, desc: '奖励宝物×2：猜一把赢到手两件，当场生效；收手时挑一件带走', modes: ['lever'] },
     { id: 'yiya',    name: '禁忌·以牙还牙', tier: 5, desc: '挨打的瞬间反震一圈：身边小妖跟着挨一刀，杀一片' },
     { id: 'duoshi',  name: '仙命·妖口夺食', tier: 4, desc: '带词缀的妖，死了必掉一颗奇石' },
     { id: 'duoyi',   name: '仙命·多一件', tier: 4, desc: '每波清完的结算界面，永远多摆一件宝物' },

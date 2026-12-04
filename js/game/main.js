@@ -65,7 +65,7 @@ const Main = {
         // 底栏键按下即响应：濒死抢救开行囊不等人（弹窗开着时底栏不响应，防穿透顶掉弹窗）
         const bid = UI.hit(x, y);
         if (this._tapLocked()) return;                 // 刚切过屏：连点的尾巴不碰底栏（防「合上→又打开」）
-        if (!this.room.modal && (bid === 'bagBtn' || bid === 'idleBtn' || bid === 'ultBtn')) {
+        if (!this.room.modal && (bid === 'eqBtn' || bid === 'trBtn' || bid === 'bagBtn' || bid === 'ultBtn')) {
           this.room.onClick(x, y);
           this._held = true;                    // 松手不再当点按：防开→合二连
           return;
@@ -240,6 +240,7 @@ const Main = {
       let carry = Save.data._carry;
       if (!carry) { try { carry = JSON.parse(localStorage.getItem('zyz_carry') || 'null'); } catch (e) { carry = null; } }
       if (carry && carry.slot) {
+        if (carry.affixes && carry.affixes.hpFlat) carry.affixes.hpFlat = Math.min(carry.affixes.hpFlat, 4);   // 携宝转世带宝与新手礼包同规：寿命上限钳≤4（12-01 用户拍「超过10太夸张」；2026-12-03 用户抓「重开变37条命什么道理」=紫宝+36没过这道钳，1心开局直接爆到37）
         Equip.putOn(r, carry);
         Save.data._carry = null;
         localStorage.removeItem('zyz_carry');
@@ -281,8 +282,8 @@ const Main = {
       this._modeCried = true;
       const cry = {
         whale: '氪是一种智慧 - 无限复活已到账',
-        loan: '贷款武圣 - 升舱的钱我来出，功德先花命来还',
-        lever: '给我一个杠杆，我能撬动妖王',
+        loan: '贷款修仙 - 升仙的钱我来出',
+        lever: '给我一个灵根，我能独断万古',
       }[Rogue.run.mode];
       if (cry) this.room.banner = { text: cry, t: 2.5 };
       else if (Rogue.run.adGift) this.room.banner = { text: `新手礼包已到账 - ${Rogue.run._adGiftItem || '装备'}已装备 - 妖物0.8倍`, t: 3 };
@@ -359,7 +360,7 @@ const Main = {
       const r = Rogue.run;
       if (r.mode === 'normal' && !r.trial && !r._recruitShown && layer >= 2) {   // 试炼场（调试）不弹怂恿
         r._recruitShown = true;
-        r._recruitTips = ['老实修仙，很枯燥吧？ 搏一把？ 你修仙的钱我出了！'];   // 仅放怂恿本身；DU狗奖励说明只在玩家点「搏一把」后弹（2026-12-03 修：原先排第二条，点「不碰理财产品」反而弹出来）
+        r._recruitTips = ['老实修仙，很枯燥吧？ 你修仙的钱我出了， 进邪修模式， 额外送一个金色命格！'];   // 空格=断行点（弹窗按空格排 4 行）；仅放怂恿本身；转投说明只在玩家点「开启邪修」后弹（2026-12-03 修：原先排第二条，点「不碰理财产品」反而弹出来）
       }
     }
     {   // 读狗过了第一关：庄家摊牌三份契三选一（用户定：过一关再弹，信息量不压新手）
@@ -393,7 +394,7 @@ const Main = {
       if (Rogue.run) Rogue.run._whaleRevives = revives;
       if (this.room) {
         this.room.invuln = 2;
-        const lines = ['氪是一种智慧', '氪佬的世界没有失败', '赢了会所嫩模，输了会所嫩模', '又复活了？这就是钞能力'];
+        const lines = ['氪是一种智慧', '仙二代的世界没有失败', '赢了成仙，输了成精', '又复活了？这就是钞能力'];
         this.room.banner = { text: `复活第${revives}次 - ${lines[Math.min(revives - 1, lines.length - 1)]}`, t: 2.5 };
       }
       return;

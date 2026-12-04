@@ -7,3 +7,4 @@ assets/
 .zcode-site/
 .zcode-site.json
 public-url.txt
+node_modules/

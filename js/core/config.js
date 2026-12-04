@@ -19,7 +19,7 @@ const CONFIG = {
     fanjian: {
       name: '入局', color: '#7de89a', layers: 10, branch2: 6, redrawAt: 6,   // 二转=打完第五层进第六层弹（用户定 2026-11-27；活值在此，BRANCH.L2 未接线）
       bossAt: [3, 6],                              // 妖王层位次（用户定 2026-11-27：3层地头蛇魔/6层海嘴子魔/10层终极赢家；10关以后的安排未提及前不设）
-      desc: '十层定输赢 - 快进快出',
+      desc: '十层大乘 - 速成修仙',
       curve: { hp: 1.12, atk: 1.07, speedCap: 16, purpleAt: 5, goldAt: 9,
                combat: [2, 2, 6], quota: [3, 0.35, 6], wave: [4, 6, 9], elite: [99],
                spawnCap: 5, spawnInt: [2.4, 1.0], chestAt: 2, starterChest: 1, eliteAt: 99, eliteTeach: 0,
@@ -204,20 +204,20 @@ const CONFIG = {
     KEEP_RATE: 0.4, KEEP_CAP: 120,        // 局内净剩只带走四成、封顶120（治经济爆炸）
     DEATH_RATE: 0.5,                      // 死亡：整式再对半（收手永远优于暴毙）
     CLUES: {                              // 门牌线索——赌狗直话，不搞文艺腔
-      luck: '稳赚不赔', risk: '富贵险中求', jump: '跳关 - 涨跌自负',
+      luck: '稳赚不赔', risk: '富贵险中求', jump: '跳关，道爷，我成啦！',
       guai: '妖　谭',
     },
 
     // ---------------- 模式（选职业后选，妖物强度与收益各不同） ----------------
     MODES: {
-      normal: { name: '平民', mobMult: 1,  spawnMult: 1,   tag: '中等', hearts: 1,  desc: '梭哈是一种智慧', deathLine: '你永远赚不到认知以外的钱' },
-      whale:  { name: '氪佬', mobMult: 0.5, spawnMult: 1.5, tag: '简单', hearts: 10, waveFull: true, desc: '有钱就是可以为所欲为', deathLine: '无非氪得不够多罢了' },   // 每波重置满命（2026-11-30 用户拍）
-      lever:  { name: 'DU狗', mobMult: 10, spawnMult: 1.15, quotaGrowth: 1.03, tag: '地狱', rewardMult: 3, hearts: 20, empty: true, startMerit: -99999, atkMult: 2.5, desc: '风浪越大鱼越贵', deathLine: '天台风好大，我好冷', deathLines: ['天台风好大，我好冷', '不是修仙害了你，是这个乱世害了你啊。', '事到如今，最对不起的就是家人'], deathLinesSea: ['今天回本，明天上岸', '赢了会所嫩模，输了下海干活'] },   // 读狗：20实心=血=赌桌唯一的钱（关末不回满）；档名2026-11-28用户令赌/读一律拼音DU代字；欠债-99999进场且永远还不清（功德栏钉死显示-99999+透支红字）；失败标题三选一随机；刀补2.5×=妖物10×血但刀也快2.5倍（等效4×，开局再送一件随机宝物）；怪量弃「少而凶」改压迫流（1.15底×1.03^波，波30≈36只；原0.8底波30≈26只，用户嫌开场怪少）
+      normal: { name: '散修', mobMult: 1,  spawnMult: 1,   tag: '中等', hearts: 1,  desc: '飞升是一种智慧', deathLine: '你永远赚不到认知以外的钱' },
+      whale:  { name: '仙二代', mobMult: 3, spawnMult: 0.7, mobSpd: 0.75, fieldN: 5, tag: '简单', hearts: 10, waveFull: true, desc: '误闯仙家', note: '** 开局送三件宝物', deathLine: '无非氪得不够多罢了' },   // 每波重置满命（2026-11-30 用户拍）；fieldN=同屏下限显式化（2026-12-04 修「layer≤2压3」条款误伤后各模式都走自家字段）；note=选人卡注脚两颗星（2026-12-04 用户拍；开局三连抽=三件自动上身，无品阶保底所以不写「高级」）
+      lever:  { name: '邪修', mobMult: 2, spawnMult: 2.1, quotaGrowth: 1.05, mobSpd: 1.4, atkIntMult: 0.6, fieldN: 16, capAdd: 12, tag: '地狱', rewardMult: 3, hearts: 20, empty: true, startMerit: -99999, atkMult: 2.5, desc: '老实修仙，很无趣吧？', note: '* 开局送高级宝物一件', deathLine: '天宫风好大，我好冷', deathLines: ['天宫风好大，我好冷', '不是修仙害了你，是这个乱世害了你啊。', '事到如今，最对不起的就是家人'], deathLinesSea: ['今天炼体，明天渡劫', '赢了位列仙班，输了地府上班'] },   // 三模式人设（2026-12-04 用户两拍：怪「移动快/血量少/讨伐多/蜂拥而至/攻击频次高」=风浪越大鱼越贵）：怪速×1.4/血×2（刀补2.5×后≈0.8×等效=比散修怪还脆，一两刀一个）/配额2.1底×1.05^波（波30≈121只，首拍1.9底97只仍嫌厚）/攻频×0.6咬得勤（伤害模型一口1心，频次就是威胁）/同屏16+上限+12（原 fanjian spawnCap=5 是稀疏主因）；20实心=血=赌桌唯一的钱（关末不回满）；欠债-99999进场且永远还不清（功德栏钉死-99999+透支红字）；开局再送一件随机宝物；每波透支利息1条命（room._debtInterest，最后一条免收）；档名2026-11-28用户令赌/读一律拼音DU代字；note=选人卡星号注脚（2026-12-04 用户拍「用星号标注」，措辞沿用转投二次确认页原句「开局送高级宝物一件」）
     },
     CONTRACTS: {                          // 读狗桌上的三份契（用户定：过第一关才弹三选一，签了这局不反悔；普通模式不碰）
       pawn:     { name: '典当契', meritGain: 200, itemTier: 2, waveHpCost: 1, desc: ['当场拿200功德，送一件上品宝物', '代价：每波开始还1条命（最后一条不收，借寿补得回来）'] },
       loan:     { name: '借据', meritGain: 400, itemTier: 3, maxHpNow: 5, maxHpPerLayer: 1, desc: ['当场拿400功德，送一件极品宝物', '代价：寿命上限立刻-5，每过一关再-1（上限没了吸不回来）'] },
-      leverage: { name: '杠杆书', itemTier: 2, meritMult: 1.5, keepHp: 10, desc: ['功德奖励再×1.5，送一件上品宝物', '代价：每关末手里得留够10条命，不够就爆仓出局'] },
+      leverage: { name: '倍功书', itemTier: 2, meritMult: 1.5, keepHp: 10, desc: ['功德奖励再×1.5，送一件上品宝物', '代价：每关末手里得留够10条命，不够就渡劫失败出局'] },
     },
     STONE: { chance: 0.75, delayMin: 2, delayMax: 4, warnT: 0.8, liveT: 6, pickR: 60, waitAfter: 2, min: 3, max: 6 },   // 天降奇石：每波75%掉一颗（预警0.8s→落地停6s→走近自动拾取），集满3~6颗（每轮重掷）灭杀技就绪，手点清屏+立绘切屏，清屏后停2秒再进下一波；pickR 26→60（2026-12-03 用户拍「走近奇石自动拾取」——26=必须踩上去，老周盲测两回6秒内没摸到，还把金圈当危险圈不敢近身）
     AD_GIFT: { merit: 120 },              // 新手礼包（直发，广告系统未实装）：功德+回春丹+护身符+妖物0.8倍+随机装备一件
@@ -231,9 +231,9 @@ const CONFIG = {
       6:  { name: '套牢', tag: '你只是怕了', note: '毒沼 - 地上发绿光的别踩', hazard: { kind: 'poison', int: 2.4, tele: 1.0, r: 46, dur: 6 } },
       5:  { name: '翻本', tag: '吃喝玩乐都是赔，只有博弈有来回', force: ['infect', 'green', 'red', 'purple'] },
       7:  { name: '借贷', tag: '听君一席话，多打十年工', force: ['stone', 'split', 'green'] },
-      8:  { name: '孤注一掷', tag: '有杠杆就没问题', force: ['hook', 'summoner', 'shielder', 'green'] },
-      9:  { name: '最后一舞', tag: '赢了会所嫩模，输了会所嫩模', note: '陨石又来了 - 地上烂泥滩别踩', hazard: { kind: 'meteor', int: 1.8, tele: 0.9, r: 30 }, force: ['freezer', 'rot', 'red'] },
-      10: { name: '我不是DU神，谁是？' },                 // 关名收尾=DU神梗（用户拍；小写du按DU代字规归一大写）
+      8:  { name: '孤注一掷', tag: '有靠山就没问题', force: ['hook', 'summoner', 'shielder', 'green'] },
+      9:  { name: '最后一舞', tag: '赢了成仙，输了成精', note: '陨石又来了 - 地上烂泥滩别踩', hazard: { kind: 'meteor', int: 1.8, tele: 0.9, r: 30 }, force: ['freezer', 'rot', 'red'] },
+      10: { name: '我不是斗帝，谁是？' },                 // 关名收尾=DU神梗（用户拍；小写du按DU代字规归一大写）
     },
     // 平民专属十关名（2026-12-01 用户逐字拍定；不挂DU狗赌博副题）
     STAGE_NAMES_NORMAL: {
@@ -358,7 +358,7 @@ CONFIG.layerCfg = function (n, diffKey) {
     bossRooms: boss ? 1 : 0,
     isBossLayer: boss,
     rewardMult: 1 + 0.1 * (n - 1),                       // 杀怪/妖王奖励随层放大
-    // ---- 讨伐配额制：一波定胜负（3~6只杀满开门）；spawnMult 按模式分化数量（氪佬怪多五成/杠杆怪少而凶） ----
+    // ---- 讨伐配额制：一波定胜负（3~6只杀满开门）；spawnMult 按模式分化数量（仙二代×0.7少/邪修×1.9多——2026-12-04 三模式人设） ----
     killQuota: (() => {
       const md = typeof Rogue !== 'undefined' && Rogue.run && CONFIG.ROGUE.MODES[Rogue.run.mode];
       return Math.max(1, Math.round((md && md.spawnMult || 1) * Math.min(C.quota[2], C.quota[0] + Math.floor(n * C.quota[1]))));
