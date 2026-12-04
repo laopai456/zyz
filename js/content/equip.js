@@ -12,11 +12,12 @@ const Equip = {
   BUYOUT_HEARTS: [1, 2, 4, 8, 16],
 
   // 词缀池（fmt 用于面板显示；数值随品阶与掉落层缩放）
+  // 12-04 用户拍「装备不能给寿命，只能加护盾层数，层数掉了无法恢复跟耐久一样」：hpFlat 词缀退役，
+  // cutPct 从「每波回盾」改「护盾耐久」（一次性层数，掉了不回，随装备上身入池）
   AFFIX: {
     atkPct:    { name: '攻击', fmt: v => `攻击 +${v}%` },
-    hpFlat:    { name: '寿命上限', fmt: v => `寿命上限 +${v}` },
     speedPct:  { name: '移速', fmt: v => `移速 +${v}%` },
-    cutPct:    { name: '护盾', fmt: v => `每波开始护盾+${Math.max(1, Math.round(v / 4))}层` },   // 1心制下受伤-%是空词条，2026-11-27转护盾（键名留旧防存档迁移）
+    cutPct:    { name: '护盾耐久', fmt: v => `护盾耐久 +${Equip.shieldLayers(v)}层` },   // 1心制下受伤-%是空词条，2026-11-27转护盾（键名留旧防存档迁移）；2026-12-04 每波回盾改耐久盾
     cdPct:     { name: '冷却', fmt: v => `技能冷却 -${v}%` },
     atkIntPct: { name: '攻速', fmt: v => `攻速 +${v}%` },
     gainPct:   { name: '功德', fmt: v => `功德获取 +${v}%` },
@@ -25,13 +26,18 @@ const Equip = {
   },
   SLOT_POOL: {
     weapon:    ['atkPct', 'atkIntPct', 'vamp'],
-    armor:     ['hpFlat', 'cutPct', 'ccRes'],
+    armor:     ['cutPct', 'ccRes', 'speedPct'],   // hpFlat 退役（12-04），第三词条补移速（拿不准：备选=2词条防具）
     accessory: ['atkPct', 'speedPct', 'ccRes'],
     mask:      ['cdPct', 'atkPct', 'atkIntPct'],
     treasure:  ['gainPct', 'speedPct', 'ccRes'],
   },
   // 各词缀基值（品阶和层数在此基础上放大）
-  BASE: { atkPct: 7, hpFlat: 15, speedPct: 5, cutPct: 4, cdPct: 4, atkIntPct: 5, gainPct: 10, vamp: 2, ccRes: 10 },
+  BASE: { atkPct: 7, speedPct: 5, cutPct: 10, cdPct: 4, atkIntPct: 5, gainPct: 10, vamp: 2, ccRes: 10 },   // cutPct 4→10：耐久盾是一次性池子，基数放大
+
+  // 护盾耐久：raw 值折层数（卡面/入池同一公式）
+  shieldLayers(v) {
+    return Math.max(1, Math.round((v || 0) / 4));
+  },
   // 妖咒：妖物血淬炼的强词条+代价（极品/仙品掉落概率附加）——拿到它要掂量代价
   YAOZHU: [
     { curse: 'yaoRecv',     bonus: 'atkPct',    cname: '重伤', cfmt: () => `重伤：护盾禁用` },   // 1心制下受伤+%是空代价，2026-11-27改护盾禁用
@@ -92,17 +98,34 @@ const Equip = {
   score(item) {
     if (!item) return -1;
     const a = item.affixes;
-    return (a.atkPct || 0) * 3 + (a.hpFlat || 0) * 0.5 + (a.speedPct || 0) * 1.5 +
+    return (a.atkPct || 0) * 3 + (a.speedPct || 0) * 1.5 +
            (a.cutPct || 0) * 2 + (a.cdPct || 0) * 2 + (a.atkIntPct || 0) * 1.5 +
            (a.gainPct || 0) * 1 + (a.vamp || 0) * 2 + (item.yaozhu ? 6 : 0);
   },
 
-  // 穿戴（同槽替换，返回被换下的旧件或 null）
+  // 穿戴（同槽替换，返回被换下的旧件或 null）；护盾耐久词缀当场入池——12-04 用户拍「层数掉了无法恢复跟耐久一样」：
+  // 耐久池本局只出不进（换装不退已入池层数，旧件没吸收完的部分视作赠出），上身立刻挂到当前盾上
   putOn(run, item) {
     run.equip = run.equip || {};
     const old = run.equip[item.slot] || null;
     run.equip[item.slot] = item;
+    const v = (item.affixes || {}).cutPct || 0;
+    if (v > 0) {
+      const layers = this.shieldLayers(v);
+      run._eqShieldLeft = (run._eqShieldLeft || 0) + layers;
+      run.shield = Math.min(Talents.shieldCap(run), (run.shield || 0) + layers);
+    }
     return old;
+  },
+
+  // 旧存档迁移：hpFlat(寿命上限)词缀退役（12-04 用户拍「装备不能给寿命」）——按 6:1 折成护盾耐久（cutPct 4点=1层：52寿命→9层）
+  migrate(item) {
+    const a = item && item.affixes;
+    if (a && a.hpFlat) {
+      a.cutPct = (a.cutPct || 0) + Math.max(1, Math.round(a.hpFlat / 6)) * 4;
+      delete a.hpFlat;
+    }
+    return item;
   },
 
   // 五槽词缀汇总（Talents 各钩子从这里取；妖咒反噬值也在此并入）
@@ -118,15 +141,7 @@ const Equip = {
     return out;
   },
 
-  // 装备给的每波回盾层数：逐件按卡面公式折层（卡面写几层这里就几层，1心制护盾批 2026-11-27）
-  waveShield(run) {
-    let n = 0;
-    for (const item of Object.values(run.equip || {})) {
-      const v = (item.affixes || {}).cutPct || 0;
-      if (v > 0) n += Math.max(1, Math.round(v / 4));
-    }
-    return n;
-  },
+  // 装备每波回盾已退役（12-04 用户拍：装备盾改耐久，掉了不回）——每波回盾只剩命格/天赋侧 Talents.waveShield
 
   // 战力值（HUD 显示用）
   power(run) {

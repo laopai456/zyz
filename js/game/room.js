@@ -1668,7 +1668,7 @@ class RoomScene {
       r.hp = Talents.maxHp(r);
       this.float('仙二代特权 - 寿命回满', '#ffe66d', this.px, this.py - 64, 12);
     }
-    this._waveShieldGain(r);                          // 护盾节奏（2026-11-27 用户拍1B）：每波开始按词条回盾
+    this._waveShieldGain(r);                          // 护盾节奏（2026-12-04 改）：装备盾=耐久不掉不回，只有天赋盾每波补
     if (this.waveMode && r.wave === 1) {              // 新手第一课：第1波定格弹窗讲生死规则（2026-11-25 赵姐盲测：被碰死一脸懵；用户令定格）
       this._tipQueue = this._tipQueue || [];
       this._tipQueue.unshift(Talents.maxHp(r) <= 1 ? '被妖物碰到也会阵亡 - 你只有一条命'   // 一条命的档（平民）
@@ -1678,14 +1678,16 @@ class RoomScene {
     if (!this.banner) this.banner = { text: stg && stg.note ? `第 ${r.wave} 波 - ${stg.note}` : `第 ${r.wave} 波`, t: 2.2 };   // 刚跨关亮了关名横幅时，不让「第 X 波」当场顶掉
   }
 
-  // 护盾节奏（2026-12-01 用户拍「加盾后基本平推」）：盾改当波资源——每波开始清掉剩余旧盾，再按词条回盾
-  // （与血晶盾波末清空同一哲学；命上限膨胀不再放大存盾，盾顶=maxHp/2 只约束单波内最多攒多少；1层盾=挡1条命不变；妖咒·重伤=护盾禁用）
+  // 护盾节奏（2026-12-04 用户拍「装备盾层数掉了无法恢复跟耐久一样」）：不再清盾重灌——
+  // 装备耐久池（_eqShieldLeft）掉了就没了，每波只补天赋/命格侧回盾（铁壁/妖骨等，12-01 当波资源对天赋侧不变）；
+  // 盾顶=maxHp/2 照旧封顶；妖咒·重伤=护盾禁用（当波连天赋盾也不回，现有盾还能挡）
   _waveShieldGain(r) {
     const cap = Talents.shieldCap(r);
-    let gain = Talents.waveShield(r) + Equip.waveShield(r);
-    if ((Equip.stats(r).yaoRecv || 0) > 0) gain = 0;   // 重伤：护盾禁用（卡面写明，这里兜底）
-    r.shield = Math.min(cap, Math.max(0, gain));
-    if (r.shield > 0) this.float(`护盾 +${r.shield}层`, '#6ab4f0', this.px, this.py - 64, 12);
+    let regen = Talents.waveShield(r);
+    if ((Equip.stats(r).yaoRecv || 0) > 0) regen = 0;   // 重伤：护盾禁用（卡面写明，这里兜底）
+    const before = r.shield || 0;
+    r.shield = Math.min(cap, before + regen);
+    if (r.shield > before) this.float(`护盾 +${r.shield - before}层`, '#6ab4f0', this.px, this.py - 64, 12);
   }
 
   // 冲撞妖：瞄线0.6s（可读预警）→ 直线猛冲（碰到=1心）→ 硬直0.9s（惩罚窗口）
@@ -1945,6 +1947,9 @@ class RoomScene {
     const nHeart = (forceHearts || (this._isSpecialSrc(src) ? 2 : 1)) * (this.holdT > 0 ? 2 : 1);   // 特殊怪=2条命/普通怪=1条；尸沼/勾魂站桩走 forceHearts=2（「都算」）；石化期间再×2（用户令：石化后死亡失去生命数量×2）
     const died = Rogue.hurtPlayer(nHeart);
     const ab = Rogue._absorbed || 0;                  // 护身罡气本波实挡条数（盾不足时部分吸收：挡几掉几要如实报）
+    if (ab > 0 && (Rogue.run._eqShieldLeft || 0) > 0) {
+      Rogue.run._eqShieldLeft = Math.max(0, Rogue.run._eqShieldLeft - Math.min(Rogue.run._eqShieldLeft, ab));   // 装备耐久先耗（12-04 用户拍：掉了无法恢复跟耐久一样）
+    }
     if (ab >= nHeart) {                               // 盾全挡：一滴不掉
       SkillFx.play('sig_shield', this, {});
       this.float(src && src.name ? `${src.name}打过来 - 盾挡${nHeart}条命` : `盾挡${nHeart}条命`, '#6ab4f0', this.px, this.py - 34);

@@ -2639,7 +2639,7 @@ const Talents = {
   maxHp(run) {
     const eq = Equip.stats(run);
     const loanCut = run.contract === 'loan' ? CONFIG.ROGUE.CONTRACTS.loan.maxHpNow + Math.max(0, run.layer - 2) * CONFIG.ROGUE.CONTRACTS.loan.maxHpPerLayer : 0;   // 借据：签时-5上限，进第N关再-(N-2)（用户定：上限没了借寿借不回来）
-    return Math.max(1, Math.round((CONFIG.ROGUE.MODES[run.mode].hearts + run.maxHpBonus + (this.count(run, 3) ? Math.max(1, Math.round(this.stack(run, 3))) : 0) + (Events.has(run, 'jingang') ? 2 : 0) + (eq.hpFlat || 0) + Origins.hpFlat(run) + (this.count(run, 53) ? this.gstage(run, 53) + 1 : 0) + 3 * this.stack(run, 75) - loanCut - 3 * this.count(run, 67)) * (1 - (eq.yaoMaxHpCut || 0) / 100)));   // v9.5：基础心=难度分化；强体+1心/层，金刚+2心，心火（成长）拿到手+1心、随波再+心（2026-12-02 用户定，原首阶+0），命硬+3心/层（七彩·读狗氪佬限定）；破釜沉舟-3（1心制下受伤+%是空代价，2026-11-27改真代价）；下限1；强体选过至少算 +1（2026-12-02 用户令修：凡间第1-2关选第一张，卡面写寿命+1、上限实际 10→10——乘出来的数不到半条被四舍五入吃掉；现在和卡面 cardText 同一个公式 Math.max(1, round(stack))）
+    return Math.max(1, Math.round((CONFIG.ROGUE.MODES[run.mode].hearts + run.maxHpBonus + (this.count(run, 3) ? Math.max(1, Math.round(this.stack(run, 3))) : 0) + (Events.has(run, 'jingang') ? 2 : 0) + Origins.hpFlat(run) + (this.count(run, 53) ? this.gstage(run, 53) + 1 : 0) + 3 * this.stack(run, 75) - loanCut - 3 * this.count(run, 67)) * (1 - (eq.yaoMaxHpCut || 0) / 100)));   // v9.5：基础心=难度分化；强体+1心/层，金刚+2心，心火（成长）拿到手+1心、随波再+心（2026-12-02 用户定，原首阶+0），命硬+3心/层（七彩·读狗氪佬限定）；破釜沉舟-3（1心制下受伤+%是空代价，2026-11-27改真代价）；下限1；强体选过至少算 +1（2026-12-02 用户令修：凡间第1-2关选第一张，卡面写寿命+1、上限实际 10→10——乘出来的数不到半条被四舍五入吃掉；现在和卡面 cardText 同一个公式 Math.max(1, round(stack))）；eq.hpFlat 退役（12-04 用户拍「装备不能给寿命」，装备盾改耐久掉了不回）
   },
   atk(run) {
     let a = heroAtk(run.cls, run.lv) * this.atkMult(run);
@@ -3681,11 +3681,12 @@ const Equip = {
   BUYOUT_HEARTS: [1, 2, 4, 8, 16],
 
   // 词缀池（fmt 用于面板显示；数值随品阶与掉落层缩放）
+  // 12-04 用户拍「装备不能给寿命，只能加护盾层数，层数掉了无法恢复跟耐久一样」：hpFlat 词缀退役，
+  // cutPct 从「每波回盾」改「护盾耐久」（一次性层数，掉了不回，随装备上身入池）
   AFFIX: {
     atkPct:    { name: '攻击', fmt: v => `攻击 +${v}%` },
-    hpFlat:    { name: '寿命上限', fmt: v => `寿命上限 +${v}` },
     speedPct:  { name: '移速', fmt: v => `移速 +${v}%` },
-    cutPct:    { name: '护盾', fmt: v => `每波开始护盾+${Math.max(1, Math.round(v / 4))}层` },   // 1心制下受伤-%是空词条，2026-11-27转护盾（键名留旧防存档迁移）
+    cutPct:    { name: '护盾耐久', fmt: v => `护盾耐久 +${Equip.shieldLayers(v)}层` },   // 1心制下受伤-%是空词条，2026-11-27转护盾（键名留旧防存档迁移）；2026-12-04 每波回盾改耐久盾
     cdPct:     { name: '冷却', fmt: v => `技能冷却 -${v}%` },
     atkIntPct: { name: '攻速', fmt: v => `攻速 +${v}%` },
     gainPct:   { name: '功德', fmt: v => `功德获取 +${v}%` },
@@ -3694,13 +3695,18 @@ const Equip = {
   },
   SLOT_POOL: {
     weapon:    ['atkPct', 'atkIntPct', 'vamp'],
-    armor:     ['hpFlat', 'cutPct', 'ccRes'],
+    armor:     ['cutPct', 'ccRes', 'speedPct'],   // hpFlat 退役（12-04），第三词条补移速（拿不准：备选=2词条防具）
     accessory: ['atkPct', 'speedPct', 'ccRes'],
     mask:      ['cdPct', 'atkPct', 'atkIntPct'],
     treasure:  ['gainPct', 'speedPct', 'ccRes'],
   },
   // 各词缀基值（品阶和层数在此基础上放大）
-  BASE: { atkPct: 7, hpFlat: 15, speedPct: 5, cutPct: 4, cdPct: 4, atkIntPct: 5, gainPct: 10, vamp: 2, ccRes: 10 },
+  BASE: { atkPct: 7, speedPct: 5, cutPct: 10, cdPct: 4, atkIntPct: 5, gainPct: 10, vamp: 2, ccRes: 10 },   // cutPct 4→10：耐久盾是一次性池子，基数放大
+
+  // 护盾耐久：raw 值折层数（卡面/入池同一公式）
+  shieldLayers(v) {
+    return Math.max(1, Math.round((v || 0) / 4));
+  },
   // 妖咒：妖物血淬炼的强词条+代价（极品/仙品掉落概率附加）——拿到它要掂量代价
   YAOZHU: [
     { curse: 'yaoRecv',     bonus: 'atkPct',    cname: '重伤', cfmt: () => `重伤：护盾禁用` },   // 1心制下受伤+%是空代价，2026-11-27改护盾禁用
@@ -3761,17 +3767,34 @@ const Equip = {
   score(item) {
     if (!item) return -1;
     const a = item.affixes;
-    return (a.atkPct || 0) * 3 + (a.hpFlat || 0) * 0.5 + (a.speedPct || 0) * 1.5 +
+    return (a.atkPct || 0) * 3 + (a.speedPct || 0) * 1.5 +
            (a.cutPct || 0) * 2 + (a.cdPct || 0) * 2 + (a.atkIntPct || 0) * 1.5 +
            (a.gainPct || 0) * 1 + (a.vamp || 0) * 2 + (item.yaozhu ? 6 : 0);
   },
 
-  // 穿戴（同槽替换，返回被换下的旧件或 null）
+  // 穿戴（同槽替换，返回被换下的旧件或 null）；护盾耐久词缀当场入池——12-04 用户拍「层数掉了无法恢复跟耐久一样」：
+  // 耐久池本局只出不进（换装不退已入池层数，旧件没吸收完的部分视作赠出），上身立刻挂到当前盾上
   putOn(run, item) {
     run.equip = run.equip || {};
     const old = run.equip[item.slot] || null;
     run.equip[item.slot] = item;
+    const v = (item.affixes || {}).cutPct || 0;
+    if (v > 0) {
+      const layers = this.shieldLayers(v);
+      run._eqShieldLeft = (run._eqShieldLeft || 0) + layers;
+      run.shield = Math.min(Talents.shieldCap(run), (run.shield || 0) + layers);
+    }
     return old;
+  },
+
+  // 旧存档迁移：hpFlat(寿命上限)词缀退役（12-04 用户拍「装备不能给寿命」）——按 6:1 折成护盾耐久（cutPct 4点=1层：52寿命→9层）
+  migrate(item) {
+    const a = item && item.affixes;
+    if (a && a.hpFlat) {
+      a.cutPct = (a.cutPct || 0) + Math.max(1, Math.round(a.hpFlat / 6)) * 4;
+      delete a.hpFlat;
+    }
+    return item;
   },
 
   // 五槽词缀汇总（Talents 各钩子从这里取；妖咒反噬值也在此并入）
@@ -3787,15 +3810,7 @@ const Equip = {
     return out;
   },
 
-  // 装备给的每波回盾层数：逐件按卡面公式折层（卡面写几层这里就几层，1心制护盾批 2026-11-27）
-  waveShield(run) {
-    let n = 0;
-    for (const item of Object.values(run.equip || {})) {
-      const v = (item.affixes || {}).cutPct || 0;
-      if (v > 0) n += Math.max(1, Math.round(v / 4));
-    }
-    return n;
-  },
+  // 装备每波回盾已退役（12-04 用户拍：装备盾改耐久，掉了不回）——每波回盾只剩命格/天赋侧 Talents.waveShield
 
   // 战力值（HUD 显示用）
   power(run) {
@@ -6043,7 +6058,7 @@ class RoomScene {
       r.hp = Talents.maxHp(r);
       this.float('仙二代特权 - 寿命回满', '#ffe66d', this.px, this.py - 64, 12);
     }
-    this._waveShieldGain(r);                          // 护盾节奏（2026-11-27 用户拍1B）：每波开始按词条回盾
+    this._waveShieldGain(r);                          // 护盾节奏（2026-12-04 改）：装备盾=耐久不掉不回，只有天赋盾每波补
     if (this.waveMode && r.wave === 1) {              // 新手第一课：第1波定格弹窗讲生死规则（2026-11-25 赵姐盲测：被碰死一脸懵；用户令定格）
       this._tipQueue = this._tipQueue || [];
       this._tipQueue.unshift(Talents.maxHp(r) <= 1 ? '被妖物碰到也会阵亡 - 你只有一条命'   // 一条命的档（平民）
@@ -6053,14 +6068,16 @@ class RoomScene {
     if (!this.banner) this.banner = { text: stg && stg.note ? `第 ${r.wave} 波 - ${stg.note}` : `第 ${r.wave} 波`, t: 2.2 };   // 刚跨关亮了关名横幅时，不让「第 X 波」当场顶掉
   }
 
-  // 护盾节奏（2026-12-01 用户拍「加盾后基本平推」）：盾改当波资源——每波开始清掉剩余旧盾，再按词条回盾
-  // （与血晶盾波末清空同一哲学；命上限膨胀不再放大存盾，盾顶=maxHp/2 只约束单波内最多攒多少；1层盾=挡1条命不变；妖咒·重伤=护盾禁用）
+  // 护盾节奏（2026-12-04 用户拍「装备盾层数掉了无法恢复跟耐久一样」）：不再清盾重灌——
+  // 装备耐久池（_eqShieldLeft）掉了就没了，每波只补天赋/命格侧回盾（铁壁/妖骨等，12-01 当波资源对天赋侧不变）；
+  // 盾顶=maxHp/2 照旧封顶；妖咒·重伤=护盾禁用（当波连天赋盾也不回，现有盾还能挡）
   _waveShieldGain(r) {
     const cap = Talents.shieldCap(r);
-    let gain = Talents.waveShield(r) + Equip.waveShield(r);
-    if ((Equip.stats(r).yaoRecv || 0) > 0) gain = 0;   // 重伤：护盾禁用（卡面写明，这里兜底）
-    r.shield = Math.min(cap, Math.max(0, gain));
-    if (r.shield > 0) this.float(`护盾 +${r.shield}层`, '#6ab4f0', this.px, this.py - 64, 12);
+    let regen = Talents.waveShield(r);
+    if ((Equip.stats(r).yaoRecv || 0) > 0) regen = 0;   // 重伤：护盾禁用（卡面写明，这里兜底）
+    const before = r.shield || 0;
+    r.shield = Math.min(cap, before + regen);
+    if (r.shield > before) this.float(`护盾 +${r.shield - before}层`, '#6ab4f0', this.px, this.py - 64, 12);
   }
 
   // 冲撞妖：瞄线0.6s（可读预警）→ 直线猛冲（碰到=1心）→ 硬直0.9s（惩罚窗口）
@@ -6320,6 +6337,9 @@ class RoomScene {
     const nHeart = (forceHearts || (this._isSpecialSrc(src) ? 2 : 1)) * (this.holdT > 0 ? 2 : 1);   // 特殊怪=2条命/普通怪=1条；尸沼/勾魂站桩走 forceHearts=2（「都算」）；石化期间再×2（用户令：石化后死亡失去生命数量×2）
     const died = Rogue.hurtPlayer(nHeart);
     const ab = Rogue._absorbed || 0;                  // 护身罡气本波实挡条数（盾不足时部分吸收：挡几掉几要如实报）
+    if (ab > 0 && (Rogue.run._eqShieldLeft || 0) > 0) {
+      Rogue.run._eqShieldLeft = Math.max(0, Rogue.run._eqShieldLeft - Math.min(Rogue.run._eqShieldLeft, ab));   // 装备耐久先耗（12-04 用户拍：掉了无法恢复跟耐久一样）
+    }
     if (ab >= nHeart) {                               // 盾全挡：一滴不掉
       SkillFx.play('sig_shield', this, {});
       this.float(src && src.name ? `${src.name}打过来 - 盾挡${nHeart}条命` : `盾挡${nHeart}条命`, '#6ab4f0', this.px, this.py - 34);
@@ -10420,8 +10440,7 @@ const Main = {
       Rogue.gainMerit(r, CONFIG.ROGUE.AD_GIFT.merit);
       r.items.push('huichun', 'hufu');
       const gift = Equip.roll(3);                  // 随机装备宝物一件，开局直接上身
-      if (gift.affixes && gift.affixes.hpFlat) gift.affixes.hpFlat = Math.min(gift.affixes.hpFlat, 4);   // 礼包命上限≤4：开局总命≈5条，超过10太夸张（2026-12-01 用户拍）
-      if (!r.equip[gift.slot]) r.equip[gift.slot] = gift;
+      if (!r.equip[gift.slot]) Equip.putOn(r, gift);   // putOn 顺带入护盾耐久池（12-04 装备盾改耐久）
       else r.items.push('huichun');                // 槽位竟被占（命格礼物路径）：折一颗回春丹
       r._adGiftItem = gift.name;
     }
@@ -10450,7 +10469,7 @@ const Main = {
       let carry = Save.data._carry;
       if (!carry) { try { carry = JSON.parse(localStorage.getItem('zyz_carry') || 'null'); } catch (e) { carry = null; } }
       if (carry && carry.slot) {
-        if (carry.affixes && carry.affixes.hpFlat) carry.affixes.hpFlat = Math.min(carry.affixes.hpFlat, 4);   // 携宝转世带宝与新手礼包同规：寿命上限钳≤4（12-01 用户拍「超过10太夸张」；2026-12-03 用户抓「重开变37条命什么道理」=紫宝+36没过这道钳，1心开局直接爆到37）
+        Equip.migrate(carry);                    // 旧存档hpFlat词缀折护盾耐久（12-04 装备不能给寿命，52寿命→9层口径见 equip.migrate）
         Equip.putOn(r, carry);
         Save.data._carry = null;
         localStorage.removeItem('zyz_carry');

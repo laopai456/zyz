@@ -210,8 +210,7 @@ const Main = {
       Rogue.gainMerit(r, CONFIG.ROGUE.AD_GIFT.merit);
       r.items.push('huichun', 'hufu');
       const gift = Equip.roll(3);                  // 随机装备宝物一件，开局直接上身
-      if (gift.affixes && gift.affixes.hpFlat) gift.affixes.hpFlat = Math.min(gift.affixes.hpFlat, 4);   // 礼包命上限≤4：开局总命≈5条，超过10太夸张（2026-12-01 用户拍）
-      if (!r.equip[gift.slot]) r.equip[gift.slot] = gift;
+      if (!r.equip[gift.slot]) Equip.putOn(r, gift);   // putOn 顺带入护盾耐久池（12-04 装备盾改耐久）
       else r.items.push('huichun');                // 槽位竟被占（命格礼物路径）：折一颗回春丹
       r._adGiftItem = gift.name;
     }
@@ -240,7 +239,7 @@ const Main = {
       let carry = Save.data._carry;
       if (!carry) { try { carry = JSON.parse(localStorage.getItem('zyz_carry') || 'null'); } catch (e) { carry = null; } }
       if (carry && carry.slot) {
-        if (carry.affixes && carry.affixes.hpFlat) carry.affixes.hpFlat = Math.min(carry.affixes.hpFlat, 4);   // 携宝转世带宝与新手礼包同规：寿命上限钳≤4（12-01 用户拍「超过10太夸张」；2026-12-03 用户抓「重开变37条命什么道理」=紫宝+36没过这道钳，1心开局直接爆到37）
+        Equip.migrate(carry);                    // 旧存档hpFlat词缀折护盾耐久（12-04 装备不能给寿命，52寿命→9层口径见 equip.migrate）
         Equip.putOn(r, carry);
         Save.data._carry = null;
         localStorage.removeItem('zyz_carry');
