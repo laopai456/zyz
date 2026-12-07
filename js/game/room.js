@@ -269,6 +269,7 @@ class RoomScene {
       s.hp *= M.statMult; s.maxHp = s.hp; s.atk *= M.statMult;
       s.scale *= M.scaleMult; s.drop = 0;             // 奖励由层结算给
       s.miniboss = true;
+      if (Rogue.tianmingOneHp(Rogue.run, layer)) { s.hp = 1; s.maxHp = 1; }   // 天命所归：最后一关的守关妖同样只剩 1 滴血
     }
     if (Rogue.run.mode === 'normal' && layer <= 3) s.speed *= 0.85;   // 平民前三关减压（2026-12-03 用户拍「稍微小心一点不会死」）：妖物移速 -15%，关4起恢复；关3妖王不吃这条（_spawnBoss 自建属性不走 _mobStats，2026-12-03 用户拍「妖王强度不变」）
     // （2026-12-03 曾按「跑不出攻击范围」给自爆妖封顶玩家9折，用户同日撤回：「后期命多了其实炸也无所谓，增加难度是有趣味性的」——变种自爆 121 vs 玩家 75 的追杀压力是故意的设计，威胁性怪的强度别默认削）
@@ -326,8 +327,8 @@ class RoomScene {
       r._intWaved = r.wave;
       if (r.hp > 1) {
         r.hp -= 1;
-        this.float('心魔反噬 - 支付1条命', '#ff9f6b', 180, this.mapY + 120, 12);
-      } else this.float('最后一条命，反噬免收', '#9aa0b5', 180, this.mapY + 120, 11);
+        this.float('-1条命 - 心魔反噬（透支）', '#ff6b81', 180, this.mapY + 120, 13);   // 照掉命浮字的写法「-N条命 - 凶手」先报数字，括号里点明是顶栏那个「透支」；字 12→13、橙→红（2026-12-05 用户令「其他直接修」；老周第10轮「心魔反噬 - 支付 1 条命」看不懂。「心魔反噬」四个字是 12-04 用户修仙化时亲自换上的，不动）
+      } else this.float('最后一条命，反噬免收', '#9aa0b5', 180, this.mapY + 120, 12);
     }
   }
 
@@ -425,7 +426,7 @@ class RoomScene {
     const r = Rogue.run;
     let m;
     if (this.waveMode && Rogue.isFinalWave(r.wave)) {
-      // 波30终关：妖王=玩家自己的镜像「赢家」（职业精灵放大一号，final×1.3 血量乘区在 rogue 侧补上）
+      // 波30终关：妖王=玩家自己的镜像「赢家」（职业精灵放大一号，终关血量乘区按人物在 rogue 侧补上：散修×6 / 邪修×15 / 仙二代不动）
       m = Rogue.spawnMirrorBoss(r);
     } else {
       const B = CONFIG.ROGUE.BOSS, C = CONFIG.layerCfg(this.cfg.layer);
@@ -444,6 +445,7 @@ class RoomScene {
         bossPhase: 1, pat: null, patCd: 2.5, charge: null,
       };
     }
+    if (Rogue.tianmingOneHp(r, r.layer)) { m.hp = 1; m.maxHp = 1; }   // 天命所归：最后一关的妖王只剩 1 滴血（血上限一起压到 1，否则出生即判进二阶段）
     m.x = CONFIG.ROOM.COLS * CONFIG.ROOM.TILE / 2;
     m.y = this.mapY + 120;
     m.home = { x: m.x, y: m.y };
@@ -486,6 +488,7 @@ class RoomScene {
       if (r && this._lastHp != null && this._lastHp > 1 && r.hp === 1)
         this.float('剩1条命', '#ff6b81', 180, this.mapY + 100, 12);
       if (r) this._lastHp = r.hp;
+      if (r && r._faceMeme && r.hp >= Talents.maxHp(r) * 0.5) r._faceMeme = false;   // 濒死那句（「剩N条命 - 未识别到人脸」）回到半血以上就重新上膛，再掉下去还会喊——同上一行「剩1条命」的规矩（2026-12-03 用户拍）；原先一局只喊一次，仙二代改成原地复活后，复活回满再掉下去就没人提醒了（2026-12-05）
     }
     if (this._debutQueue.length && !this.modal) this._nextDebut();   // 前一张弹窗收了，队里还有新妖接着讲
     if (this.hitstop > 0) { this.hitstop -= dt; return; }   // 顿帧：世界定格（打击感），一切表现一并暂停
@@ -1074,9 +1077,9 @@ class RoomScene {
     // 落空不收钱（照旧），真放出去才扣
     const sc = CONFIG.ROGUE.SKILL_SHENLI;
     this._skillFail = null;
-    if (sc && r.shenli < sc) {                                  // 灵力不够：哑火，三秒提一句免刷屏
-      if (!manual) this.skillCd = Math.max(this.skillCd, 0.5);   // 自动放：半秒后再试
-      if (!(this._shenliTipT > 0)) { this._shenliTipT = 3; this.float('灵力不够 - 技能哑火', '#9aa0b5', 180, this.mapY + 100, 11); }
+    if (sc && r.shenli < sc) {                                  // 灵力不够：哑火
+      if (!manual) this.skillCd = Math.max(this.skillCd, 0.5);   // 自动放：半秒后再试；不吭声（2026-12-05 用户拍：自动放失败不飘字——战斗里灵力常年不够 10，三秒一句飘成刷屏，老周第 10 轮「满屏飘，出戏」）
+      if (manual && !(this._shenliTipT > 0)) { this._shenliTipT = 3; this.float('灵力不够 - 技能哑火', '#9aa0b5', 180, this.mapY + 100, 11); }   // 只有长按手放才报这一句，三秒内不重复
       this._skillFail = 'shenli';                               // 长按路径据此只报这一句，不再喊「范围里没妖」
       return false;
     }
@@ -1597,7 +1600,12 @@ class RoomScene {
               this.float('罡气挡下石化', '#6ab4f0', this.px, this.py - 46, 12);
             } else {
               const t = 0.5 * (m.fxBoost || 1) * Talents.ccCutMult(rc);
-              if (t > 0.15) { this.holdT = t; this.holdKind = 'stone'; this.float('石化', '#c9b291', this.px, this.py - 44, 12); }
+              if (t > 0.15) {
+                this.holdT = t; this.holdKind = 'stone'; this.float('石化', '#c9b291', this.px, this.py - 44, 12);
+                // 石化生效的那一口，无敌帧缩到石化时长的一半（2026-12-05 用户令落地「石化期间掉命×2」：原先挨打后的无敌帧 0.7 秒比石化 0.5 秒还长，
+                // 石化期间根本挨不到第二下，这条规则实际只对「仙命·怕死」成立。缩短后，石化期间挨得到的第二下照 _hurtPlayer 的口径翻倍——普通怪 2 条、特殊怪 4 条）
+                this.invuln = Math.min(this.invuln, Math.max(0.12, t * 0.5));
+              }
             }
           }
         }
@@ -2004,7 +2012,7 @@ class RoomScene {
           rr._halfMeme = true;
           this.float('不要慌，是技术性调整', '#ff9f6b', 180, 300, 12);   // 半血梗：全档通用（卡奴已退役）
         }
-        if (pct < 0.25 && !rr._faceMeme) { rr._faceMeme = true; this.float('未识别到人脸', '#c8a2ff', 180, 320, 12); }
+        if (pct < 0.25 && !rr._faceMeme) { rr._faceMeme = true; this.float(`剩${rr.hp}条命 - 未识别到人脸`, '#ff6b81', 180, 320, 14); }   // 梗留着，前面带上明话：还剩几条命、红字、放大（2026-12-05 用户令「其他直接修」；老周第10轮「它扫我脸干啥，哈哈。笑着笑着就剩两条命了」=笑了但没收到警示；原紫色 12px 光一句梗）
       }
     }
     const thorn = Talents.thorn(Rogue.run);            // 荆棘：反伤攻击者
@@ -2232,7 +2240,7 @@ class RoomScene {
       r._dropAhead = roll;
       this.float(`下波 - ${this._dropLabel(roll)}`, this._dropColor(roll), 180, this.mapY + 168, 12);
     }
-    const full = r.wave % 5 === 0 || (CONFIG.ROGUE.TOLL_WAVES || []).includes(r.wave);   // 总台：每5波（5/10/15/20/25）+闸波（9/15/21/27）
+    const full = r.wave === 3 || r.wave % 5 === 0 || (CONFIG.ROGUE.TOLL_WAVES || []).includes(r.wave);   // 总台：每5波（5/10/15/20/25）+闸波（9/15/21/27）+第3波（2026-12-05 用户拍「1可以」：老周两轮最深第4波，总台第5波才开=赌桌这套他一回没摸到；第3波=第1关打完那一下，无闸无翻倍邀局无重抽钮，只多摆一次台）
     const askWave = full || Origins.has(r, 'guzhu');       // 孤注：每波都开台（只挑宝不问深入，M5 口径）
     if (askWave) {
       this.state = 'waveask';
@@ -3214,9 +3222,9 @@ class RoomScene {
       : '拖动走位 - 快滑翻滚（有无敌帧） - 攻击全自动', W / 2, 636);
     ctx.textAlign = 'left';
     if (inDebt) {                                     // 透支整句：底栏上方常驻小牌（功德栏只挂红短标「透支」，黑带高度塞不下整句）；原来贴在栏内 y594，正好盖住必杀钮面（198,586,86,40），DU狗局灰钮糊成看不清的叠影（2026-12-03 老周盲测：操作员看成「永字钮」）→ 挪到栏顶上沿；2026-12-04 A拍：牌面带上利息规则（每波扣1条命，进场先亮牌）
-      ctx.fillStyle = 'rgba(18,20,31,0.85)'; ctx.fillRect(160, 566, 186, 18);
-      ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'right'; ctx.fillStyle = '#ff6b81';
-      ctx.fillText('透支 - 每波心魔反噬1条命 - 恢复道具不可用', 346, 579);
+      ctx.fillStyle = 'rgba(18,20,31,0.85)'; ctx.fillRect(94, 566, 252, 18);   // 牌面 12-05 加宽加高字：原来 9px 字挤在 186 宽里，老周两轮都说读不清（12px 那句微软雅黑实测宽 235.6，牌宽 252 两边各留 8 像素）
+      ctx.font = '12px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'right'; ctx.fillStyle = '#ff6b81';
+      ctx.fillText('透支 - 每波心魔反噬1条命 - 恢复道具不可用', 346, 580);
       ctx.textAlign = 'left';
     }
 
@@ -3801,7 +3809,7 @@ class RoomScene {
           ctx.fillText(it.desc, x + 26, ry + 30);
           ctx.textAlign = 'center';
           const healLocked = (rr.merit || 0) < 0 && (id === 'huichun' || id === 'jinchuang' || id === 'dahuandan');   // 透支锁回血丹：钮直接灰掉不给点（2026-12-03 老周第9轮「那你还让我点？」）
-          if (id !== 'hufu') UI.button(ctx, x + w - 82, ry, 60, 32, '使用', { id: 'use' + i, size: 12, color: '#1f6f43', enabled: !healLocked });
+          if (id !== 'hufu') UI.button(ctx, x + w - 82, ry, 60, 32, '使用', { id: 'use' + i, size: 12, color: '#1f6f43', grey: healLocked });   // 透支锁回血丹：钮照旧灰着、点不出效果，但点得动——点一下让 Events.use 把「功德是负的…也没用」那句原话说出来（2026-12-05 用户令；12-03 置灰后这句就说不出来了，老周第 10 轮「边上没一个字说为啥」）
           else { ctx.fillStyle = '#6f7590'; ctx.fillText('自动触发', x + w - 52, ry + 20); ctx.textAlign = 'center'; }
         });
       }                                               // 行囊/宝物/装备三页收口

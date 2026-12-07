@@ -8,3 +8,6 @@ assets/
 .zcode-site.json
 public-url.txt
 node_modules/
+
+# 离线点验/模拟跑出来的产物不进库（工具在 scripts/，一次性点验脚本也在这批产物里）
+out/

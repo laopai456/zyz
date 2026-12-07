@@ -76,6 +76,7 @@ const UI = {
   begin() { this.btns = []; },
   button(ctx, x, y, w, h, label, opts = {}) {
     const en = opts.enabled !== false;
+    const look = en && opts.grey !== true;                  // grey=true：画成灰的但点得动（2026-12-05 透支锁回血丹：钮照旧灰着，点一下让它把「为什么不能吃」说出口——原来一灰，events 里那句拒用的话就永远说不出来了）
     const id = opts.id || label;
     this.btns.push({ x, y, w, h, en, id });
     if (opts.invisible) return id;                         // 只注册命中区，不画外观（卡片等自绘外观用）
@@ -83,23 +84,23 @@ const UI = {
     const base = opts.color || '#3d4770';
     // 渐变主体 + 顶部高光
     const g = ctx.createLinearGradient(0, y, 0, y + h);
-    if (en) { g.addColorStop(0, shade(base, 22)); g.addColorStop(0.5, base); g.addColorStop(1, shade(base, -16)); }
+    if (look) { g.addColorStop(0, shade(base, 22)); g.addColorStop(0.5, base); g.addColorStop(1, shade(base, -16)); }
     else { g.addColorStop(0, '#2a2e40'); g.addColorStop(1, '#1e2230'); }
     rrPath(ctx, x, y, w, h, r);
     ctx.fillStyle = g; ctx.fill();
     ctx.save();                                            // 顶部内高光
     rrPath(ctx, x + 1, y + 1, w - 2, h / 2, r - 1);
     ctx.clip();
-    ctx.fillStyle = 'rgba(255,255,255,' + (en ? 0.13 : 0.05) + ')';
+    ctx.fillStyle = 'rgba(255,255,255,' + (look ? 0.13 : 0.05) + ')';
     ctx.fillRect(x + 1, y + 1, w - 2, h / 2);
     ctx.restore();
     // 描边（金色调，禁用置灰）
     rrPath(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r);
-    ctx.strokeStyle = en ? (opts.border || '#8a94c8') : '#4a4f64';
+    ctx.strokeStyle = look ? (opts.border || '#8a94c8') : '#4a4f64';
     ctx.lineWidth = 1.4;
     ctx.stroke();
     // 文字
-    ctx.fillStyle = en ? '#fff' : '#7d8299';
+    ctx.fillStyle = look ? '#fff' : '#7d8299';
     ctx.font = `bold ${opts.size || 13}px "Microsoft YaHei", sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(label, x + w / 2, y + h / 2 + 1);

@@ -354,13 +354,13 @@ Object.assign(RoomScene.prototype, {
         r.yaoqi = Math.min(CONFIG.ROGUE.YAO_CAP, (r.yaoqi || 0) + 1);
         const mk = r.yaoqi >= 5 ? '警告无效' : r.yaoqi >= 4 ? '警告两次' : r.yaoqi >= 3 ? '警告一次' : r.yaoqi >= 2 ? '大的要来了' : null;   // 提示门槛适配最多深入8次（数值不变）
         if (mk && !r['_yaoMk' + r.yaoqi]) { r['_yaoMk' + r.yaoqi] = true; r._taunt = mk; }
-        if (Origins.has(r, 'sancai') && r.merit > 0) {   // 禁忌·梭哈：深入后功德散一半（每局最多5次；事件奇遇收益翻倍照旧）
+        if (Origins.has(r, 'sancai') && r.merit > 0) {   // 禁忌·飞升（原禁忌·梭哈）：深入后功德散一半（每局最多5次；事件奇遇收益翻倍照旧）
           if (r._sancaiLeft == null) r._sancaiLeft = 5;
           if (r._sancaiLeft > 0) {
             r._sancaiLeft--;
             const half = Math.ceil(r.merit / 2);
             r.merit -= half;
-            this.float(`禁忌·梭哈 - 功德散一半 -${half}`, '#ff6b81', 180, 320, 13);
+            this.float(`${(Origins.byId('sancai') || {}).name || '禁忌·飞升'} - 功德散一半 -${half}`, '#ff6b81', 180, 320, 13);   // 名字跟着命格卡走（2026-12-05 盘梗时抓到：卡已改名「禁忌·飞升」，浮字还写「禁忌·梭哈」）
           }
         }
         this.modal = null;

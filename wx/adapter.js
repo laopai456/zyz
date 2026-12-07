@@ -163,7 +163,7 @@ function Image() {
   return img;
 }
 
-// ---- localStorage 垫片（全游戏就 zyz_unlocks / zyz_carry 两个真 key）----
+// ---- localStorage 垫片（全游戏就 zyz_unlocks / zyz_carry / zyz_codex 三个真 key）----
 const localStorage = {
   getItem(k) {
     try { const v = wx.getStorageSync(k); return (v === '' || v == null) ? null : String(v); }

@@ -97,8 +97,9 @@ const Events = {
     if (i < 0) return null;
     let text = '';
     const debt = r.merit < 0;                            // 底层设定：功德为负=透支状态=回血道具锁死（任何模式适用；读狗开局欠400，还清自动解锁）
+    const noHeal = () => `功德是负的，身体透支着，${this.ITEMS[id].name}也没用。`;   // 拒用句里丹名跟着手里的丹走（2026-12-05 用户令「其他直接修」：回春丹那句原样不变，金疮药/大还丹原先也说「回春丹也没用」）
     if (id === 'huichun') {
-      if (debt) return '功德是负的，身体透支着，回春丹也没用。';
+      if (debt) return noHeal();
       const extra = Origins.has(r, 'yaoxiang') ? 1 : 0;  // 药力浑厚：多补 1 条当前命（2026-12-03 用户拍「按推荐改」）；满血时顶不进的部分照孤注邀局「超上限照涨」先例顶进上限
       const mh0 = Talents.maxHp(r), hp0 = r.hp;
       r.maxHpBonus += 1;                                 // 2026-12-03 用户拍「甲」：回血改实打实加命（原「回50%寿命」满血时白吃还谎报，1命人物永无用武之地）
@@ -113,12 +114,12 @@ const Events = {
       r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 5);
       text = '灵露入腹，灵力 +5。';
     } else if (id === 'jinchuang') {
-      if (debt) return '功德是负的，身体透支着，回春丹也没用。';
+      if (debt) return noHeal();
       const mh = Talents.maxHp(r), heal = Math.max(1, Math.round(mh * 0.3 * (Origins.has(r, 'yaoxiang') ? 1.5 : 1)));   // 仙·药香
       r.hp = Math.min(mh, r.hp + heal);
       text = `金疮药下肚，补${heal}条命。`;
     } else if (id === 'dahuandan') {
-      if (debt) return '功德是负的，身体透支着，回春丹也没用。';
+      if (debt) return noHeal();
       r.hp = Talents.maxHp(r);
       text = '大还丹入腹，寿命全满。';
     } else if (id === 'gaoxiang') {

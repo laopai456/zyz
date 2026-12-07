@@ -214,11 +214,12 @@ const Main = {
       else r.items.push('huichun');                // 槽位竟被占（命格礼物路径）：折一颗回春丹
       r._adGiftItem = gift.name;
     }
-    if (mode === 'whale') {                        // 氪佬：开局三连抽（随机槽位不重复，自动装备）
+    if (mode === 'whale') {                        // 仙二代：开局三连抽（随机槽位不重复，自动装备）；第一件固定抽到宝物槽为止（2026-12-06 用户拍「最省事」：「宝物」页只列第五槽，三件全随机时四成的局面宝物页开局是空的——老周第10轮「啥都没有？说好的开局送三件宝物呢？」；现在宝物页必有东西，选人卡那句不用改）
       const slots = new Set();
       for (let i = 0; i < 3; i++) {
         let eq, tries = 0;
-        do { eq = Equip.roll(12); } while (slots.has(eq.slot) && ++tries < 40);
+        if (i === 0) do { eq = Equip.roll(12); } while (eq.slot !== 'treasure' && ++tries < 400);   // 五选一，平均抽 5 次
+        else do { eq = Equip.roll(12); } while (slots.has(eq.slot) && ++tries < 40);
         slots.add(eq.slot);
         Equip.putOn(r, eq);
       }
@@ -231,7 +232,7 @@ const Main = {
     if (mode === 'lever') {                        // 读狗：开局一件高级宝物（上品起步，自动装备，进房报到）+ 行囊塞一颗洗髓丹（透支局用时折功德，想搏一条心的留着看）
       r._leverGift = true;
       let eq, tries = 0;
-      do { eq = Equip.roll(12); } while (eq.tier < 3 && ++tries < 30);
+      do { eq = Equip.roll(12); } while ((eq.tier < 3 || eq.slot !== 'treasure') && ++tries < 600);   // 固定是宝物槽的高级宝物（2026-12-06 用户拍「最省事」，同上：选人卡写「开局送高级宝物一件」）；高级且宝物槽一次约 2%，平均抽 40 多次
       Equip.putOn(r, eq);
       r._leverGiftItem = eq;                       // 特写台用：进房时上台面亮相
       Events.add(r, 'xisuidan');
@@ -387,11 +388,15 @@ const Main = {
 
   onRunDeath() {
     const r = Rogue.run;
-    if (r.mode === 'whale' && !r.trial) {          // 氪佬特权：无限复活（层数心法照常攒，就是死不了）
-      const revives = (r._whaleRevives || 0) + 1;  // 复活计数跨快照保留（原先先加再被 retryRoom 覆写回 0，前两次都报「复活第1次」）
-      this.retryRoom();
-      if (Rogue.run) Rogue.run._whaleRevives = revives;
+    if (r.mode === 'whale' && !r.trial) {          // 仙二代特权：无限复活（层数心法照常攒，就是死不了）
+      // 原地复活（2026-12-05 用户拍，老周第 10 轮待拍板①）：不再走 retryRoom——那是「首死重打」的路，会把本波攒的击杀/经验/心法
+      // 整份回滚到波初，一条命打不完一波的玩家就永远卡在这一波（实机傀儡 75 秒死 3 次、离线 5 个种子全卡第 3 关，老周 26 分钟「又回档了？」）。
+      // 现在：命回满、2 秒无敌，本波进度原样留着；教学提示和馈赠弹窗也不再跟着重放
+      const revives = (r._whaleRevives || 0) + 1;
+      r._whaleRevives = revives;
+      r.hp = Talents.maxHp(r);
       if (this.room) {
+        this.room.state = 'fight';                 // 调用方 room._hurtPlayer 已置 'dead'，原地拉回来
         this.room.invuln = 2;
         const lines = ['氪是一种智慧', '仙二代的世界没有失败', '赢了成仙，输了成精', '又复活了？这就是钞能力'];
         this.room.banner = { text: `复活第${revives}次 - ${lines[Math.min(revives - 1, lines.length - 1)]}`, t: 2.5 };

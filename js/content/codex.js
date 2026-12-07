@@ -54,6 +54,7 @@ const Codex = {
   unlock(id) {
     if (!this.byId(id) || this.has(id)) return false;
     Save.data.codex.push(id);
+    Save.saveCodex();                                 // 跨刷新留着（2026-12-05）
     Save.flush();
     if (this._runNew) this._runNew.push(this.byId(id));
     return true;

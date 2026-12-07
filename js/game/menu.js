@@ -312,6 +312,15 @@ const MenuUI = {
       ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#7A8099';
       ctx.textAlign = 'left';
       ctx.fillText('拖动走位 - 快滑翻滚 - 攻击全自动', 16, 619);
+      // 左上「斩妖录」入口（2026-12-05 用户令「图鉴入口可以处理就处理掉」）：斩妖录屏一直画着、翻页和返回都在，可全工程没有一个钮能点进去——
+      // 老周第 10 轮「回山门连个图鉴入口都没有，看过的妖怪没处回看」。样式照右下音效钮（压暗不抢主体），字用那一屏自己的标题
+      const kx = 12, ky = 14, kw = 58, kh = 18;
+      ctx.fillStyle = 'rgba(30,40,68,0.6)';
+      rrPath(ctx, kx, ky, kw, kh, 5); ctx.fill();
+      ctx.fillStyle = '#AAB1C4';
+      ctx.font = '10px "Microsoft YaHei", sans-serif';
+      ctx.fillText('斩妖录', kx + 13, ky + 12.5);
+      UI.button(ctx, kx, ky, kw, kh, '', { id: 'codex', invisible: true });
       const sx = 291, sy = 601, sw = 53, sh = 18;
       ctx.fillStyle = 'rgba(30,40,68,0.6)';
       rrPath(ctx, sx, sy, sw, sh, 5); ctx.fill();
@@ -343,6 +352,7 @@ const MenuUI = {
     if (!bid) return;
     Sfx.play('click');
     if (bid === 'start') this.openDiff('taoist');     // 开读 → 押多大 → 命格 → 进本（道士单职业，择角页下架）
+    else if (bid === 'codex') { this._codexPage = 0; Main.scene = 'codex'; }   // 斩妖录：主菜单左上进，屏里的「返回」回主菜单（2026-12-05）
     else if (bid === 'trial') this.openTrial();
     else if (bid === 'devzone') {                     // 连点5次（3秒内）唤出/收起试炼场
       const now = performance.now();
@@ -548,8 +558,8 @@ const MenuUI = {
       UI.button(ctx, x, y, w, h, ' ', { id: 'origin' + i, invisible: true });
       UI.panel(ctx, x, y, w, h, { border: tc + 'aa', corner: tc, color1: '#181c32' });
       ctx.fillStyle = tc; ctx.fillRect(x + 9, y + 4, w - 18, 3);
-      ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = tc;
-      ctx.fillText(Origins.TIERS[v.tier], x + w / 2, y + 24);
+      ctx.font = 'bold 12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = tc;   // 阶名 10px→12px 加粗（2026-12-05 用户令「其他直接修」：老周第10轮把 10px 的「禁忌命」读成「禁尽命」，也没明白那是阶名；阶名本身一个字没动）
+      ctx.fillText(Origins.TIERS[v.tier], x + w / 2, y + 25);
       const nm = (v.name || '').split('·');
       const tierLead = nm.length >= 2 && (Origins.TIERS[v.tier] || '').indexOf(nm[0]) === 0;
       ctx.font = 'bold 17px "Microsoft YaHei", sans-serif'; ctx.fillStyle = tc;   // 名字用自己的品阶色（2026-12-02 用户令）；阶词卡顶已有，名字只画「·」后的本名并压进卡宽（原整行19px溢出卡框三连撞，2026-12-03 用户拍「字全在框外面不合适」）
@@ -569,7 +579,7 @@ const MenuUI = {
       ctx.fillText('轻触选定', x + w / 2, y + h - 12);
     });
     ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#6f7590';
-    ctx.fillText('开局无重抽 - 每清完一波，台上可花100功德重抽命格', W / 2, 400);
+    ctx.fillText('开局无重抽 - 第3波起台上见 - 关6起可花100功德重抽一次', W / 2, 400);   // 2026-12-06 用户逐字拍：原句「每清完一波，台上可花100功德重抽命格」两处不准（总台不是每波开；重抽是第 6 关起、一局一次），老周第 10 轮照着它等了六回波没见着台子
     if (D.unlocked) {                                  // 刚解锁的那一档这局开局必出一张（openDraft 记下）：金字报一句 + 那张命格的名字（品阶色）和效果（2026-12-02 用户令「打印出随机解锁的新命格和效果」）
       ctx.font = 'bold 12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffd166';
       ctx.fillText('已解锁新命格', W / 2, 440);      // 卡片底下的空地（灰字说明在 400、礼包行在 422，都别压着）

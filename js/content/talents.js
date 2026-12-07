@@ -94,7 +94,7 @@ const Talents = {
     { id: 60, name: '小功德', desc: '功德 +8', tier: 0, max: 99, junk: 'weak' },
     { id: 61, name: '磨刀', desc: '攻击 +1%', tier: 0, max: 99, junk: 'weak' },
     { id: 62, name: '小憩', desc: '灵力 +3', tier: 0, max: 99, junk: 'weak' },
-    { id: 63, name: '天命所归', desc: '天道亲女儿，妖物绕行', tier: 4, max: 99, junk: 'pie' },   // 画饼：金阶卡面，无事发生
+    { id: 63, name: '天命所归', desc: '天道亲女儿，妖物绕行', tier: 4, max: 99, junk: 'pie' },   // 画饼：金阶卡面；实发=最后一关的妖王只剩 1 滴血（2026-12-05 用户拍「只有最后一关生效，BOSS 一滴血强制，牌面不揭晓」——卡面这句不动，生效点 Rogue.tianmingOneHp）
     { id: 64, name: '功德圆满', desc: '功德如山 - +88', tier: 4, max: 99, junk: 'pie' },         // 画饼：实发+8
     { id: 65, name: '富甲一方', desc: '财源滚滚来', tier: 4, max: 99, junk: 'pie' },             // 画饼：实发+3
     { id: 66, name: '豁出去', desc: '攻 +40%，寿命只剩 1', tier: 3, max: 99, junk: 'edge' },

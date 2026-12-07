@@ -173,11 +173,20 @@ const Rogue = {
     return gi >= 0 ? { index: gi, wave: r.wave, toll: Math.round(CONFIG.ROGUE.TOLL[gi] * this.leverMult(r)) } : null;
   },
 
+  // 天命所归（金阶心法 63）：只在最后一关生效——妖王只剩 1 滴血（2026-12-05 用户拍「天命所归只有最后一关生效，BOSS 一滴血强制，牌面不揭晓」：
+  // 卡面照旧「天道亲女儿，妖物绕行」，不说明、不揭晓；前面九关选了它等于没效果，这是设计）
+  tianmingOneHp(r, layer) {
+    return !!r && layer >= CONFIG.diffOf(r).layers && Talents.count(r, 63) > 0;
+  },
+
   // ---- 终关妖王=玩家自己的镜像，名叫「赢家」（拍板 M1/M2） ----
-  // 同职业精灵放大一号（玩家1.3 → 妖王2.0），血量乘区补上 final×1.3（旧路径 bossIdx 兜底吃不到）
+  // 同职业精灵放大一号（玩家1.3 → 妖王2.0），血量乘区在 rogue 侧按人物补上（旧路径 bossIdx 兜底吃不到）
   spawnMirrorBoss(r) {
     const B = CONFIG.ROGUE.BOSS, C = CONFIG.layerCfg(r.layer), mm = r.mobMult || 1;
-    const hp = Math.round(B.hp * C.hpMult * 0.6 * 1.3 * mm * (Origins.has(r, 'yaoluan') ? 0.8 : 1));   // 妖乱：妖王血-20%
+    // 终关血量按人物加压（2026-12-05 用户令「终关妖王偏弱，可以处理就处理掉」；离线不死傀儡实测：散修 4.9 秒倒、邪修 1.7 秒倒、仙二代 56 秒本来就够）——
+    // 目标是不死傀儡也得打 20 秒上下：散修 ×6（实量 ×4 只到 13.5 秒，再提一档）、邪修 ×15、仙二代不动。带「天命所归」时妖王 1 滴血，不吃这条
+    const FINAL_HP = { normal: 7.8, whale: 1.3, lever: 19.5 };
+    const hp = Math.round(B.hp * C.hpMult * 0.6 * (FINAL_HP[r.mode] || 1.3) * mm * (Origins.has(r, 'yaoluan') ? 0.8 : 1));   // 妖乱：妖王血-20%
     return {
       variant: 'boss', boss: true, mirror: true, bossName: '赢家', bossSlot: r.cls,   // bossSlot=职业精灵键，room 绘制直接取 Pixel.sprites[cls]
       hp, maxHp: hp,

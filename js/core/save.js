@@ -6,15 +6,17 @@
 // 永久解锁（2026-12-02 用户令「命格解锁是永久」）：白绿蓝开局全有；紫/金/红打过关底妖王逐档解锁
 //   （第3关妖王=紫 / 第6关妖王=金 / 末关通关=红）。这本账单独落 localStorage（同收手宝物 zyz_carry 的做法），
 //   是「每把都是新的」之外唯一跨刷新的进度；花功德解锁的参悟屏同日退役
+// 斩妖录（2026-12-05）：已录的妖王同样跨刷新留着（zyz_codex），做法同解锁账——图鉴是给回头的人翻的，刷新就没等于白录
 // ============================================================
 const Save = {
   data: null,
   UNLOCK_KEY: 'zyz_unlocks',                     // 永久解锁账：{ boss: 已解锁到第几档（0/3/4/5）, fresh: 刚解锁、下一局开局必出一张的档位, freshId: 那一档里掷定的那张命格（下一局必出它，过关面板报的也是它）, freshTalent: 同一档里掷定的一张心法（下一局头一次心法三选一必出它；2026-12-02 用户「解锁都提示」） }
+  CODEX_KEY: 'zyz_codex',                        // 斩妖录账：已录妖王的 id 列表（2026-12-05 用户令「其他直接修」：原先只记在内存里、刷新即清；做法同解锁账，单独一个 key）
 
   fresh() {
     return {
       ver: 3, merit: 0, bestLayer: 0, sfx: true,
-      codex: [], metVariants: [],                 // 已弹过首见弹窗的变种（会话级：无存档模式刷新后会再教）
+      codex: this.loadCodex(), metVariants: [],     // 斩妖录跨刷新留着；已弹过首见弹窗的变种仍是会话级（刷新后会再教）
       unlocks: this.loadUnlocks(),
       _lossStreak: 0,                            // 跨局连败计数（连败垂怜用；收手/通关清零）
       midrun: null,                              // 局内快照（仅内存：首死重打用；刷新/关页即丢——2026-11-25 用户定「每把都是新的」，跨局只认收手宝物）
@@ -59,6 +61,16 @@ const Save = {
   saveUnlocks() {
     const u = this.data.unlocks;
     try { localStorage.setItem(this.UNLOCK_KEY, JSON.stringify({ boss: u.boss, fresh: u.fresh, freshId: u.freshId, freshTalent: u.freshTalent })); } catch (e) { /* 隐身模式等写不进就算了 */ }
+  },
+  // ---- 斩妖录：同解锁账的做法；读回来只认图鉴里还存在的条目（妖王被删被改的不带回） ----
+  loadCodex() {
+    let arr;
+    try { arr = JSON.parse(localStorage.getItem(this.CODEX_KEY) || '[]'); } catch (e) { arr = null; }
+    if (!Array.isArray(arr)) arr = [];
+    return arr.filter(id => typeof Codex !== 'undefined' && Codex.byId(id));
+  },
+  saveCodex() {
+    try { localStorage.setItem(this.CODEX_KEY, JSON.stringify(this.data.codex)); } catch (e) { /* 隐身模式等写不进就算了 */ }
   },
   tierOpen(tier) { return tier <= 2 || tier === 6 || tier <= (this.data.unlocks.boss || 0); },
   // 这一层打下来解锁哪一档：关底位次查该难度的 bossAt（第1位=紫 第2位=金），末关妖王=通关=红；不是关底返回 0
