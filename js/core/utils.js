@@ -148,12 +148,31 @@ const UI = {
     for (const p of parts) { ctx.font = p.font; ctx.fillStyle = p.color; ctx.fillText(p.text, x, y); x += ctx.measureText(p.text).width; }
     ctx.restore();
   },
-  // 按像素宽折行（中文按字断，用当前 ctx.font 量宽）：返回行数组；句号、右括号这类收尾符号不开头（宁可上一行略宽）
+  // 按像素宽折行（中文按字断、数字/英文一整块不拆，用当前 ctx.font 量宽）：返回行数组；句号、右括号这类收尾符号不开头（宁可上一行略宽）
   wrap(ctx, text, maxW) {
     const out = [], NO_HEAD = '。，、；：？！」）】…';
+    const units = String(text || '').match(/[\x21-\x7e·×]+|[\s\S]/g) || [];   // ASCII 可连写的（含 %+-:. 等）成一块，其余（含中文、空格）逐字——逐字硬切曾把「攻击 +37%」切成「攻」「击」（2026-12-07 用户拍「修」）
     let line = '';
-    for (const ch of String(text || '')) {
-      if (line && ctx.measureText(line + ch).width > maxW && !NO_HEAD.includes(ch)) { out.push(line); line = ch; } else line += ch;
+    for (const u of units) {
+      const head = u.length === 1 && NO_HEAD.includes(u);
+      if (line && !head && ctx.measureText(line + u).width > maxW) { out.push(line.replace(/\s+$/, '')); line = ''; }
+      if (!line && u === ' ') continue;   // 行首不给空格
+      line += u;
+    }
+    if (line) out.push(line.replace(/\s+$/, ''));
+    return out;
+  },
+  // 按字数切块（数字/英文一整块不拆，「%」「+」跟住数字）：约 maxChars 字一行；收尾符号不开头（宁可上一行多一个字）。
+  // 逐字硬切曾把命格卡「开局功德 +80」切成「+8」「0」、心法卡「冷却 +30%」切成「+30」「%」（2026-12-07 用户拍「修」）
+  chunk(text, maxChars) {
+    const out = [], NO_HEAD = '。，、；：？！」）】…';
+    const units = String(text || '').match(/[\x21-\x7e·×]+|[\s\S]/g) || [];
+    let line = '';
+    for (const u of units) {
+      const head = u.length === 1 && NO_HEAD.includes(u);
+      if (line && line.length >= maxChars && !head) { out.push(line); line = ''; }
+      if (!line && u === ' ') continue;
+      line += u;
     }
     if (line) out.push(line);
     return out;

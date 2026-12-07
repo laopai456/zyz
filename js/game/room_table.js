@@ -428,8 +428,7 @@ Object.assign(RoomScene.prototype, {
           ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f9bd4';
           ctx.fillText(Equip.SLOTS[it.slot] || it.slot, cx0 + cw / 2, cy0 + 34);
           ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#a8b3d8';
-          let ln = '', li = 0;
-          for (const ch of Equip.affixText(it)) { ln += ch; if (ln.length >= 9 && li < 2) { ctx.fillText(ln, cx0 + cw / 2, cy0 + 50 + li * 13); ln = ''; li++; } }
+          UI.chunk(Equip.affixText(it), 9).slice(0, 2).forEach((t, li) => ctx.fillText(t, cx0 + cw / 2, cy0 + 50 + li * 13));   // 数字/英文一整块不拆（2026-12-07 用户拍「修」；原逐字硬切）
           UI.button(ctx, cx0 + 8, cy0 + cardH - 34, cw - 16, 26, '选择', { id: 'cd_' + i, size: 11, color: '#7a4a2a', border: '#d9b45a' });
         });
         UI.button(ctx, x + 70, y + 80 + cardH + 14, w - 140, 38, '你甘心吗', { id: 'wa_go', color: '#3d6a54', border: '#7fce9e', size: 12 });
@@ -464,9 +463,7 @@ Object.assign(RoomScene.prototype, {
         ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f9bd4';
         ctx.fillText(Equip.SLOTS[it.slot] || it.slot, cx0 + cw / 2, cy + 34);
         ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#a8b3d8';
-        let ln = '', li = 0;
-        for (const ch of Equip.affixText(it)) { ln += ch; if (ln.length >= 10 && li < 2) { ctx.fillText(ln, cx0 + cw / 2, cy + 50 + li * 13); ln = ''; li++; } }
-        if (ln && li < 2) ctx.fillText(ln, cx0 + cw / 2, cy + 50 + li * 13);
+        UI.chunk(Equip.affixText(it), 10).slice(0, 2).forEach((t, li) => ctx.fillText(t, cx0 + cw / 2, cy + 50 + li * 13));   // 数字/英文一整块不拆（2026-12-07 用户拍「修」；原逐字硬切）
         UI.button(ctx, cx0 + 8, cy + cardH - 34, cw - 16, 26, '选择', { id: 'cd_' + i, size: 11, color: '#7a4a2a', border: '#d9b45a' });   // 钮名「带走」→「选择」（2026-12-02 用户拍；紫色「见好就收」照旧不动=不带宝物直接结账，与「携宝转世重开」是台面上并列的两个出口）
       });
       cy += cardH + 10;

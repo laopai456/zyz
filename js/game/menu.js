@@ -410,12 +410,9 @@ const MenuUI = {
       ctx.fillText(M.tag, 110, y + 32);
       const stars = M.note ? (M.note.match(/^\*+/) || [''])[0] : '';   // 注脚串首的星数=说明句尾的星号数（邪修一颗/仙二代两颗，2026-12-04 用户拍）
       ctx.font = '12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#a8b3d8';
-      let line = '', ln = 0;
-      for (const ch of M.desc + stars) {
-        line += ch;
-        if (line.length >= 14) { ctx.fillText(line, 46, y + 56 + ln * 18); line = ''; ln++; }
-      }
-      if (line) { ctx.fillText(line, 46, y + 56 + ln * 18); ln++; }
+      const dLines = UI.chunk(M.desc + stars, 14);   // 数字/英文一整块不拆（2026-12-07 用户拍「修」；原逐字硬切）
+      dLines.forEach((t, i) => ctx.fillText(t, 46, y + 56 + i * 18));
+      const ln = dLines.length;
       if (M.note) {                                      // 注脚行：* 开局送高级宝物一件 / ** 开局送三件宝物（星数在串首，渲染原样照画）
         ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#d9b45a';
         ctx.fillText(M.note, 46, y + 56 + ln * 18);
@@ -569,12 +566,7 @@ const MenuUI = {
         ctx.fillText('★ 随波蜕变', x + w / 2, y + 76);
       }
       ctx.font = '12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#a8b3d8';
-      let line = '', ln = 0;
-      for (const ch of v.desc) {
-        line += ch;
-        if (line.length >= 7) { ctx.fillText(line, x + w / 2, y + 94 + ln * 18); line = ''; ln++; }
-      }
-      if (line) ctx.fillText(line, x + w / 2, y + 94 + ln * 18);
+      UI.chunk(v.desc, 7).forEach((t, i) => ctx.fillText(t, x + w / 2, y + 94 + i * 18));   // 数字/英文一整块不拆（2026-12-07 用户拍「修」；原逐字硬切「开局功德 +8」「0」）
       ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#6f7590';
       ctx.fillText('轻触选定', x + w / 2, y + h - 12);
     });

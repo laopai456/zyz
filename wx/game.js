@@ -798,12 +798,31 @@ const UI = {
     for (const p of parts) { ctx.font = p.font; ctx.fillStyle = p.color; ctx.fillText(p.text, x, y); x += ctx.measureText(p.text).width; }
     ctx.restore();
   },
-  // 按像素宽折行（中文按字断，用当前 ctx.font 量宽）：返回行数组；句号、右括号这类收尾符号不开头（宁可上一行略宽）
+  // 按像素宽折行（中文按字断、数字/英文一整块不拆，用当前 ctx.font 量宽）：返回行数组；句号、右括号这类收尾符号不开头（宁可上一行略宽）
   wrap(ctx, text, maxW) {
     const out = [], NO_HEAD = '。，、；：？！」）】…';
+    const units = String(text || '').match(/[\x21-\x7e·×]+|[\s\S]/g) || [];   // ASCII 可连写的（含 %+-:. 等）成一块，其余（含中文、空格）逐字——逐字硬切曾把「攻击 +37%」切成「攻」「击」（2026-12-07 用户拍「修」）
     let line = '';
-    for (const ch of String(text || '')) {
-      if (line && ctx.measureText(line + ch).width > maxW && !NO_HEAD.includes(ch)) { out.push(line); line = ch; } else line += ch;
+    for (const u of units) {
+      const head = u.length === 1 && NO_HEAD.includes(u);
+      if (line && !head && ctx.measureText(line + u).width > maxW) { out.push(line.replace(/\s+$/, '')); line = ''; }
+      if (!line && u === ' ') continue;   // 行首不给空格
+      line += u;
+    }
+    if (line) out.push(line.replace(/\s+$/, ''));
+    return out;
+  },
+  // 按字数切块（数字/英文一整块不拆，「%」「+」跟住数字）：约 maxChars 字一行；收尾符号不开头（宁可上一行多一个字）。
+  // 逐字硬切曾把命格卡「开局功德 +80」切成「+8」「0」、心法卡「冷却 +30%」切成「+30」「%」（2026-12-07 用户拍「修」）
+  chunk(text, maxChars) {
+    const out = [], NO_HEAD = '。，、；：？！」）】…';
+    const units = String(text || '').match(/[\x21-\x7e·×]+|[\s\S]/g) || [];
+    let line = '';
+    for (const u of units) {
+      const head = u.length === 1 && NO_HEAD.includes(u);
+      if (line && line.length >= maxChars && !head) { out.push(line); line = ''; }
+      if (!line && u === ' ') continue;
+      line += u;
     }
     if (line) out.push(line);
     return out;
@@ -7871,12 +7890,9 @@ class RoomScene {
         ctx.fillText(t.cls ? `${Talents.CLS_TAG[t.cls]}·${t.name}` : t.name, x + w / 2, y + 52);
         ctx.font = '12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#a8b3d8';
         const vals = Talents.cardText(t0, Rogue.run);   // 卡面说实话：只写选了之后的实际总量（2026-12-02 用户令：描述行与终关行冗余，退役）
-        const wrap = (text, x0, y0, font, color) => {   // 定值/成长天赋的描述：按 7 字换行
+        const wrap = (text, x0, y0, font, color) => {   // 定值/成长天赋的描述：约 7 字一行（数字/英文一整块不拆，2026-12-07 用户拍「修」；原逐字硬切「冷却 +30」「%」）
           ctx.font = font; ctx.fillStyle = color;
-          const chars = text.split('');
-          let line = '', ln = 0;
-          for (const ch of chars) { line += ch; if (line.length >= 7) { ctx.fillText(line, x0, y0 + ln * 16); line = ''; ln++; } }
-          if (line) ctx.fillText(line, x0, y0 + ln * 16);
+          UI.chunk(text, 7).forEach((t, i) => ctx.fillText(t, x0, y0 + i * 16));
         };
         if (t0.growth) {                                // 成长天赋：与普通固定天赋区分——当前阶段效果 + 标终形态（用户令 2026-12-02）
           wrap(t.desc, x + w / 2, y + 74, 'bold 12px "Microsoft YaHei", sans-serif', '#ffd166');
@@ -8160,9 +8176,7 @@ class RoomScene {
           ctx.font = 'bold 12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = Equip.TIER_COLOR[it.tier] || '#ffffff';
           ctx.fillText(`${Equip.SLOTS[it.slot] || it.slot} - ${it.name}`, x + 24, ry);
           ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#a8b3d8';
-          let ln = '', li = 0;
-          for (const ch of Equip.affixText(it)) { ln += ch; if (ln.length >= 19 && li < 2) { ctx.fillText(ln, x + 24, ry + 17 + li * 15); ln = ''; li++; } }
-          if (ln && li < 2) ctx.fillText(ln, x + 24, ry + 17 + li * 15);
+          UI.chunk(Equip.affixText(it), 19).slice(0, 2).forEach((t, li) => ctx.fillText(t, x + 24, ry + 17 + li * 15));   // 数字/英文一整块不拆（2026-12-07 用户拍「修」；原逐字硬切「攻」「击」）
           ctx.textAlign = 'center';
         });
       } else if (M.tab === 'treasure') {              // 宝物页：宝物槽+已悟心法+所修功法（12-04 四钮拆分：心法功法从行囊页挪来，行囊页只管道具）
@@ -8175,9 +8189,7 @@ class RoomScene {
           ctx.font = 'bold 12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = Equip.TIER_COLOR[tr.tier] || '#ffffff';
           ctx.fillText(`${Equip.SLOTS[tr.slot] || tr.slot} - ${tr.name}`, x + 24, tz);
           ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#a8b3d8';
-          let ln = '', li = 0;
-          for (const ch of Equip.affixText(tr)) { ln += ch; if (ln.length >= 19 && li < 2) { ctx.fillText(ln, x + 24, tz + 17 + li * 15); ln = ''; li++; } }
-          if (ln && li < 2) ctx.fillText(ln, x + 24, tz + 17 + li * 15);
+          UI.chunk(Equip.affixText(tr), 19).slice(0, 2).forEach((t, li) => ctx.fillText(t, x + 24, tz + 17 + li * 15));   // 数字/英文一整块不拆（2026-12-07 用户拍「修」）
           ctx.textAlign = 'center';
           tz += 46;
         } else {
@@ -9141,8 +9153,7 @@ Object.assign(RoomScene.prototype, {
           ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f9bd4';
           ctx.fillText(Equip.SLOTS[it.slot] || it.slot, cx0 + cw / 2, cy0 + 34);
           ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#a8b3d8';
-          let ln = '', li = 0;
-          for (const ch of Equip.affixText(it)) { ln += ch; if (ln.length >= 9 && li < 2) { ctx.fillText(ln, cx0 + cw / 2, cy0 + 50 + li * 13); ln = ''; li++; } }
+          UI.chunk(Equip.affixText(it), 9).slice(0, 2).forEach((t, li) => ctx.fillText(t, cx0 + cw / 2, cy0 + 50 + li * 13));   // 数字/英文一整块不拆（2026-12-07 用户拍「修」；原逐字硬切）
           UI.button(ctx, cx0 + 8, cy0 + cardH - 34, cw - 16, 26, '选择', { id: 'cd_' + i, size: 11, color: '#7a4a2a', border: '#d9b45a' });
         });
         UI.button(ctx, x + 70, y + 80 + cardH + 14, w - 140, 38, '你甘心吗', { id: 'wa_go', color: '#3d6a54', border: '#7fce9e', size: 12 });
@@ -9177,9 +9188,7 @@ Object.assign(RoomScene.prototype, {
         ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f9bd4';
         ctx.fillText(Equip.SLOTS[it.slot] || it.slot, cx0 + cw / 2, cy + 34);
         ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#a8b3d8';
-        let ln = '', li = 0;
-        for (const ch of Equip.affixText(it)) { ln += ch; if (ln.length >= 10 && li < 2) { ctx.fillText(ln, cx0 + cw / 2, cy + 50 + li * 13); ln = ''; li++; } }
-        if (ln && li < 2) ctx.fillText(ln, cx0 + cw / 2, cy + 50 + li * 13);
+        UI.chunk(Equip.affixText(it), 10).slice(0, 2).forEach((t, li) => ctx.fillText(t, cx0 + cw / 2, cy + 50 + li * 13));   // 数字/英文一整块不拆（2026-12-07 用户拍「修」；原逐字硬切）
         UI.button(ctx, cx0 + 8, cy + cardH - 34, cw - 16, 26, '选择', { id: 'cd_' + i, size: 11, color: '#7a4a2a', border: '#d9b45a' });   // 钮名「带走」→「选择」（2026-12-02 用户拍；紫色「见好就收」照旧不动=不带宝物直接结账，与「携宝转世重开」是台面上并列的两个出口）
       });
       cy += cardH + 10;
@@ -9631,12 +9640,9 @@ const MenuUI = {
       ctx.fillText(M.tag, 110, y + 32);
       const stars = M.note ? (M.note.match(/^\*+/) || [''])[0] : '';   // 注脚串首的星数=说明句尾的星号数（邪修一颗/仙二代两颗，2026-12-04 用户拍）
       ctx.font = '12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#a8b3d8';
-      let line = '', ln = 0;
-      for (const ch of M.desc + stars) {
-        line += ch;
-        if (line.length >= 14) { ctx.fillText(line, 46, y + 56 + ln * 18); line = ''; ln++; }
-      }
-      if (line) { ctx.fillText(line, 46, y + 56 + ln * 18); ln++; }
+      const dLines = UI.chunk(M.desc + stars, 14);   // 数字/英文一整块不拆（2026-12-07 用户拍「修」；原逐字硬切）
+      dLines.forEach((t, i) => ctx.fillText(t, 46, y + 56 + i * 18));
+      const ln = dLines.length;
       if (M.note) {                                      // 注脚行：* 开局送高级宝物一件 / ** 开局送三件宝物（星数在串首，渲染原样照画）
         ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#d9b45a';
         ctx.fillText(M.note, 46, y + 56 + ln * 18);
@@ -9790,12 +9796,7 @@ const MenuUI = {
         ctx.fillText('★ 随波蜕变', x + w / 2, y + 76);
       }
       ctx.font = '12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#a8b3d8';
-      let line = '', ln = 0;
-      for (const ch of v.desc) {
-        line += ch;
-        if (line.length >= 7) { ctx.fillText(line, x + w / 2, y + 94 + ln * 18); line = ''; ln++; }
-      }
-      if (line) ctx.fillText(line, x + w / 2, y + 94 + ln * 18);
+      UI.chunk(v.desc, 7).forEach((t, i) => ctx.fillText(t, x + w / 2, y + 94 + i * 18));   // 数字/英文一整块不拆（2026-12-07 用户拍「修」；原逐字硬切「开局功德 +8」「0」）
       ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#6f7590';
       ctx.fillText('轻触选定', x + w / 2, y + h - 12);
     });

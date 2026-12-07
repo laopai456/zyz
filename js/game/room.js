@@ -3457,12 +3457,9 @@ class RoomScene {
         ctx.fillText(t.cls ? `${Talents.CLS_TAG[t.cls]}·${t.name}` : t.name, x + w / 2, y + 52);
         ctx.font = '12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#a8b3d8';
         const vals = Talents.cardText(t0, Rogue.run);   // 卡面说实话：只写选了之后的实际总量（2026-12-02 用户令：描述行与终关行冗余，退役）
-        const wrap = (text, x0, y0, font, color) => {   // 定值/成长天赋的描述：按 7 字换行
+        const wrap = (text, x0, y0, font, color) => {   // 定值/成长天赋的描述：约 7 字一行（数字/英文一整块不拆，2026-12-07 用户拍「修」；原逐字硬切「冷却 +30」「%」）
           ctx.font = font; ctx.fillStyle = color;
-          const chars = text.split('');
-          let line = '', ln = 0;
-          for (const ch of chars) { line += ch; if (line.length >= 7) { ctx.fillText(line, x0, y0 + ln * 16); line = ''; ln++; } }
-          if (line) ctx.fillText(line, x0, y0 + ln * 16);
+          UI.chunk(text, 7).forEach((t, i) => ctx.fillText(t, x0, y0 + i * 16));
         };
         if (t0.growth) {                                // 成长天赋：与普通固定天赋区分——当前阶段效果 + 标终形态（用户令 2026-12-02）
           wrap(t.desc, x + w / 2, y + 74, 'bold 12px "Microsoft YaHei", sans-serif', '#ffd166');
@@ -3746,9 +3743,7 @@ class RoomScene {
           ctx.font = 'bold 12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = Equip.TIER_COLOR[it.tier] || '#ffffff';
           ctx.fillText(`${Equip.SLOTS[it.slot] || it.slot} - ${it.name}`, x + 24, ry);
           ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#a8b3d8';
-          let ln = '', li = 0;
-          for (const ch of Equip.affixText(it)) { ln += ch; if (ln.length >= 19 && li < 2) { ctx.fillText(ln, x + 24, ry + 17 + li * 15); ln = ''; li++; } }
-          if (ln && li < 2) ctx.fillText(ln, x + 24, ry + 17 + li * 15);
+          UI.chunk(Equip.affixText(it), 19).slice(0, 2).forEach((t, li) => ctx.fillText(t, x + 24, ry + 17 + li * 15));   // 数字/英文一整块不拆（2026-12-07 用户拍「修」；原逐字硬切「攻」「击」）
           ctx.textAlign = 'center';
         });
       } else if (M.tab === 'treasure') {              // 宝物页：宝物槽+已悟心法+所修功法（12-04 四钮拆分：心法功法从行囊页挪来，行囊页只管道具）
@@ -3761,9 +3756,7 @@ class RoomScene {
           ctx.font = 'bold 12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = Equip.TIER_COLOR[tr.tier] || '#ffffff';
           ctx.fillText(`${Equip.SLOTS[tr.slot] || tr.slot} - ${tr.name}`, x + 24, tz);
           ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#a8b3d8';
-          let ln = '', li = 0;
-          for (const ch of Equip.affixText(tr)) { ln += ch; if (ln.length >= 19 && li < 2) { ctx.fillText(ln, x + 24, tz + 17 + li * 15); ln = ''; li++; } }
-          if (ln && li < 2) ctx.fillText(ln, x + 24, tz + 17 + li * 15);
+          UI.chunk(Equip.affixText(tr), 19).slice(0, 2).forEach((t, li) => ctx.fillText(t, x + 24, tz + 17 + li * 15));   // 数字/英文一整块不拆（2026-12-07 用户拍「修」）
           ctx.textAlign = 'center';
           tz += 46;
         } else {
