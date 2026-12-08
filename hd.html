@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<script>/* 备案截图专用HD页：强制3倍渲染，非游戏文件 */Object.defineProperty(window,"devicePixelRatio",{get:function(){return 3;}});</script>
+
+<title>修仙不一样</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+/* 武侠书法字体（OFL 开源授权）：马善政毛笔楷书 / 志莽行书 / 霞鹜文楷（12-07 标题专用，楷体笔画一笔一画最清晰） */
+@font-face { font-family:'MaShanZheng'; src:url('assets/fonts/MaShanZheng.ttf') format('truetype'); font-display:swap; }
+@font-face { font-family:'ZhiMangXing'; src:url('assets/fonts/ZhiMangXing.ttf') format('truetype'); font-display:swap; }
+@font-face { font-family:'LXGW WenKai'; src:url('assets/fonts/LXGWWenKai-Medium.ttf') format('truetype'); font-display:swap; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<!-- 加载顺序即依赖顺序，勿乱：core（地基）→ view（画面）→ content（数值文案）→ game（玩法场景） -->
+<script src="js/core/config.js"></script>
+<script src="js/core/utils.js"></script>
+<script src="js/core/audio.js"></script>
+<script src="js/view/pixel.js"></script>
+<script src="js/view/assets.js"></script>
+<script src="js/view/moblook.js"></script>
+<script src="js/core/save.js"></script>
+<script src="js/content/origins.js"></script>
+<script src="js/content/codex.js"></script>
+<script src="js/content/talents.js"></script>
+<script src="js/content/events.js"></script>
+<script src="js/content/equip.js"></script>
+<script src="js/game/rogue.js"></script>
+<script src="js/view/skillfx.js"></script>
+<script src="js/game/room.js"></script>
+<script src="js/game/room_table.js"></script>
+<script src="js/game/menu.js"></script>
+<script src="js/game/main.js"></script>
+</body>
+</html>
