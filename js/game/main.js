@@ -74,32 +74,38 @@ const Main = {
       }
       else if (this.scene === 'menu') MenuUI._press = UI.hit(x, y);   // 按下态反馈：符箓主钮缩 0.97
     });
-    // 手势状态兜底清理：pointercancel/离开画布时手势必须作废（真机系统手势/切后台会吞 pointerup）
+    // 手势状态兜底清理：pointercancel 时作废（真机系统手势/切后台会吞 pointerup）；pointerleave 不再清手势，长拖滑出窄画布外仍照常结算方向
     const clearGesture = () => { this._pid = null; this._pd = null; this._pl = null; this._swiped = false; this._held = false; MenuUI._press = null; };
     this.canvas.addEventListener('pointercancel', clearGesture);
-    this.canvas.addEventListener('pointerleave', e => { if (this._pid === e.pointerId) clearGesture(); MenuUI._mx = MenuUI._my = null; });
-    this.canvas.addEventListener('pointermove', e => {
+    this.canvas.addEventListener('pointerleave', () => { MenuUI._mx = MenuUI._my = null; });
+    const onMove = e => {
       const { x, y } = pt(e);
       if (this.scene === 'menu') { MenuUI._mx = x; MenuUI._my = y; }   // 悬浮跟踪：符箓主钮发光放大
       else if (this.scene === 'room' && this.room && this._pd && e.pointerId === this._pid) {
-        const dd = Math.hypot(x - this._pd.x, y - this._pd.y);
-        if (!this._swiped && dd > 70 && performance.now() - this._pd.t < 350) {   // 快滑=翻滚冲刺：350ms 内拉出 70px
-          this._swiped = true;
-          this.room.onSwipe(x - this._pd.x, y - this._pd.y);
-        } else if (dd > 14) this._swiped = true;   // 慢拖=移动（不算点按）
-        this._pl = { x, y };
-        if (!this.room.modal && this.room.state === 'fight' && !this.room.idle && dd > 14)
-          this.room.walkTo = this.room.clampPoint(x, y);   // 拖动摇杆：持续走向手指（攻击全自动，走位就是全部操作）
+        this._pl = { x, y };   // 拖动=瞄准不挪窝（2026-12-08 用户拍「短距离是移动一段，长距离是翻滚」）：动作在松手那刻定夺，跟手摇杆退役
       }
-    });
-    this.canvas.addEventListener('pointerup', e => {
+    };
+    this.canvas.addEventListener('pointermove', onMove);
+    window.addEventListener('pointermove', e => { if (this._pd && e.pointerId === this._pid) onMove(e); });
+    const onUp = e => {
       const { x, y } = pt(e);
       const roomGesture = this.scene === 'room' && this.room && this._pd && e.pointerId === this._pid;
       const locked = this._tapLocked();                // 刚切过屏：这一下是连点的尾巴，不响应
       const snap = locked ? null : this._snapScreen();
       if (roomGesture) {
-        if (!locked && !this._held) {                  // 翻滚已在滑动中触发：松手只补点按
-          if (!this._swiped) this.room.onTap(x, y);
+        if (!locked && !this._held) {                  // 长按施技过的松手不算（_held）；松手定夺：拖得远=翻滚（不看速度只看距离），短拖/没动=走到松手点
+          const dx = x - this._pd.x, dy = y - this._pd.y;
+          if (Math.hypot(dx, dy) >= CONFIG.PLAYER.ROLL_DIST) this.room.onSwipe(dx, dy);
+          else {
+            this.room.onTap(x, y);
+            if (!UI.hit(x, y) && this.room.state === 'fight') {   // 点在空地才算练成（碰钮/弹窗里不算）；教学关前两步记账（2026-12-08）
+              const r0 = Rogue.run;
+              if (r0 && r0._tutorial && r0._tut) {
+                if (Math.hypot(dx, dy) >= 8) r0._tut.drag = 1;
+                else r0._tut.tap = 1;
+              }
+            }
+          }
         }
         this._pid = null; this._pd = null; this._pl = null; this._swiped = false; this._held = false;
       }
@@ -117,7 +123,9 @@ const Main = {
         this._kick();                                 // 补一帧：点按结果立刻上屏（主循环停摆时屏幕不再钉死在旧帧）
         if (snap) this._lockIfScreenChanged(snap);    // 这一下让屏幕变了 → 立刻锁点，吃掉连点的第二下
       }
-    });
+    };
+    this.canvas.addEventListener('pointerup', onUp);
+    window.addEventListener('pointerup', e => { if (this._pd && e.pointerId === this._pid) onUp(e); });
     // click 兜底管道：部分合成环境/个别 WebView 只发 click 不发配对指针事件（或 pointerId 对不上），
     // room 分支会因 _pd/pointerId 校验被吞。600ms 内出现过真指针抬起的不重复处理。
     this.canvas.addEventListener('click', e => {
@@ -139,16 +147,20 @@ const Main = {
     window.addEventListener('resize', () => this._resize());
     // 「继续上局」已退役（2026-11-25 用户定：每把都是新的，跨局只认收手宝物）——刷新/关页兜底存档随之撤销；
     // midrun 仅存内存，服务局内「首死重打」（死亡屏按钮），局终了/新开局作废
-    // 调试钩子：?debug=layer=N[&diff=xiuluo] 直跳第 N 层并开启挂机（99 层挂机验收用）
-    const dbg = new URLSearchParams(location.search).get('debug');
-    if (dbg && dbg.startsWith('layer')) {
+    // 调试钩子：?debug=layer=N[&diff=xiuluo][&idle=0] 直跳第 N 层（99 层挂机验收用）。
+    // 指纹闸（2026-12-09 用户拍「调试模式只有你看效果能用，连我都不能进，只认你的指纹」）：
+    // 必须带 &k=<密钥> 才生效，密钥只在测试自动化里用、不进玩家面；裸 ?debug 一律不认
+    const dbgParams = new URLSearchParams(location.search);
+    const dbg = dbgParams.get('debug');
+    if (dbg && dbg.startsWith('layer') && dbgParams.get('k') === 'e25e282d1b31') {
       const n = Math.max(1, +dbg.split('=')[1] || 5);
-      const df = new URLSearchParams(location.search).get('diff');
+      const df = dbgParams.get('diff');
       this._dbgDiff = df && CONFIG.DIFFS[df] ? df : undefined;   // 调试难度档（缺省凡间）
       this._skipDraft = true;                  // 调试直跳：不进命格抽卡（99 层挂机验收用）
+      this._dbg = true;                        // 调试模式：战斗房左上出调试面板（2026-12-09 用户拍「增加个调试模式」）
       this.launchRun('taoist', this._dbgDiff);
       this.startNextLayer(n);
-      if (this.room) this.room.idle = true;
+      if (this.room) this.room.idle = dbgParams.get('idle') !== '0';   // 默认照旧开挂机托管；&idle=0 关掉（手势/手感/特效验收要亲手操控）
     }
     this._armRaf();
     // 兜底：标签页隐藏时 rAF 会整帧暂停，用定时器补驱动（可见时自动闲置）
@@ -168,6 +180,19 @@ const Main = {
   // 手势前后各补一帧（循环正常时 _lastFrameAt 新鲜，这里直接跳过，零开销）：读新按钮表 + 结果立刻画出来。
   _kick() {
     if (performance.now() - this._lastFrameAt > 200) this._loop(performance.now());
+  },
+
+  // 长按施技（2026-12-03 用户定「长按 0.45s 不动：放职业技能」）：每帧查按压时长，0.45s 到点即放。
+  // 必须挂主循环不能挂 pointermove——桌面鼠标按住不动一个 move 事件都不发，挂事件上鼠标永远放不出。
+  // v9-A 起房间侧 onHold/蓄力金圈/立绘切屏全套在而入口线一直没接（盲测做不了长按手势，十轮未暴露）。
+  _holdTick() {
+    if (this._held || !this._pd || this.scene !== 'room' || !this.room) return;
+    if (this.room.state !== 'fight' || this.room.modal) return;
+    if (performance.now() - this._pd.t < 450) return;
+    const drift = this._pl ? Math.hypot(this._pl.x - this._pd.x, this._pl.y - this._pd.y) : 0;
+    if (drift >= 20) return;                        // 与蓄力金圈/拖动引导线同一切分（<20px=原地蓄力，≥20px=拖动瞄准不抢技能）
+    this._held = true;                              // 施法完成：松手不再当点按（防施完原地多走一步）
+    this.room.onHold(this._pd.x, this._pd.y);
   },
 
   // 帧回调只许排一条：后台/遮挡期间 rAF 停发，定时器和 _kick 补调的 _loop 若每次都再排一条，
@@ -237,7 +262,8 @@ const Main = {
       Equip.putOn(r, eq);
       r._leverGiftItem = eq;                       // 特写台用：进房时上台面亮相
       Events.add(r, 'xisuidan');
-    }    if (Save.data._carry || localStorage.getItem('zyz_carry')) {   // 上局收手挑的宝：本局开局自动上身（只保留一次，用完即清）
+    }
+    if (Save.data._carry || localStorage.getItem('zyz_carry')) {   // 上局收手挑的宝：本局开局自动上身（只保留一次，用完即清）
       let carry = Save.data._carry;
       if (!carry) { try { carry = JSON.parse(localStorage.getItem('zyz_carry') || 'null'); } catch (e) { carry = null; } }
       if (carry && carry.slot) {
@@ -267,6 +293,24 @@ const Main = {
     r.hp = Talents.maxHp(r);
     this.startNextLayer(U.clamp(Math.round(t.layer), 1, CONFIG.diffOf(r).layers));
     if (this.room) this.room.idle = !!t.idle;
+  },
+
+  // 第一关唯一入口（选完命格走这）：教学关问一次，练过/跳过记账，回头客直接开打（2026-12-08 用户拍）
+  enterStage1() {
+    if (Save.tutorialSeen()) { this.startRoom('combat'); return; }
+    const r = Rogue.run;
+    r._tutorial = { shenli0: Math.max(r.shenli, CONFIG.ROGUE.SKILL_SHENLI) };   // 练习施法的灵力出门前补回
+    r.shenli = Math.max(r.shenli, CONFIG.ROGUE.SKILL_SHENLI);                   // 保底够练一发
+    r._tut = {};                                 // 四步账：tap/drag/roll/cast
+    this.startRoom('tutorial');
+  },
+  exitTutorial() {
+    const r = Rogue.run;
+    if (!r || !r._tutorial) return;
+    r.shenli = r._tutorial.shenli0;
+    r._tutorial = null; r._tut = null;
+    Save.markTutorial();
+    this.startRoom('combat');
   },
 
   startRoom(type, door) {
@@ -462,6 +506,7 @@ const Main = {
     if (fromRaf) this._rafPending = false;         // 排队的那条已到位；定时器补帧时它还在排队，不能再排
     this._armRaf();                                // 先排下一帧：单帧异常不会杀死循环
     this._watchScreen();
+    this._holdTick();
     const dt = U.clamp((t - this._last) / 1000, 0, 0.05);
     this._last = t;
     FX.update(dt);

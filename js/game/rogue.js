@@ -83,6 +83,7 @@ const Rogue = {
 
   enterRoom(type, door) {
     const r = this.run, ls = r.layerState;
+    if (type === 'tutorial') return { type: 'tutorial', layer: r.layer, quota: 0, mobs: [] };   // 教学关：不刷怪不动账（2026-12-08 用户拍「第一关前练四种操作」），波数/房间余额都不碰
     ls.remaining[type]--;
     if (type === 'combat') ls.combatCleared++;
     const C = CONFIG.layerCfg(r.layer);

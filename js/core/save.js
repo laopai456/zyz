@@ -12,6 +12,7 @@ const Save = {
   data: null,
   UNLOCK_KEY: 'zyz_unlocks',                     // 永久解锁账：{ boss: 已解锁到第几档（0/3/4/5）, fresh: 刚解锁、下一局开局必出一张的档位, freshId: 那一档里掷定的那张命格（下一局必出它，过关面板报的也是它）, freshTalent: 同一档里掷定的一张心法（下一局头一次心法三选一必出它；2026-12-02 用户「解锁都提示」） }
   CODEX_KEY: 'zyz_codex',                        // 斩妖录账：已录妖王的 id 列表（2026-12-05 用户令「其他直接修」：原先只记在内存里、刷新即清；做法同解锁账，单独一个 key）
+  TUT_KEY: 'zyz_tutorial',                       // 教学关账：练过一遍（或跳过）就不再问（2026-12-08 用户拍「第一关询问是否进入教学关卡…有跳过」）
   TIPS_KEY: 'zyz_tips',                          // 教学提示账：已读过的提示原文（2026-12-07 用户拍「修复」教学每局重弹——教一遍就够，回头客不唠叨；奇石那条特殊：摸到头一颗奇石才记账，见 room.js STONE_TIP）
 
   fresh() {
@@ -86,6 +87,8 @@ const Save = {
     const arr = this.data.tipsSeen || (this.data.tipsSeen = []);
     if (!arr.includes(t)) { arr.push(t); try { localStorage.setItem(this.TIPS_KEY, JSON.stringify(arr)); } catch (e) { /* 隐身模式等写不进就算了 */ } }
   },
+  tutorialSeen() { try { return localStorage.getItem(this.TUT_KEY) === '1'; } catch (e) { return false; } },
+  markTutorial() { try { localStorage.setItem(this.TUT_KEY, '1'); } catch (e) { /* 写不进就算了，下局再问 */ } },
   tierOpen(tier) { return tier <= 2 || tier === 6 || tier <= (this.data.unlocks.boss || 0); },
   // 这一层打下来解锁哪一档：关底位次查该难度的 bossAt（第1位=紫 第2位=金），末关妖王=通关=红；不是关底返回 0
   unlockTierAt(layer, run) {

@@ -57,6 +57,31 @@ const Pixel = {
     ctx.restore();
   },
 
+  // 状态染色（2026-12-08 用户拍「完全看不出怪物变色」加重）：按精灵自身形状烘一张色剪影（按色缓存），
+  // 叠画在妖物身上=整个身子变色，一眼读出火/冰/毒/雷
+  drawTint(ctx, spr, color, x, y, scale = 1, flip = false) {
+    const t = spr._tints || (spr._tints = {});
+    let cv = t[color];
+    if (!cv) {
+      const bm = spr._bm || spr;
+      cv = document.createElement('canvas');
+      cv.width = Math.max(1, bm.width); cv.height = Math.max(1, bm.height);
+      const c = cv.getContext('2d');
+      c.drawImage(bm, 0, 0);                        // 借位图自身的 alpha 形状
+      c.globalCompositeOperation = 'source-in';     // 只留形状，整体灌色
+      c.fillStyle = color;
+      c.fillRect(0, 0, cv.width, cv.height);
+      t[color] = cv;
+    }
+    const w = spr.width * scale, h = spr.height * scale;
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    if (flip) { ctx.translate(x, y); ctx.scale(-1, 1); ctx.translate(-x, -y); }
+    ctx.drawImage(cv, x - w / 2, y - h, w, h);
+    ctx.restore();
+  },
+
   init() {
     const OUT = '#2b2740';                       // 角色通用描边色
 

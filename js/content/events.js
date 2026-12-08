@@ -63,7 +63,7 @@ const Events = {
     hufu:       { name: '护身符', desc: '致命伤免死并回30%（自动）', w: 2 },
     yaodan:     { name: '妖丹',   desc: '使用：功德+25', w: 2 },
     linglu:     { name: '灵露',   desc: '使用：灵力+5', w: 3 },
-    jinchuang:  { name: '金疮药', desc: '回30%寿命（至少1点）', w: 2 },
+    jinchuang:  { name: '金疮药', desc: '保底加1条命 - 上限超5条加30%', w: 2 },
     dahuandan:  { name: '大还丹', desc: '回满寿命', w: 1 },
     gaoxiang:   { name: '高香',   desc: '使用：功德+60', w: 1 },
     lingye:     { name: '灵液',   desc: '使用：灵力+8', w: 2 },
@@ -115,7 +115,8 @@ const Events = {
       text = '灵露入腹，灵力 +5。';
     } else if (id === 'jinchuang') {
       if (debt) return noHeal();
-      const mh = Talents.maxHp(r), heal = Math.max(1, Math.round(mh * 0.3 * (Origins.has(r, 'yaoxiang') ? 1.5 : 1)));   // 仙·药香
+      const mh = Talents.maxHp(r), yx = Origins.has(r, 'yaoxiang') ? 1.5 : 1;   // 仙·药香：效力 +50%
+      const heal = mh > 5 ? Math.max(1, Math.round(mh * 0.3 * yx)) : Math.max(1, Math.round(yx));   // 保底加1条命；寿命上限超5条改按30%回（6~7上限=2条，2026-12-08 用户拍）
       r.hp = Math.min(mh, r.hp + heal);
       text = `金疮药下肚，补${heal}条命。`;
     } else if (id === 'dahuandan') {

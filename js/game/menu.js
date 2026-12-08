@@ -313,7 +313,7 @@ const MenuUI = {
       ctx.globalAlpha = fk;
       ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#7A8099';
       ctx.textAlign = 'left';
-      ctx.fillText('拖动走位 - 快滑翻滚 - 攻击全自动', 16, 619);
+      ctx.fillText('点击移动 - 拖曳闪身步 - 长按放技能 - 攻击全自动', 16, 619);
       // 左上「斩妖录」入口已撤（2026-12-07 用户拍「左上角斩妖录 去掉」）：12-05 老周第10轮立的入口当日拆除；
       // 斩妖录屏代码保留 dormant（scene 'codex' 无入口不可达），录妖账 Codex.record 照记、数据不丢
       const sx = 291, sy = 601, sw = 53, sh = 18;
@@ -621,7 +621,7 @@ const MenuUI = {
       if (o.tier === 0) Rogue.run._taunt = '格局小了（凡命开局）';   // 选白命：毒奶一句
       Main.applyHeartVows(Rogue.run, this._vows);   // 心魔誓言随局上账（不勾=无事发生；勾了这局不反悔）
       this._vows = null;                            // 用完即清：下一局 draft 默认全不勾
-      Main.startRoom('combat');               // 每层第一房固定战斗房
+      Main.enterStage1();                    // 第一关入口：教学关问一次再进战斗房（2026-12-08 用户拍）
     }
   },
 

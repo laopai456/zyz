@@ -61,21 +61,22 @@ SkillFx.reg('atk_tianshi', '天师普攻', (room, a) => {
 
 // ---------------- 技能 ----------------
 
-// 撒火符：六张符纸指尖脉冲扇形齐飞 + 火圈收拢 + 流派色环（火橙/冰蓝）
+// 撒火符：六张符纸指尖脉冲扇形齐飞 + 双蓄力环缓缓涨满（定格 0.55 秒）——爆环火圈在引爆帧 _skillDetonate 出
 SkillFx.reg('skill_taoist', '撒火符', (room, a) => {
   const { cx, cy, rad, branch2 } = a;
   const tk = SkillFx.tintKey(Rogue.run);
   const face = room.face || 1;
   const ox = room.px + face * 13, oy = room.py - 24;   // 原点锁指尖（同普攻）
   for (let i = 0; i < 6; i++) room._slipFx(ox, oy, cx, cy, 8 + i * 5, tk);
-  room._fireFx(cx, cy, rad);
-  room._ringFx(cx, cy - 10, branch2 === 'beiming' ? '#6ab4f0' : '#ff7043', rad, 0.32);
+  room._ringFx(cx, cy - 10, branch2 === 'beiming' ? '#6ab4f0' : '#ff7043', rad, 0.52);
+  room._ringFx(cx, cy - 10, '#fff3c4', rad * 0.55, 0.44);
 });
 
-// 五雷正法：落点白闪圈 + 天雷直落（无符无火，纯雷场）
+// 五雷正法：落点白闪双圈蓄力 + 火星四散（定格 0.55 秒）——天雷在引爆帧 _skillDetonate 砸落
 SkillFx.reg('skill_taoist_tianshi', '五雷正法', (room, a) => {
-  room._ringFx(a.cx, a.cy - 10, '#f0e6ff', 34, 0.2);
-  room._thunderFx({ x: a.cx, y: a.cy });
+  room._ringFx(a.cx, a.cy - 10, '#f0e6ff', 60, 0.52);
+  room._ringFx(a.cx, a.cy - 10, '#c8a2ff', 34, 0.44);
+  room._spark(a.cx, a.cy - 12, '#e8d9ff', 10, 60);
 });
 
 // ---------------- 鬼仙三流派（各自独立签名） ----------------
