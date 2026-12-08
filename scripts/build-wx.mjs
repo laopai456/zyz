@@ -45,7 +45,14 @@ parts.push([
   '',
 ].join('\n'));
 const gameJs = join(WX, 'game.js');
-writeFileSync(gameJs, parts.join('\n'));
+// 真机适配两刀（2026-12-07 首次真机预览「显示不对」根修；js/ 源头零改动红线不破，只改拼出来的 wx/game.js）：
+//   ① 剥 ？v=时间戳 缓存串：包内文件不可变用不上缓存串，而真机原生 Image 的 src 未必有可扒的存取器——
+//      垫片剥不到查询串时，图片按「路径?数字」找包内文件=必然找不到（开发者工具是 Chromium 对象一定剥得到，所以工具里看不出毛病）
+//   ② .webp 字面量一律改 .png：包内只有 png（部分机型不支持 webp），同上不依赖垫片改写
+const bundled = parts.join('\n')
+  .replace(/\?v=\$\{Date\.now\(\)\}/g, '')
+  .replace(/\.webp/g, '.png');
+writeFileSync(gameJs, bundled);
 console.log('[bundle] adapter +', files.length, '个文件 -> wx/game.js', fmt(statSync(gameJs).size));
 
 // ---- 3. 素材白名单拷贝（目录结构与现路径一致，代码零改）----
@@ -64,6 +71,11 @@ function copyRel(rel) {
   const src = join(AST, rel), dst = join(WX, 'assets', rel);
   if (!existsSync(src)) { console.warn('[warn] 缺文件：', rel); return false; }
   mkdirSync(dirname(dst), { recursive: true });
+  if (rel === 'manifest.json') {
+    // 台账里的 .webp 记载一并落成 .png（bg 槽的 info.file 会被运行时拼进路径，真机包内只有 png）
+    writeFileSync(dst, readFileSync(src, 'utf8').replace(/\.webp/g, '.png'));
+    return true;
+  }
   writeFileSync(dst, readFileSync(src));
   return true;
 }

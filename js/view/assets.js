@@ -98,6 +98,7 @@ const Assets = {
     }
     // 预载书法字体（canvas 绘制前必须已加载）
     if (document.fonts && document.fonts.load) {
+      document.fonts.load('36px "LXGW WenKai"');
       document.fonts.load('36px "MaShanZheng"');
       document.fonts.load('15px "ZhiMangXing"');
     }
@@ -192,9 +193,6 @@ const Assets = {
     wc.drawImage(cv, 0, 0);
     wc.globalCompositeOperation = 'source-in';
     wc.fillStyle = '#fff'; wc.fillRect(0, 0, wt.width, wt.height);
-    cv._white = wt;
-    Object.defineProperty(cv, 'width', { value: lw });
-    Object.defineProperty(cv, 'height', { value: lh });
-    return cv;
+    return Pixel.wrapSprite(cv, wt, lw, lh);   // 精灵壳：原生画布不吃属性伪装，真机按真位图画会大 8 倍占满屏（2026-12-07）
   },
 };

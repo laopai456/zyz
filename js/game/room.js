@@ -5,6 +5,7 @@
 // 新妖首见：每变种第一次照面弹窗讲一次机制（会话级：无存档模式刷新页面后会再教）
 const DEBUT_NAMES = { bomb: '自爆妖', split: '分裂妖', shielder: '盾卫妖', summoner: '唤妖师', freezer: '冰霜妖', charger: '冲撞妖',
   stone: '石化妖', infect: '感染妖', hook: '勾魂妖', rot: '腐烂妖', curse: '诅咒妖' };   // 红名特殊怪名（2026-11-30 用户拍：十一家=六旧行为+五新怪；水鱼精是普通怪只是会远程，不上红名）
+const STONE_TIP = '天降奇石 - 走近了自动拾取 - 集齐可使用技能击杀全屏妖怪一次';   // 奇石教学卡：读到「摸到头一颗奇石」为止，每局开头重教；摸到才记账不再弹（2026-12-07 用户拍「修复」教学缺口——教到学会为止）
 const DEBUT_HINTS = {
   bomb: '贴身点火0.7秒就炸，别让它近身',
   split: '死了会裂成两只小的，挑空地杀',
@@ -272,6 +273,7 @@ class RoomScene {
       if (Rogue.tianmingOneHp(Rogue.run, layer)) { s.hp = 1; s.maxHp = 1; }   // 天命所归：最后一关的守关妖同样只剩 1 滴血
     }
     if (Rogue.run.mode === 'normal' && layer <= 3) s.speed *= 0.85;   // 平民前三关减压（2026-12-03 用户拍「稍微小心一点不会死」）：妖物移速 -15%，关4起恢复；关3妖王不吃这条（_spawnBoss 自建属性不走 _mobStats，2026-12-03 用户拍「妖王强度不变」）
+    if (Rogue.run.mode === 'normal' && layer === 1 && Rogue.run.wave <= 2) s.speed *= 0.8;   // 第1关头两波再减压一档（2026-12-08 用户拍「修2」=第10轮散修第1波劝退账：1条命新手还没学会走位就没了；叠前三关≈全程七折，波3起恢复）
     // （2026-12-03 曾按「跑不出攻击范围」给自爆妖封顶玩家9折，用户同日撤回：「后期命多了其实炸也无所谓，增加难度是有趣味性的」——变种自爆 121 vs 玩家 75 的追杀压力是故意的设计，威胁性怪的强度别默认削）
     return s;
   }
@@ -350,7 +352,8 @@ class RoomScene {
     const capBase = C.spawnCap + (this.waveMode ? Math.floor((Rogue.run.wave - 1) / 5) : 0) + (md.capAdd || 0);   // 同屏上限随波放宽（波30=+5）；邪修蜂拥+10（2026-12-04 用户拍，同屏目标14的闸门）
     let cap = (this.cfg.layer <= 2 && Rogue.run.mode !== 'lever') ? Math.min(capBase, 4) : capBase;   // 序章同屏≤4（原3玩家嫌空）；读狗要压迫感不受序章温和限制
     if (Rogue.run.mode === 'normal') {
-      if (this.cfg.layer <= 3) cap = Math.min(capBase, 5);       // 平民前三关减压（2026-12-03 用户拍「稍微小心一点不会死；同屏怪压到5只」）：同屏≤5，关4起恢复
+      if (this.cfg.layer === 1 && Rogue.run.wave <= 2) cap = Math.min(capBase, 3);   // 第1关头两波再减压（2026-12-08 用户拍「修2」=第10轮散修第1波劝退账）：同屏≤3，波3起回到≤5
+      else if (this.cfg.layer <= 3) cap = Math.min(capBase, 5);  // 平民前三关减压（2026-12-03 用户拍「稍微小心一点不会死；同屏怪压到5只」）：同屏≤5，关4起恢复
       else cap = Math.max(cap, 8);                               // 平民同屏≥8（用户令：怪要密），关4起恢复
     }
     const n = Math.max(1, Math.min(C.waveSize, cap - this.mobs.length, remain));
@@ -358,7 +361,9 @@ class RoomScene {
     this._tagEliteList(list);
     this._tagBuffList(list, !this._buffTagged || Origins.has(Rogue.run, 'taozhai'));   // 讨债：每波必带词缀；常规只保底首秀窝
     this._buffTagged = true;
-    const sp = this._spawnPoints().filter(p => U.dist(p.x, p.y, this.px, this.py) > 80);
+    let sp = this._spawnPoints().filter(p => U.dist(p.x, p.y, this.px, this.py) > 80);
+    if (Rogue.run.mode === 'normal' && this.cfg.layer === 1 && Rogue.run.wave <= 2)   // 头两波刷点压进 300 脱战线内：300 外的怪每帧被「追丢脱战」解掉战意，最近怪锁战意也压不过它（room.js:1528 后手于 :634），站桩不动的玩家眼前永远没怪走近、波卡死——怪减到 3 只后此局才高发（2026-12-08 验「修2」发现）
+      sp = sp.filter(p => U.dist(p.x, p.y, this.px, this.py) <= 260);
     const pool = sp.length ? sp : this._spawnPoints();
     list.forEach((m, i) => {
       const s = this._mobStats(m.variant, this.cfg.layer, { elite: m.elite, miniboss: m.miniboss, buff: m.buff, skin: m.skin });
@@ -708,23 +713,25 @@ class RoomScene {
             this._ringFx(this.stone.x, this.stone.y, '#ffd166', 34, 0.5);
             Sfx.play('summon');
             this.float('天降奇石！', '#ffd166', this.stone.x, this.stone.y - 30, 13);
-            if (!r1._stoneTip) {                     // 头一回见奇石：教学改弹窗（2026-12-03 用户拍「奇石的文案没看见，写成弹窗样式」——浮字在乱战里根本看不见，老周盲测两回没读到）；2026-12-04 用户拍「说明放一张卡片」：两句并一张卡只打断一次
+            if (!r1._stoneTip && !Save.tipSeen(STONE_TIP)) {   // 头一回见奇石：教学改弹窗（2026-12-03 用户拍「奇石的文案没看见，写成弹窗样式」——浮字在乱战里根本看不见，老周盲测两回没读到）；2026-12-04 用户拍「说明放一张卡片」：两句并一张卡只打断一次；2026-12-07 教到学会为止——摸到头一颗才记账（Save.markTip 在拾取处），没摸过的回头客每局开头重教
               r1._stoneTip = true;
               this._tipQueue = this._tipQueue || [];
-              this._tipQueue.push('天降奇石 - 走近了自动拾取 - 集齐可使用技能击杀全屏妖怪一次');
+              this._tipQueue.push(STONE_TIP);
               this._flushTips('fight');
             }
           } else if (this.stone.phase === 'live') {
             if (U.dist(this.px, this.py, this.stone.x, this.stone.y) < ST.pickR) {   // 走过去摸到=收集
               this.stone = null; this._stoneT = null;
               r1.stoneHave = (r1.stoneHave || 0) + 1;
+              Save.markTip(STONE_TIP);               // 摸到头一颗奇石=教学完成，教学卡从此不再弹（2026-12-07 用户拍「修复」教学缺口）
               Sfx.play('levelup');
               this._ringFx(this.px, this.py - 10, '#ffd166', 48, 0.5);
               if (r1.stoneHave >= r1.stoneNeed) {
                 this.float('奇石集满 - 必杀技就绪！', '#ffe66d', this.px, this.py - 56, 14);
                 this.banner = { text: '必杀技就绪 - 底栏点亮，想清哪波点哪波', t: 2.5 };
               } else this.float(`奇石 +1（${r1.stoneHave}/${r1.stoneNeed}）`, '#ffd166', this.px, this.py - 56, 13);
-            } else if (this.stone.t >= ST.liveT) {     // 停6秒没人摸：化尘溜走
+            } else if (this.stone.t >= ST.liveT) {     // 停6秒没人摸：化尘溜走（灰圈散场让丢失看得见——浮字在乱战里看不见，2026-12-03 老周挂账「石头过期无提示」，2026-12-07 用户拍「修复」）
+              this._ringFx(this.stone.x, this.stone.y, '#9aa0b5', 30, 0.6);
               this.float('奇石化尘溜走', '#9aa0b5', this.stone.x, this.stone.y - 24, 11);
               this.stone = null; this._stoneT = null;
             }
@@ -741,7 +748,8 @@ class RoomScene {
       if (this.quota) {                               // 讨伐配额房：配额=房长，杀满即开门（余妖撤退，不要求清场）
         const mdk = CONFIG.ROGUE.MODES[Rogue.run.mode] || {};
         const floorN = Rogue.run.mode === 'normal'
-          ? (this.cfg.layer <= 3 ? Math.min(C.spawnCap, 5) : 8)   // 前三关减压：补怪下限最多5；关4起恢复「平民≥8」怪要密（用户令；2026-12-03 用户拍前三关减压、同屏5只）
+          ? (this.cfg.layer === 1 && Rogue.run.wave <= 2 ? Math.min(C.spawnCap, 3)   // 第1关头两波再减压：补怪下限3（2026-12-08 用户拍「修2」=第10轮散修第1波劝退账）
+             : this.cfg.layer <= 3 ? Math.min(C.spawnCap, 5) : 8)   // 前三关减压：补怪下限最多5；关4起恢复「平民≥8」怪要密（用户令；2026-12-03 用户拍前三关减压、同屏5只）
           : (mdk.fieldN || C.spawnCap);   // 单屏下限（场上始终保持，死一只当场补齐）；「layer≤2 压到3」的温和条款只属于散修新手保护——原先把邪修的怪海也掐了，第1层只见3~5只（2026-12-04 用户实测「说好的10个怪才5个」，邪修字段16=蜂拥）
         if (this.roomKills < this.quota && this.mobs.length < floorN &&
             !(Rogue.run.mode !== 'normal' && this.cfg.layer <= 2 && this.roomKills === 0)) {   // 序章杀过妖才补波：开局2只打完才进下一波（平民要密度，开局就补满）
@@ -1640,9 +1648,12 @@ class RoomScene {
   }
 
   _flushTips(after) {                                 // 教学提示定格：点了「确定」才继续（2026-11-25 用户令：横幅玩家根本不看）
-    const texts = this._tipQueue || [];
-    if (!texts.length || this.modal || this.state === 'gift') return;   // 有弹窗在台：队列留着，等台空了再放（读狗馈赠台顶掉提示的根因）
+    const all = this._tipQueue || [];
+    if (!all.length || this.modal || this.state === 'gift') return;   // 有弹窗在台：队列留着，等台空了再放（读狗馈赠台顶掉提示的根因）
     this._tipQueue = [];
+    const texts = all.filter(t => !Save.tipSeen(t));   // 教学每存档只弹一遍（2026-12-07 用户拍「修复」教学每局重弹；奇石那条不算数——摸到头一颗才记账）
+    texts.forEach(t => { if (t !== STONE_TIP) Save.markTip(t); });
+    if (!texts.length) return;
     this.modal = { kind: 'tip', texts, after: after || 'fight' };
     this.state = 'tip';
   }
@@ -1677,11 +1688,14 @@ class RoomScene {
       this.float('仙二代特权 - 寿命回满', '#ffe66d', this.px, this.py - 64, 12);
     }
     this._waveShieldGain(r);                          // 护盾节奏（2026-12-04 改）：装备盾=耐久不掉不回，只有天赋盾每波补
-    if (this.waveMode && r.wave === 1) {              // 新手第一课：第1波定格弹窗讲生死规则（2026-11-25 赵姐盲测：被碰死一脸懵；用户令定格）
-      this._tipQueue = this._tipQueue || [];
-      this._tipQueue.unshift(Talents.maxHp(r) <= 1 ? '被妖物碰到也会阵亡 - 你只有一条命'   // 一条命的档（平民）
-                                                   : '被妖物碰到就会掉一条命 - 掉光就出局'); // 心=命统一叫法（2026-11-27 用户令全库扫心）
-      return;
+    if (this.waveMode && r.wave === 1) {              // 新手第一课：第1波定格弹窗讲生死规则（2026-11-25 赵姐盲测：被碰死一脸懵；用户令定格；2026-12-07 每存档只教一遍，教过的回头客照常亮「第 1 波」横幅）
+      const lifeTip = Talents.maxHp(r) <= 1 ? '被妖物碰到也会阵亡 - 你只有一条命'   // 一条命的档（平民）
+                                            : '被妖物碰到就会掉一条命 - 掉光就出局'; // 心=命统一叫法（2026-11-27 用户令全库扫心）
+      if (!Save.tipSeen(lifeTip)) {
+        this._tipQueue = this._tipQueue || [];
+        this._tipQueue.unshift(lifeTip);
+        return;
+      }
     }
     if (!this.banner) this.banner = { text: stg && stg.note ? `第 ${r.wave} 波 - ${stg.note}` : `第 ${r.wave} 波`, t: 2.2 };   // 刚跨关亮了关名横幅时，不让「第 X 波」当场顶掉
   }
@@ -2166,7 +2180,7 @@ class RoomScene {
     g.fillStyle = band; g.fillRect(0, 0, 360, 192);
     const iw = src.width || src.naturalWidth || 96, ih = src.height || src.naturalHeight || 96;
     const scale = (192 / ih) * 1.12, dw = iw * scale, dh = ih * scale;
-    g.drawImage(src, 120 - dw / 2, 96 - dh / 2 + 10, dw, dh);
+    g.drawImage(src._bm || src, 120 - dw / 2, 96 - dh / 2 + 10, dw, dh);   // 精灵壳→真位图（2026-12-07 真机根修）
     this._wipePh[cls] = cv;
     return cv;
   }
@@ -2228,7 +2242,7 @@ class RoomScene {
     let mult = Rogue.yaoMult(r);                      // 深入妖气：波间保底倍率上浮（+0.1/点）
     let betHit = false;
     if (r._waveBet === r.wave) { mult *= 2; r._waveBet = 0; betHit = true; }   // 上一台押的注，这波兑现（终关波30没有波间结算=不算兑现）
-    const base = Math.round((12 + r.layer * 2) * (1 + 0.3 * Talents.count(r, 13)) * mult);   // 稳手（借壳）：波间奖励+30%/层
+    const base = Math.round((12 + r.layer * 2) * (1 + 0.3 * Talents.count(r, 13)) * mult * (r._vowGain || 1));   // 稳手（借壳）：波间奖励+30%/层；心魔誓言本局功德获取+X%（2026-12-07 用户拍）
     r.merit += base;
     r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 2);
     this.float(`奖励 - 功德+${base} 灵力+2`, '#ffd166', 180, this.mapY + 120, 12);
@@ -2280,7 +2294,7 @@ class RoomScene {
       this.state = 'event'; Sfx.play('event');
       this.modal = { kind: 'event', ev: Events.randomGuai(r) };
     } else if (roll < T[2]) {                         // 奇遇：功德+灵力小补给（事件系乘区：余烬/祸福/不得闲），浮字直落
-      const gain = Math.round((18 + r.layer * 2) * Talents.evMult(r) * (Origins.has(r, 'jubao') ? 2 : 1));   // 聚宝：奇遇翻倍
+      const gain = Math.round((18 + r.layer * 2) * Talents.evMult(r) * (Origins.has(r, 'jubao') ? 2 : 1) * (r._vowGain || 1));   // 聚宝：奇遇翻倍；心魔誓言本局功德获取+X%（2026-12-07 用户拍）
       r.merit += gain;
       r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 3);
       this.float(`奇遇 - 功德+${gain} 灵力+3`, '#ffd166', 180, this.mapY + 150, 13);
@@ -2291,7 +2305,7 @@ class RoomScene {
       this.modal = { kind: 'chest', merit, equip: Equip.roll(r.layer + (Origins.has(r, 'zhaocaijin') ? 4 : 1)), title: '补给', _meritPending: true };
     } else {
       if (Origins.has(r, 'shiyi')) {                  // 拾遗：空手也有拾获
-        const g = Math.round(8 * Talents.evMult(r));
+        const g = Math.round(8 * Talents.evMult(r) * (r._vowGain || 1));   // 心魔誓言本局功德获取+X%（2026-12-07 用户拍）
         r.merit += g;
         this.float(`路上捡钱 - 功德+${g}`, '#ffd166', 180, this.mapY + 150, 12);
       }

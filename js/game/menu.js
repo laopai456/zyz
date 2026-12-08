@@ -9,9 +9,10 @@ const MenuUI = {
     ivory: '#E8E2D2', tip: '#9298AF', moon: '#FFF3C2',
     mtMid: 'rgba(96,110,158,0.5)',   // K线山专用色（此前漏定义→canvas沿用月亮奶白，蜡烛亮得刺眼；12-04 底色融合批补上）
     SERIF: '"Noto Serif SC","Source Han Serif SC","STZhongsong","KaiTi","SimSun",serif',
-    // 标题字体=马善政毛笔楷书（2026-12-04 用户拍：志莽行行书「有点绕看不清」被毙，楷书俏皮又认得清）：浏览器走 @font-face 全量（assets.js 已预热），
-    // wx 走 wx.loadFont 五字子集（垫片注入 __titleFont，子集再生成命令见 adapter.js），vm/失败回退衬线
-    TITLE: (typeof window !== 'undefined' && window.__titleFont) || '"MaShanZheng","Noto Serif SC","STZhongsong","KaiTi","SimSun",serif',
+    // 标题字体=霞鹜文楷 Medium（2026-12-07 用户拍「字体不够清晰，清晰好认」：马善政毛笔楷书三度反馈看不清，换楷体正楷笔画，
+    // OFL 开源同零风险）：浏览器走 @font-face 全量（assets.js 已预热），wx 走 wx.loadFont 五字子集（垫片注入 __titleFont，
+    // 子集再生成命令见 adapter.js），vm/失败回退马善政→衬线
+    TITLE: (typeof window !== 'undefined' && window.__titleFont) || '"LXGW WenKai","MaShanZheng","Noto Serif SC","STZhongsong","KaiTi","SimSun",serif',
   },
 
   // 符箓异形路径：上缘两角内收（符纸裁边），下缘圆角
@@ -182,12 +183,13 @@ const MenuUI = {
       ctx.save();
       ctx.globalAlpha = tk;
       ctx.textAlign = 'center';
-      ctx.font = `bold 32px ${P.TITLE}`; ls('4px');
-      ctx.shadowColor = 'rgba(255,208,86,0.35)'; ctx.shadowBlur = 3;
-      ctx.fillStyle = '#7B5810'; ctx.fillText('修 仙 不 一 样', W / 2, 101);
-      ctx.fillStyle = P.gold; ctx.fillText('修 仙 不 一 样', W / 2, 100);
+      ctx.font = `bold 36px ${P.TITLE}`; ls('6px');
+      // 12-07 用户拍标题改米白象牙（原金字描金三件套退役）：月光晕托底+暗米垫层+灰米描边，同夜空仍是高对比
+      ctx.shadowColor = 'rgba(255,243,194,0.3)'; ctx.shadowBlur = 3;
+      ctx.fillStyle = '#5E5844'; ctx.fillText('修 仙 不 一 样', W / 2, 101);
+      ctx.fillStyle = P.ivory; ctx.fillText('修 仙 不 一 样', W / 2, 100);
       ctx.shadowBlur = 0;
-      ctx.strokeStyle = P.goldStroke; ctx.lineWidth = 0.8;
+      ctx.strokeStyle = '#A89F87'; ctx.lineWidth = 1;
       ctx.strokeText('修 仙 不 一 样', W / 2, 100);
       ls('1px');
       ctx.font = `16px ${P.SERIF}`; ctx.fillStyle = P.ivory;
@@ -244,7 +246,7 @@ const MenuUI = {
       ctx.font = `bold 20px ${P.SERIF}`; ls('2px');
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillStyle = '#FFF8E8';
-      ctx.fillText('那么，开始修仙吧！', cx0, cy0 + 1);
+      ctx.fillText('那么，开修吧！', cx0, cy0 + 1);
       ls('0px');
       ctx.textBaseline = 'alphabetic';
       const qt = Pixel.sprites.prop_qiantong;          // 摇签问天：签筒搭钮沿轻晃
@@ -312,15 +314,8 @@ const MenuUI = {
       ctx.font = '9px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#7A8099';
       ctx.textAlign = 'left';
       ctx.fillText('拖动走位 - 快滑翻滚 - 攻击全自动', 16, 619);
-      // 左上「斩妖录」入口（2026-12-05 用户令「图鉴入口可以处理就处理掉」）：斩妖录屏一直画着、翻页和返回都在，可全工程没有一个钮能点进去——
-      // 老周第 10 轮「回山门连个图鉴入口都没有，看过的妖怪没处回看」。样式照右下音效钮（压暗不抢主体），字用那一屏自己的标题
-      const kx = 12, ky = 14, kw = 58, kh = 18;
-      ctx.fillStyle = 'rgba(30,40,68,0.6)';
-      rrPath(ctx, kx, ky, kw, kh, 5); ctx.fill();
-      ctx.fillStyle = '#AAB1C4';
-      ctx.font = '10px "Microsoft YaHei", sans-serif';
-      ctx.fillText('斩妖录', kx + 13, ky + 12.5);
-      UI.button(ctx, kx, ky, kw, kh, '', { id: 'codex', invisible: true });
+      // 左上「斩妖录」入口已撤（2026-12-07 用户拍「左上角斩妖录 去掉」）：12-05 老周第10轮立的入口当日拆除；
+      // 斩妖录屏代码保留 dormant（scene 'codex' 无入口不可达），录妖账 Codex.record 照记、数据不丢
       const sx = 291, sy = 601, sw = 53, sh = 18;
       ctx.fillStyle = 'rgba(30,40,68,0.6)';
       rrPath(ctx, sx, sy, sw, sh, 5); ctx.fill();
@@ -352,7 +347,6 @@ const MenuUI = {
     if (!bid) return;
     Sfx.play('click');
     if (bid === 'start') this.openDiff('taoist');     // 开读 → 押多大 → 命格 → 进本（道士单职业，择角页下架）
-    else if (bid === 'codex') { this._codexPage = 0; Main.scene = 'codex'; }   // 斩妖录：主菜单左上进，屏里的「返回」回主菜单（2026-12-05）
     else if (bid === 'trial') this.openTrial();
     else if (bid === 'devzone') {                     // 连点5次（3秒内）唤出/收起试炼场
       const now = performance.now();
@@ -593,6 +587,18 @@ const MenuUI = {
         ? '运气来了挡不住，别墅靠大海——这次妖商让你先赢（保底灵命）'
         : '时来运转 - 打多打少是个缘（三选一保底灵命）', W / 2, 384);
     }
+    if (Rogue.run.mode === 'whale') {                 // 心魔誓言：仙二代自选减益换功德获取（2026-12-07 用户拍方案2；词逐条拍定【不入轮回】【百鬼夜行】【少一件】）——只此一屏可勾，选定命格那一刻随局上账，每局默认全不勾
+      const V = this._vows || (this._vows = [false, false, false]);
+      ['不入轮回', '百鬼夜行', '少一件'].forEach((nm, i) => {
+        UI.button(ctx, 20 + i * 108, 430, 100, 32, nm, { id: 'vow' + i, size: 12,
+          color: V[i] ? '#3d4770' : '#262a3e', border: V[i] ? '#ffd166' : '#4a4f64' });   // 勾上金框（页签选中同款配色）
+      });
+      const gain = (V[0] ? 0.5 : 0) + (V[1] ? 0.25 : 0) + (V[2] ? 0.25 : 0);
+      if (gain) {
+        ctx.font = 'bold 12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffd166';
+        ctx.fillText(`心魔誓言 - 本局功德获取 +${Math.round(gain * 100)}%`, W / 2, 482);
+      }
+    }
     ctx.textAlign = 'left';
   },
 
@@ -601,12 +607,20 @@ const MenuUI = {
     if (!bid) return;
     Sfx.play('click');
     const D = this._draft;
+    if (bid.startsWith('vow')) {                      // 心魔誓言勾选：轻触切换（2026-12-07 用户拍）
+      const i = +bid.slice(3);
+      const V = this._vows || (this._vows = [false, false, false]);
+      V[i] = !V[i];
+      return;
+    }
     if (bid && bid.startsWith('origin') && D) {
       const o = D.picks[+bid.slice(6)];
       if (!o) return;
       Sfx.play('event');
       Origins.choose(Rogue.run, o.id);
       if (o.tier === 0) Rogue.run._taunt = '格局小了（凡命开局）';   // 选白命：毒奶一句
+      Main.applyHeartVows(Rogue.run, this._vows);   // 心魔誓言随局上账（不勾=无事发生；勾了这局不反悔）
+      this._vows = null;                            // 用完即清：下一局 draft 默认全不勾
       Main.startRoom('combat');               // 每层第一房固定战斗房
     }
   },

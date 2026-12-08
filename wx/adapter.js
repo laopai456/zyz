@@ -45,6 +45,7 @@ function __layout() {
   __OY = (__BH - 640 * __S) / 2;
 }
 __layout();
+console.log('[wx] 屏', __SCREEN_W + 'x' + __SCREEN_H, 'dpr', __DPR, '清晰度', __Q, '缩放', __fit.toFixed(3), '缓冲', __BW + 'x' + __BH, '偏移', Math.round(__OX) + ',' + Math.round(__OY));   // 真机开调试(vConsole)对这条=满屏适配参数一眼见分晓
 
 // ---- 主画布代理（document.getElementById('game') 的返回物）----
 // width/height 读写伪装成 360×dpr 画布，真实缓冲固定满屏
@@ -119,13 +120,13 @@ const window = {
     return true;
   },
 };
-// ---- 标题字体（子集 TTF 3.6KB；menu.js 主菜单标题读 window.__titleFont，未定义=回退系统衬线）----
-// 字体=马善政毛笔楷书（2026-12-04 用户拍：志莽行行书「有点绕看不清」被毙，改楷书认得清）
-// 子集再生成：python -m fontTools.subset assets/fonts/MaShanZheng.ttf --text=修仙不一样 --output-file=assets/fonts/title-subset.ttf --no-hinting
+// ---- 标题字体（子集 TTF；menu.js 主菜单标题读 window.__titleFont，未定义=回退系统衬线）----
+// 字体=霞鹜文楷 Medium（2026-12-07 用户拍「清晰好认」：马善政毛笔楷书三度反馈看不清，换正楷笔画；OFL 开源）
+// 子集再生成：python -m fontTools.subset assets/fonts/LXGWWenKai-Medium.ttf --text=修仙不一样 --output-file=assets/fonts/title-subset.ttf --no-hinting
 // （改标题措辞必须重跑，缺字会掉回衬线）
 try {
   const __fam = wx.loadFont && wx.loadFont('fonts/title-subset.ttf');
-  if (__fam) window.__titleFont = `"${__fam}","MaShanZheng","Noto Serif SC","STZhongsong","KaiTi","SimSun",serif`;
+  if (__fam) window.__titleFont = `"${__fam}","LXGW WenKai","MaShanZheng","Noto Serif SC","STZhongsong","KaiTi","SimSun",serif`;
 } catch (e) { /* 老基础库无此 API：静默回退 */ }
 
 // ---- document 垫片 ----
@@ -147,18 +148,33 @@ function __aliasSrc(v) {
 
 function Image() {
   const img = wx.createImage();
-  // 找到底层 src 存取器，包一层剥查询串+别名
-  let proto = img, desc = null;
-  while (proto && !desc) {
-    desc = Object.getOwnPropertyDescriptor(proto, 'src');
+  // 找到底层 src 属性（访问器或可写值属性都接），包一层剥查询串+别名。
+  // 真机的原生 Image 未必给可扒的存取器——只认 desc.set 的旧写法在真机上静默失效，
+  // 图片全按「路径?时间戳」找不到（2026-12-07 真机首预览「显示不对」根因之一；构建期已把
+  // bundle 里的 ？v= 与 .webp 一并清掉，这里属兜底，管住运行时拼出来的其它路径）。
+  let orig = null, proto = img;
+  while (proto && !orig) {
+    orig = Object.getOwnPropertyDescriptor(proto, 'src');
     proto = Object.getPrototypeOf(proto);
   }
-  if (desc && desc.set) {
-    Object.defineProperty(img, 'src', {
-      get: desc.get,
-      set(v) { desc.set.call(img, __aliasSrc(v)); },
+  if (orig && (orig.set || orig.writable)) {
+    let last = '';
+    const mine = {
+      get() { return orig.get ? orig.get.call(img) : last; },
+      set(v) {
+        last = __aliasSrc(v);
+        if (orig.set) orig.set.call(img, last);
+        else {                                    // 值属性原生：换回原描述符写入再挂回拦截
+          Object.defineProperty(img, 'src', orig);
+          try { img.src = last; } catch (e) { console.error('[wx] Image.src 写入失败', e); }
+          Object.defineProperty(img, 'src', mine);
+        }
+      },
       configurable: true, enumerable: true,
-    });
+    };
+    Object.defineProperty(img, 'src', mine);
+  } else {
+    console.warn('[wx] Image.src 不可拦：查询串/webp 别名失效，路径必须原样干净');
   }
   return img;
 }

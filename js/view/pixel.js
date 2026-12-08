@@ -11,8 +11,16 @@ const Pixel = {
   sprites: {},
   portraits: {},
 
+  // 精灵壳（2026-12-07 真机「素材占满屏」根修）：不再对原生离屏画布 defineProperty 伪装逻辑尺寸——
+  // 工具的画布是 JS 对象伪装百灵百验，真机是原生绑定伪装不上/原生 drawImage 不认假属性，
+  // 精灵就按真实位图（8 倍超采样）画出来=占满整屏。改包纯 JS 壳：逻辑尺寸写在壳上（缩放数学用），
+  // 真位图挂 _bm（drawImage 用），_white=受击闪白剪影。任何平台行为一致。
+  wrapSprite(bm, white, lw, lh) {
+    return { width: lw, height: lh, _bm: bm, _white: white || null };
+  },
+
   // 超采样烘焙：painter 在 logicalW×logicalH 逻辑坐标里作画，
-  // 实际位图放大 RES 倍保证任意缩放平滑；width/height 暴露逻辑尺寸保持旧调用兼容
+  // 实际位图放大 RES 倍保证任意缩放平滑；壳上暴露逻辑尺寸保持旧调用兼容
   bakeArt(logicalW, logicalH, painter) {
     const RES = 8;
     const cv = document.createElement('canvas');
@@ -28,22 +36,20 @@ const Pixel = {
     wc.drawImage(cv, 0, 0);
     wc.globalCompositeOperation = 'source-in';
     wc.fillStyle = '#fff'; wc.fillRect(0, 0, wt.width, wt.height);
-    cv._white = wt;
-    Object.defineProperty(cv, 'width', { value: logicalW });
-    Object.defineProperty(cv, 'height', { value: logicalH });
-    return cv;
+    return Pixel.wrapSprite(cv, wt, logicalW, logicalH);
   },
 
   // 以 (x,y) 为脚底中心绘制；flash>0 叠加白色剪影受击闪烁；
   // squash 纵向压扁时横向微膨胀（等体积呼吸感）；flip 水平翻转朝向
   drawSprite(ctx, spr, x, y, scale = 1, flash = 0, squash = 1, flip = false) {
+    const bm = spr._bm || spr;                      // 精灵壳→真位图（原生画布不吃属性伪装，2026-12-07）
     const w = spr.width * scale * (1 + (1 - squash) * 0.6);
     const h = spr.height * scale * squash;
     ctx.save();
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';            // 2026-12-03 补：默认 low 采样在大倍率缩放上又糊又躁（妖怪位图每帧重采样到屏上几十px）
     if (flip) { ctx.translate(x, y); ctx.scale(-1, 1); ctx.translate(-x, -y); }
-    ctx.drawImage(spr, x - w / 2, y - h, w, h);
+    ctx.drawImage(bm, x - w / 2, y - h, w, h);
     if (flash > 0) {
       ctx.globalAlpha = Math.min(1, flash);
       ctx.drawImage(spr._white, x - w / 2, y - h, w, h);

@@ -153,7 +153,7 @@ const Rogue = {
 
   // ---- v8 赌桌出口（功德统一走收支口；押血是玩家签字的账，不走护盾/替死链） ----
   leverMult(r) { return r.mode === 'lever' ? (CONFIG.ROGUE.MODES.lever.rewardMult || 3) : 1; },
-  gainMerit(r, n) { r.merit += Math.max(0, Math.round(n * this.leverMult(r) * (r.contract === 'leverage' ? CONFIG.ROGUE.CONTRACTS.leverage.meritMult : 1))); },   // 杠杆书：功德奖励再×1.5（用户定）
+  gainMerit(r, n) { r.merit += Math.max(0, Math.round(n * this.leverMult(r) * (r.contract === 'leverage' ? CONFIG.ROGUE.CONTRACTS.leverage.meritMult : 1) * (r._vowGain || 1))); },   // 杠杆书：功德奖励再×1.5（用户定）；心魔誓言【不入轮回】等：本局功德获取 +X%（2026-12-07 用户拍）
   spendMerit(r, n, allowDebt) {                       // allowDebt=读狗闸口赊账专用：不够也扣，欠得更深（用户拍板「庄家巴不得你欠更多」）
     n = Math.round(n);
     if (!allowDebt && r.merit < n) return false;

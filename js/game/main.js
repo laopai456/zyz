@@ -222,6 +222,7 @@ const Main = {
         else do { eq = Equip.roll(12); } while (slots.has(eq.slot) && ++tries < 40);
         slots.add(eq.slot);
         Equip.putOn(r, eq);
+        if (i === 2) r._whaleThird = eq;           // 心魔誓言【少一件】褪的就是这件（宝物槽第一件必留；誓言在 draft 屏勾、此刻还不知道，选定命格时来褪——applyHeartVows）
       }
     }
     if (mode === 'loan') {                         // 卡奴：开局一件低端宝物（凡品/良品，自动装备）
@@ -386,9 +387,20 @@ const Main = {
     }
   },
 
+  applyHeartVows(r, vows) {                          // 心魔誓言（2026-12-07 用户拍：仙二代自选减益换功德获取——方案2）：命格选定那一刻上账，这局不反悔；调试跳关不经过 draft=无誓言；散修/邪修不勾不生效
+    if (!r || r.mode !== 'whale' || !vows || !vows.some(v => v)) return;
+    r._vow = { norevive: !!vows[0], mobs: !!vows[1], drop: !!vows[2] };
+    if (r._vow.mobs) r.mobMult = (r.mobMult || 1) * 1.5;   // 【百鬼夜行】妖物抗打 +50%：血轴跟着模式倍率同一条管道（妖王 room.js 同读 mobMult）
+    if (r._vow.drop && r._whaleThird) delete r.equip[r._whaleThird.slot];   // 【少一件】开局三件带两件：褪掉的不退耐久池（同「换装不退耐久」现行口径）
+    r._whaleThird = null;
+    const gain = (r._vow.norevive ? 0.5 : 0) + (r._vow.mobs ? 0.25 : 0) + (r._vow.drop ? 0.25 : 0);
+    if (gain) r._vowGain = 1 + gain;               // 奖励乘区：+50%/+25%/+25%（gainMerit 统一收支口 + 波间保底/奇遇/拾遗直入账处各自乘）
+  },
+
   onRunDeath() {
     const r = Rogue.run;
-    if (r.mode === 'whale' && !r.trial) {          // 仙二代特权：无限复活（层数心法照常攒，就是死不了）
+    const vowed = !!(r._vow && r._vow.norevive);   // 心魔誓言【不入轮回】：仙二代自封复活（2026-12-07 用户拍）——原地复活与首败重打两道闸都封，倒了直接终局结算
+    if (r.mode === 'whale' && !r.trial && !vowed) {          // 仙二代特权：无限复活（层数心法照常攒，就是死不了）
       // 原地复活（2026-12-05 用户拍，老周第 10 轮待拍板①）：不再走 retryRoom——那是「首死重打」的路，会把本波攒的击杀/经验/心法
       // 整份回滚到波初，一条命打不完一波的玩家就永远卡在这一波（实机傀儡 75 秒死 3 次、离线 5 个种子全卡第 3 关，老周 26 分钟「又回档了？」）。
       // 现在：命回满、2 秒无敌，本波进度原样留着；教学提示和馈赠弹窗也不再跟着重放
@@ -404,7 +416,7 @@ const Main = {
       return;
     }
     r._deaths = (r._deaths || 0) + 1;
-    if (r._deaths === 1 && !r.trial) {               // 本局首死仁慈：不结算——保留续玩档，可原地重打本房
+    if (!vowed && r._deaths === 1 && !r.trial) {               // 本局首死仁慈：不结算——保留续玩档，可原地重打本房（【不入轮回】的局连这道闸也没有：绿钮就是另一场复活）
       this.settle = {
         death: true, retry: true, layer: r.layer, wave: r.wave, lv: r.lv, kills: r.kills, merit: 0,
         equip: Rogue.equipList(r),
