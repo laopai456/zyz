@@ -63,11 +63,16 @@ const Rogue = {
   waveSpeedMult(wave) { return 1 + 0.03 * (wave - 1); },   // 波次提速：每波+3%（波30≈1.87倍；2026-12-03 用户拍「后期整体加压」从+2%加陡，前期波数小几乎无感，难度差照旧走 mobMult 属性差）
   waveHpMult(wave) { return Math.pow(1.035, wave - 1); },   // 波次血量：每波×1.035（波30≈2.7倍；2026-12-03 用户拍「后期整体加压」从×1.025加陡）；隐藏曲线不上屏（2026-11-29 用户拍）
 
+  shenliCap(r) {
+    const lv = (r && r.lv) || 1;
+    return CONFIG.ROGUE.SHENLI_CAP + Math.max(0, lv - 1) * (CONFIG.ROGUE.SHENLI_CAP_PER_LV || 0);   // 初始 20，每升 1 级灵力上限 +2（2026-12-09 用户拍）
+  },
+
   _enterLayer(layer) {
     const r = this.run;
     r.layer = layer;
     r.layerState = { remaining: this._layerCounts(layer), combatCleared: 0, eliteUsed: false };
-    r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + Talents.layerShenli(r));
+    r.shenli = Math.min(this.shenliCap(r), r.shenli + Talents.layerShenli(r));
     Origins.onLayerStart(r);                        // 不堕轮回：进新层回血
     {   // 随缘：每关随机激活一条未拥有的天赋（本关有效，关界重摇）
       if (Talents.tempOn(r)) {
@@ -188,12 +193,16 @@ const Rogue = {
     // 目标是不死傀儡也得打 20 秒上下：散修 ×6（实量 ×4 只到 13.5 秒，再提一档）、邪修 ×15、仙二代不动。带「天命所归」时妖王 1 滴血，不吃这条
     const FINAL_HP = { normal: 7.8, whale: 1.3, lever: 19.5 };
     const hp = Math.round(B.hp * C.hpMult * 0.6 * (FINAL_HP[r.mode] || 1.3) * mm * (Origins.has(r, 'yaoluan') ? 0.8 : 1));   // 妖乱：妖王血-20%
+    const beauty = r.mode === 'normal';   // 散修终关=仙女+天狗群（2026-12-09 用户拍「boss是个美女…身边围绕大量狗召唤物」+「boss应该叫仙女」）
+    const xianzu = r.mode === 'whale';    // 仙二代终关=放大的他自己跪着：荆棘冠冕+枷锁缠身+背后祖辈荣光，名叫「仙族」（2026-12-09 用户拍「不得自由」）
     return {
-      variant: 'boss', boss: true, mirror: true, bossName: '赢家', bossSlot: r.cls,   // bossSlot=职业精灵键，room 绘制直接取 Pixel.sprites[cls]
+      variant: 'boss', boss: true, mirror: true, beauty,
+      bossName: beauty ? '仙女' : xianzu ? '仙族' : '赢家',
+      bossSlot: beauty ? 'boss_yingjia' : xianzu ? 'boss_xianzu' : r.cls,   // 散修美女立绘/仙二代跪缚像/邪修照旧职业精灵（bossSlot=精灵键，room 绘制直接取 Pixel.sprites[slot]）
       hp, maxHp: hp,
       atk: Math.round(B.atk * C.atkMult * 1.3 * mm),
       speed: (B.speed + C.speedAdd) * this.waveSpeedMult(r.wave),
-      scale: 2.0, drop: 0, atkInt: 1.8, range: 30,
+      scale: beauty || xianzu ? 2.4 : 2.0, drop: 0, atkInt: 1.8, range: 30,   // 仙女/仙族 40px 逻辑位提到妖王标准块头（2.4），邪修放大自己路线照旧 2.0
       ranged: null, shootT: 0, x: 0, y: 0, flash: 0, atkTimer: 1, wanderT: 0, tx: 0, ty: 0,
       home: null, summonStage: 0, miniboss: false, affix: null,
       bossPhase: 1, pat: null, patCd: 2.5, charge: null,
@@ -203,7 +212,11 @@ const Rogue = {
   gainKill(reward = {}) {
     const r = this.run;
     r.kills++;
-    this.gainXp(r.layer <= 2 ? Math.round(CONFIG.ROGUE.XP_PER_KILL / 2) : CONFIG.ROGUE.XP_PER_KILL);   // 序章升级减半：首房1-2次心法，不搞弹窗游行
+    const xpMult = (CONFIG.ROGUE.MODES[r.mode] && CONFIG.ROGUE.MODES[r.mode].xpMult) || 1;               // 邪修怪海经验折算（×0.35，2026-12-09 用户拍：通关落回 ~25 级，逼出长远构筑取舍；不再叠吃序章减半免得前两关 1 经验/杀饿死在 Lv.1）
+    const baseXp = (r.layer <= 2 && r.mode !== 'lever') ? Math.round(CONFIG.ROGUE.XP_PER_KILL / 2) : CONFIG.ROGUE.XP_PER_KILL;
+    const xpGain = Math.max(1, Math.round(baseXp * xpMult));
+    this.gainXp(xpGain);
+    if (reward) reward.xp = xpGain;
     const gm = (1 + (Equip.stats(r).gainPct || 0) / 100) * Origins.gainMult(r)
       * (1 + 0.2 * Talents.count(r, 15))                          // 贪狼：击杀功德+20%/层
       * (Talents.count(r, 51) ? [1.05, 1.12, 1.22, 1.35, 1.5][Talents.gstage(r, 51)] : 1)   // 聚财（成长）
@@ -215,11 +228,26 @@ const Rogue = {
     let sl = (reward.shenli ?? CONFIG.ROGUE.SHENLI_PER_KILL);
     sl = Math.max(0, sl - (Equip.stats(r).yaoShenli || 0));    // 妖咒反噬：每杀灵力-
     if (Events.has(r, 'xueji')) sl *= 0.5;                    // 血祭：灵力获取减半（换击杀回血）
-    if (Math.random() < 0.3 * Talents.count(r, 18)) sl += 1;   // 聚灵：30%概率+1灵力
-    r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + sl);
+    if (sl > 0 && Math.random() < 0.3 * Talents.count(r, 18)) sl += 1;   // 聚灵：30%概率+1灵力（技能回灵达上限 sl=0 时不偷渡）
+    r.shenli = Math.min(this.shenliCap(r), r.shenli + sl);
     if (Talents.count(r, 21) > 0) r._slaughterT = performance.now();   // 杀阵计时起点
     if (r.branch1 === 'gui') r._guiSouls = (r._guiSouls || 0) + 1;     // 鬼仆积魂：击杀攒魂（养鬼天赋另加成伤害）
-    if (Talents.vampHeal(r) > 0) r.hp = Math.min(Talents.maxHp(r), r.hp + Talents.vampHeal(r));
+    const vh = Talents.vampHeal(r);
+    if (vh > 0) {
+      if (r.mode === 'lever' || r.merit < 0) {                // 邪修/透支：借寿每波封顶回2条（每杀若干只回1条），彻底断掉怪海永动满血（2026-12-09 用户拍）
+        if (r._vampWaved !== r.wave) { r._vampWaved = r.wave; r._vampWaveGot = 0; r._vampKills = 0; }
+        if ((r._vampWaveGot || 0) < 2) {
+          r._vampKills = (r._vampKills || 0) + 1;
+          const need = Math.max(5, 12 - Math.min(7, Math.floor(vh / 2)));
+          if (r._vampKills >= need) {
+            r._vampKills = 0;
+            if (r.hp < Talents.maxHp(r)) { r.hp = Math.min(Talents.maxHp(r), r.hp + 1); r._vampWaveGot++; }
+          }
+        }
+      } else {
+        r.hp = Math.min(Talents.maxHp(r), r.hp + vh);
+      }
+    }
   },
 
   gainXp(n) {
@@ -228,9 +256,12 @@ const Rogue = {
     while (r.xp >= xpNeed(r.lv)) {
       r.xp -= xpNeed(r.lv);
       const before = Talents.maxHp(r);
+      const slCapBefore = this.shenliCap(r);
       r.lv++;
       const gain = Talents.maxHp(r) - before;
       if (gain > 0) r.hp = Math.min(Talents.maxHp(r), r.hp + gain);   // 升级补上限差值：上限成长不稀释当前血条
+      const slGain = this.shenliCap(r) - slCapBefore;
+      if (slGain > 0) r.shenli = Math.min(this.shenliCap(r), r.shenli + slGain);   // 升级加灵力上限并顺手补进差值（2026-12-09 用户拍）
       r.pendingPicks++;                              // 大额奶量仍留给命格/事件/吸血
     }
   },
@@ -258,7 +289,7 @@ const Rogue = {
     if (Origins.has(r, 'cangbao')) mult *= 2;                 // 藏宝鼠：守宝妖看着的箱子永远是双份
     const merit = Math.round(U.randInt(C.meritMin, C.meritMax) * mult * (1 + 0.5 * Talents.count(r, 22)));   // 拾荒
     this.gainMerit(r, merit);
-    r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + C.shenli);
+    r.shenli = Math.min(this.shenliCap(r), r.shenli + C.shenli);
     return { merit: Math.round(merit * this.leverMult(r)) };
   },
 
@@ -282,7 +313,7 @@ const Rogue = {
       const merit = Math.round(4 * this.yaoMult(r));
       const shenli = 2;
       this.gainMerit(r, merit);
-      r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + shenli);
+      r.shenli = Math.min(this.shenliCap(r), r.shenli + shenli);
       return { nextLayer: r.layer + 1, gate: this.gateFor(r), msg: `守关妖伏诛！+${merit}功德 +${shenli}灵力` };
     }
     const mult = this.yaoMult(r);                    // 终关波30不兑现押注（押波注只在波间保底结算，删旧终关×2判定）
@@ -302,12 +333,12 @@ const Rogue = {
     if (r.layer >= DL.layers) {                      // 终关妖王=玩家镜像「赢家」→ 通关（图鉴解锁「赢家」，旧三名退役）
       this.gainMerit(r, Math.round(rew.merit * (Origins.has(r, 'shoulu') ? 1.5 : 1)));   // 守路：撑到终关，妖王奖励+50%
       Codex.unlock('win_final');
-      return { win: true, bet: false, msg: `赢家授首！+${rew.merit}功德`, unlocked: r._unlockedTier || 0, unlockedId: r._unlockedId || 0, unlockedTalent: r._unlockedTalent || 0 };
+      return { win: true, bet: false, msg: `${r.mode === 'normal' ? '仙女' : r.mode === 'whale' ? '仙族' : '赢家'}授首！+${rew.merit}功德`, unlocked: r._unlockedTier || 0, unlockedId: r._unlockedId || 0, unlockedTalent: r._unlockedTalent || 0 };   // 终关妖王名随人物（2026-12-09 用户拍：散修仙女/仙二代仙族/邪修赢家）
     }
     const m0 = r.merit;
     this.gainMerit(r, rew.merit);                     // 走统一收支口（读狗×3、杠杆书×1.5 在里面乘）
     const got = r.merit - m0;                         // 面板报实入账的数（原先写基数 16，读狗实际到手 48，对不上）
-    r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + rew.shenli);
+    r.shenli = Math.min(this.shenliCap(r), r.shenli + rew.shenli);
     const boss = this.bossInfo(r.layer);             // 按 bossAt 位次查名册（原先按「层号÷5」算，第 6 关会查成第 1 位地头蛇魔）
     const rec = boss && Codex.unlock(boss.slot);     // 遇到即录：图鉴死亡亦留痕
     return {

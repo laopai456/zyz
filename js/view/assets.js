@@ -28,7 +28,8 @@ const Assets = {
       mobcq_tutiaozi_d: 24, mobcq_shuiyu_d: 24, mobcq_feiyang_d: 24, mobcq_shouma_d: 24,
       mobcq_jiaque_d: 24, mobcq_feie_d: 24, mobcq_feng_d: 24, mobcq_ma_d: 24,
       mobcq_yan_d: 24, mobcq_que_d: 24,
-      bosscq_ditoushe: 40, bosscq_haizuizi: 40 },
+      bosscq_ditoushe: 40, bosscq_haizuizi: 40,
+      boss_yingjia: 40, mob_tiangu: 24, boss_xianzu: 40 },   // 终关美女赢家+天狗召唤物+仙族跪缚像（2026-12-09 用户拍）
     portraits: { taoist: 64 },
   },
   // 大招特写横图（整图直接用，不归一化）：assets/ult/{cls}.png——灭杀切屏槽，道士图未接入前回退立绘卡版
@@ -79,7 +80,7 @@ const Assets = {
     // 模式人物图：三模式×（立绘+攻击图）硬路径直载，缺图静默（选人面板/灭杀切屏自动回退）
     // 攻击图额外烘一份 44×58 场上单位版（含 _white 白剪影，受击闪白用）——场上主角直接是设计好的攻击形象
     for (const k of ['normal', 'whale', 'lever'])
-      for (const suf of ['', '_atk']) {
+      for (const suf of ['', '_atk', '_land', '_kowtow', '_kowtowUp']) {
         const img = new Image();
         img.onload = () => {
           this.modeArt[k + suf] = img;
@@ -89,16 +90,25 @@ const Assets = {
         img.onerror = () => { /* 缺图 → 选人面板/场上/灭杀切屏回退旧链 */ };
         img.src = `assets/modes/${k}${suf}.webp?v=${Date.now()}`;   // webp 480×640：六张共约250KB，公网/手机秒到（原768 PNG共4.5MB曾把手机端拖成豆丁兜底）
       }
-    // 符修一转持剑形象（平民专属转职，normal_fu.webp）：场上主角+灭杀切屏转职后走这张
+    // 阵亡白色阿飘立绘（2026-12-09 用户拍「阵亡后变成白色阿飘那种形象」）：四套谢幕过场通用
     {
       const img = new Image();
-      img.onload = () => { this.modeArt.normal_fu = img; this._bakeModeUnit('normal_fu', img); console.log('模式人物图已接入: normal_fu'); };
-      img.onerror = () => { /* 缺图 → 场上回平民攻击图 */ };
-      img.src = `assets/modes/normal_fu.webp?v=${Date.now()}`;
+      img.onload = () => { this.modeArt.ghost = img; console.log('模式人物图已接入: ghost'); };
+      img.onerror = () => { /* 缺图 → 谢幕回退模式立绘 */ };
+      img.src = `assets/modes/ghost.webp?v=${Date.now()}`;
+    }
+    // 转职全系形象（2026-12-09 用户拍「转职都应该更换形象，让人明显感觉到变化和成就感」）：一转(符修/鬼仙)+二转六流派，场上主角+切屏+转职卡预览同步换装
+    for (const b of ['fu', 'gui', 'longhu', 'tianshi', 'beiming', 'jiangshi', 'zhiren', 'yanggui']) {
+      const k = 'normal_' + b;
+      const img = new Image();
+      img.onload = () => { this.modeArt[k] = img; this._bakeModeUnit(k, img); console.log('模式人物图已接入:', k); };
+      img.onerror = () => { /* 缺图 → 场上回退一转或初始攻击图 */ };
+      img.src = `assets/modes/${k}.webp?v=${Date.now()}`;
     }
     // 预载书法字体（canvas 绘制前必须已加载）
     if (document.fonts && document.fonts.load) {
       document.fonts.load('36px "LXGW WenKai"');
+      document.fonts.load('bold 30px "LXGW WenKai"');
       document.fonts.load('36px "MaShanZheng"');
       document.fonts.load('15px "ZhiMangXing"');
     }

@@ -111,7 +111,7 @@ const Events = {
       r.merit += Math.round(25 * Talents.evMult(r));
       text = '药力化开，功德 +25。';
     } else if (id === 'linglu') {
-      r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 5);
+      r.shenli = Math.min(Rogue.shenliCap(r), r.shenli + 5);
       text = '灵露入腹，灵力 +5。';
     } else if (id === 'jinchuang') {
       if (debt) return noHeal();
@@ -127,7 +127,7 @@ const Events = {
       r.merit += Math.round(60 * Talents.evMult(r));
       text = '高香一炷，功德 +60。';
     } else if (id === 'lingye') {
-      r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 8);
+      r.shenli = Math.min(Rogue.shenliCap(r), r.shenli + 8);
       text = '灵液入腹，灵力 +8。';
     } else if (id === 'anshenxiang') {
       r.yaoqi = Math.max(0, (r.yaoqi || 0) - 2);
@@ -147,7 +147,7 @@ const Events = {
       text = '神行上路，本关移速 +20%。';
     } else return null;                                  // 清心/天雷/迷魂在 room.js 战斗现场结算
     r.items.splice(i, 1);
-    if (Origins.has(r, 'taotie')) r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 1);   // 饕餮：吃什么都顺一口灵力
+    if (Origins.has(r, 'taotie')) r.shenli = Math.min(Rogue.shenliCap(r), r.shenli + 1);   // 饕餮：吃什么都顺一口灵力
     return text;
   },
 
@@ -239,7 +239,7 @@ const Events = {
       text: '一口铜钟半埋在藤蔓里，钟声能传出十里。',
       choices: [
         { label: '撞钟三响', fx: r => {
-          r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 3);
+          r.shenli = Math.min(Rogue.shenliCap(r), r.shenli + 3);
           r.merit += Math.round(4 * Talents.evMult(r));
           return '钟声涤荡心神，灵力 +3，功德 +4。';
         } },
@@ -287,7 +287,7 @@ const Events = {
       text: '山壁上有个黑黢黢的洞口，隐约透出宝光，也透出腥风。',
       choices: [
         { label: '摸进去', fx: r => {
-          r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 4);
+          r.shenli = Math.min(Rogue.shenliCap(r), r.shenli + 4);
           r.merit += Math.round(10 * Talents.evMult(r));
           const mh = Talents.maxHp(r), hurt = Math.round(mh * 0.1);
           r.hp = Math.max(1, r.hp - hurt);
@@ -315,7 +315,7 @@ const Events = {
         { label: '上香祈福（6功德）', fx: r => {
           if (r.merit < 6) return '功德不足，香炉冷冷清清。';
           r.merit -= 6;
-          r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 5);
+          r.shenli = Math.min(Rogue.shenliCap(r), r.shenli + 5);
           return '香烟笔直上升，灵力 +5。';
         } },
         { label: '拿走供品', fx: r => {
@@ -483,7 +483,7 @@ const Events = {
           return '船到岸时你多走了一关。回头，船已经进了雾里。';
         } },
         { label: '沿堤走', fx: r => {
-          r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 2);
+          r.shenli = Math.min(Rogue.shenliCap(r), r.shenli + 2);
           return '堤上风大，吹得人清醒。灵力 +2。';
         } },
       ],
@@ -515,7 +515,7 @@ const Events = {
           return `灶火烘了一夜，睡得出奇踏实。命 +${h}，功德 +6。`;
         } },
         { label: '翻柜台账本', fx: r => {
-          r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 4);
+          r.shenli = Math.min(Rogue.shenliCap(r), r.shenli + 4);
           return '账本记的全是过路人没敢问的事。灵力 +4。';
         } },
       ],
@@ -540,7 +540,7 @@ const Events = {
       text: '峭壁上一排悬棺，木桩朽了大半，栈道窄得只容侧身。',
       choices: [
         { label: '贴壁过，不动它们', fx: r => {
-          r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 3);
+          r.shenli = Math.min(Rogue.shenliCap(r), r.shenli + 3);
           return '棺缝里漏下来的风，比山风凉得多。灵力 +3。';
         } },
         { label: '撬开一口', fx: r => {
@@ -590,7 +590,7 @@ const Events = {
         { label: '捡雷果吃', fx: r => {
           const mh = Talents.maxHp(r);
           if (Math.random() < 0.5) {
-            r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 5);
+            r.shenli = Math.min(Rogue.shenliCap(r), r.shenli + 5);
             return '雷气入腹，窍穴通明。灵力 +5。';
           }
           const hurt = Math.max(1, Math.round(mh * 0.05));
@@ -680,15 +680,15 @@ const Events = {
       ],
     },
     {
-      id: 'rengxin', title: '没人认领的命',
-      text: '桌角滚着一条还温的命，摊主一拍惊堂木：「三局无人认领——归你了。」',
+      id: 'rengxin', title: '没人认领的赌注',
+      text: '摊主一拍惊堂木：「前头客人押了枚丹药，三局没回来赎——按规矩，归你了。」',
       choices: [
         { label: '收下', fx: r => {
           r.maxHpBonus += 1;
           r.hp = Math.min(Talents.maxHp(r), r.hp + 1);   // 照洗髓丹先例补一颗当前心
-          return '它跳得很欢，像刚赢了一把。寿命上限 +1。';
+          return '丹药下肚，寿命上限 +1，多 1 条命。';
         } },
-        { label: '不捡，怕烫手', fx: r => '你没碰。那条命自己跳下桌，不知滚去了哪局。' },
+        { label: '不接，来路不明', fx: r => '你没接。摊主把丹药收回匣子，接着开下一局。' },
       ],
     },
     {
@@ -730,7 +730,7 @@ const Events = {
           if (r.hp < 6) return '命不够赎的（要留 1 条底命），掌柜把红匣扣上了。';
           r.hp -= 5;
           r._pawnTag = false;
-          const eq = Equip.roll(r.layer + 5);
+          const eq = Equip.roll(r.layer + 5, r);
           Equip.putOn(r, eq);
           return `当票化灰，5 条命换回【${eq.name}】（已装备）。` + Events.randItem(r, '掌柜顺手又塞给你一件零碎——');
         } },
@@ -751,7 +751,7 @@ const Events = {
             const after = r.hp + 3, mh = Talents.maxHp(r);
             if (after > mh) r.maxHpBonus += (after - mh);
             r.hp = after;
-            return '灯苗窜得更高，你赢了！小鬼骂骂咧咧吐出 3 条命。（命 +3）';
+            return '灯苗窜得更高，你赢了！小鬼骂骂咧咧，你还是回了 3 条命。（命 +3）';
           }
           const lost = Math.min(r.hp - 1, 4);
           r.hp -= lost;
@@ -781,7 +781,7 @@ const Events = {
       id: 'guai_zhiren', guai: true, title: '纸人递信',
       text: '山道转角立着个纸人，双手捧着封信，信封上端端正正写着你的名字。',
       choices: [
-        { label: '收下信', fx: r => { r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 4); return '信里只有一片干荷叶，清香入腹，灵力 +4。'; } },
+        { label: '收下信', fx: r => { r.shenli = Math.min(Rogue.shenliCap(r), r.shenli + 4); return '信里只有一片干荷叶，清香入腹，灵力 +4。'; } },
         { label: '烧掉它', fx: r => { r.merit += Math.round(15 * Talents.evMult(r)); return '纸人化作青烟，烟里掉出一小锭银子，功德 +15。'; } },
       ],
     },
@@ -814,7 +814,7 @@ const Events = {
       text: '破庙漏雨的夜里，门外传来叩门声，三下一停，天亮也不歇。',
       choices: [
         { label: '起身开门', fx: r => '门外无人，只有雨。你却在这场雨里听懂了些什么。' + Events.randGongfa(r) },
-        { label: '蒙被数到天亮', fx: r => { r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 3); return '数到第九百九十七下，敲门声停了。心神竟前所未有地安定，灵力 +3。'; } },
+        { label: '蒙被数到天亮', fx: r => { r.shenli = Math.min(Rogue.shenliCap(r), r.shenli + 3); return '数到第九百九十七下，敲门声停了。心神竟前所未有地安定，灵力 +3。'; } },
       ],
     },
     {
@@ -822,7 +822,7 @@ const Events = {
       text: '荒村戏台的锣鼓自己响了起来，台上戏子水袖翻飞，唱的竟是你今日进山的遭遇。',
       choices: [
         { label: '打赏叫好', fx: r => { r.merit += Math.round(15 * Talents.evMult(r)); return '你掷出一串铜钱。戏子朝你端端正正一拜，锣鼓声歇，功德 +15。'; } },
-        { label: '听完这折戏', fx: r => { Events.add(r, 'huichun'); r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 3); return '戏到动人处你落下泪来。散场时手里多了枚【回春丹】，灵力 +3。'; } },
+        { label: '听完这折戏', fx: r => { Events.add(r, 'huichun'); r.shenli = Math.min(Rogue.shenliCap(r), r.shenli + 3); return '戏到动人处你落下泪来。散场时手里多了枚【回春丹】，灵力 +3。'; } },
       ],
     },
     {
@@ -853,7 +853,7 @@ const Events = {
       choices: [
         { label: '应了下半句', fx: r => '井底静了片刻，飘上来一句：「孺子可教。」' + Events.randGongfa(r) },
         { label: '拱手道别', fx: r => {
-          r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 3);
+          r.shenli = Math.min(Rogue.shenliCap(r), r.shenli + 3);
           return '读书声停了，井水映出一轮好月。灵力 +3。';
         } },
       ],
@@ -877,7 +877,7 @@ const Events = {
       text: '破屋的窗棂上，霜花一夜之间结成了字，笔画端正，是个「归」字。',
       choices: [
         { label: '照着描一遍', fx: r => {
-          r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 4);
+          r.shenli = Math.min(Rogue.shenliCap(r), r.shenli + 4);
           return '指尖过处霜花微融，一股暖意顺笔入了心神。灵力 +4。';
         } },
         { label: '呵气化开它', fx: r => {
@@ -906,7 +906,7 @@ const Events = {
       choices: [
         { label: '放一枚铜钱（-8功德）', fx: r => {
           if (r.merit < 8) {
-            r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 2);
+            r.shenli = Math.min(Rogue.shenliCap(r), r.shenli + 2);
             return '你摸了摸口袋，桥下的水声替你叹了口气。灵力 +2。';
           }
           r.merit -= 8;
@@ -914,7 +914,7 @@ const Events = {
           return '走过桥，脚步轻得不像自己。回了一条命。';
         } },
         { label: '蹚水绕过去', fx: r => {
-          r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 2);
+          r.shenli = Math.min(Rogue.shenliCap(r), r.shenli + 2);
           return '鞋袜全湿，好在没惊动什么。灵力 +2。';
         } },
       ],
@@ -927,7 +927,7 @@ const Events = {
           if (r.merit < 5) return '白猴把签筒收了回去，撇了撇嘴。';
           r.merit -= 5;
           if (Math.random() < 0.6) return Events.randGongfa(r);
-          r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 4);
+          r.shenli = Math.min(Rogue.shenliCap(r), r.shenli + 4);
           return '签文都写着好话，猴子的笑也像真笑。灵力 +4。';
         } },
         { label: '只看不抽', fx: r => {

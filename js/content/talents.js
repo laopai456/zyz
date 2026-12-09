@@ -256,14 +256,14 @@ const Talents = {
   splashMult(run)   { const c = this.count(run, 10); return c > 0 ? (0.15 + 0.15 * (c - 1)) * this.depth(this.byId(10), run.layer, this.horizon(run)) : 0; },
   burnTurns(run)    { return CONFIG.BATTLE.BURN_TURNS + Math.floor(this.stack(run, 12)); },
   priestErrBonus(run){ return 3 * this.stack(run, 13); },
-  layerShenli(run)  { return Math.max(0, Math.round(2 * this.stack(run, 14))) + Origins.layerShenli(run); },
+  layerShenli(run)  { return Math.max(0, Math.round(2 * this.stack(run, 14))) + Origins.layerShenli(run) + (Equip.stats(run).trLayerShenli || 0); },   // 尾段=宝物·长命锁（2026-12-09 一物一效）
   cdMult(run)       {
     let m = (Events.has(run, 'jianxin') ? 0.7 : 1) * (1 - (Equip.stats(run).cdPct || 0) / 100) * Origins.cdMult(run) * (1 + (Equip.stats(run).yaoCd || 0) / 100);   // 剑心通明/剑冢悟剑；妖咒反噬冷却+%
     if (this.count(run, 50)) m *= [0.97, 0.92, 0.86, 0.79, 0.7][this.gstage(run, 50)];   // 剑冢（成长）
     if (this.count(run, 68)) m *= 1.3;                          // 借东风（双刃反噬）
     return m;
   },
-  thorn(run)        { return 2 * this.count(run, 20); },
+  thorn(run)        { return 2 * this.count(run, 20) + (Equip.stats(run).trThorn || 0); },   // 尾段=宝物·铁蒺藜（2026-12-09）
   evMult(r) {                                                     // 余烬（借壳）+20%/层；祸福相依×2、不得闲×0.5（事件系收益乘区）
     let m = 1 + 0.2 * this.count(r, 12);
     if (Origins.has(r, 'huofu')) m *= 2;
@@ -293,6 +293,7 @@ const Talents = {
     if (this.count(run, 11)) n += this.count(run, 11);             // 天赋·铁骨：+1层/层
     if (this.count(run, 17) > 0 && run.hp < this.maxHp(run) * 0.3) n += 2;   // 天赋·妖骨：寿命<30% +2层
     if (this.count(run, 49)) n += [1, 1, 2, 2, 3][this.gstage(run, 49)];     // 天赋·铁壁（成长）
+    n += (Equip.stats(run).trWaveShield || 0);                     // 宝物·舍利子（2026-12-09 一物一效）
     return n;
   },
 
@@ -308,7 +309,7 @@ const Talents = {
       if (gain > 0) run.hp = Math.min(this.maxHp(run), run.hp + gain);
     }
     if (id === 60) run.merit += 8;                    // 小功德（垃圾·明弱）
-    if (id === 62) run.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, run.shenli + 3);   // 小憩（垃圾·明弱）
+    if (id === 62) run.shenli = Math.min(Rogue.shenliCap(run), run.shenli + 3);   // 小憩（垃圾·明弱）
     if (id === 64) run.merit += 8;                    // 功德圆满（画饼：卡面写88，实发8）
     if (id === 65) run.merit += 3;                    // 富甲一方（画饼：实发3）
     if (id === 66) run.hp = 1;                        // 押上全部（双刃）：梭哈到只剩1心

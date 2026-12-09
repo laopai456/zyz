@@ -73,7 +73,7 @@ class RoomScene {
     this.target = null;                               // （v9 弃用：攻击全自动）
     this._dashT = 0; this._dashCd = 0; this._dashCdMax = CONFIG.PLAYER.DASH_CD; this._dashReadyT = 0;   // 闪身步（冲刺帧无敌）+ 回气环进度/完成闪光
     this._dashDir = null; this._dashSpd = 0; this._dashGhosts = []; this._dashGhostT = 0;   // 闪身步方向/速度/残影队列
-    this._skillStopT = 0; this._skillBlast = null; this._blastFlash = 0; this._castGlowT = 0;   // 技能定格引爆（2026-12-08 用户拍：放技能全场定格，蓄完一圈炸开）+ 施法聚光灯
+    this._skillStopT = 0; this._skillBlast = null; this._blastFlash = 0; this._castGlowT = 0; this._castTitleT = 0;   // 技能定格时停+引爆（2026-12-08/09 用户拍：变暗+闪光+火焰+时停+古风楷体大字「看好，这爆炸会很帅」）
     this.frozen = 0;                                  // 被冻：移动锁（冰冻妖命中）
     this.slowT = 0; this.holdT = 0; this.holdKind = null;   // 受控：减速（词缀）/石化（石化妖咬中，移不动）
 
@@ -122,7 +122,7 @@ class RoomScene {
       this.state = 'chest';
       Sfx.play('chest');
       const rew = Rogue.openChest();
-      this.modal = { kind: 'chest', merit: rew.merit, equip: Equip.roll(cfg.layer) };
+      this.modal = { kind: 'chest', merit: rew.merit, equip: Equip.roll(cfg.layer, Rogue.run) };
     } else if (type === 'boss' && cfg.boss) {
       this.state = 'fight';
       this.bossWave = true;                           // 妖王房（第 3/6 关关底妖王，2026-12-02 接回波流）：必杀技照终关妖王的规矩不吃这套（钮不亮、_castWipe 挡）
@@ -359,8 +359,10 @@ class RoomScene {
     if (Origins.has(Rogue.run, 'chiyi')) this._graceT = 3;   // 迟疑：新窝落地，妖物愣三秒
     const remain = this.quota - this.roomKills;
     const md = CONFIG.ROGUE.MODES[Rogue.run.mode] || {};
-    const capBase = C.spawnCap + (this.waveMode ? Math.floor((Rogue.run.wave - 1) / 5) : 0) + (md.capAdd || 0);   // 同屏上限随波放宽（波30=+5）；邪修蜂拥+10（2026-12-04 用户拍，同屏目标14的闸门）
-    let cap = (this.cfg.layer <= 2 && Rogue.run.mode !== 'lever') ? Math.min(capBase, 4) : capBase;   // 序章同屏≤4（原3玩家嫌空）；读狗要压迫感不受序章温和限制
+    const capBase = C.spawnCap + (this.waveMode ? Math.floor((Rogue.run.wave - 1) / 5) : 0) + (md.capAdd || 0);   // 同屏上限随波放宽（波30=+5）；邪修蜂拥+12
+    const leverFloor = Math.min(md.fieldN || 16, 6 + this.cfg.layer * 2);   // 邪修前轻后重（2026-12-09 用户拍）：关1=8/关2=10/关3=12/关4=14/关5+=16，把高难筛选拉进中后期
+    let cap = (this.cfg.layer <= 2 && Rogue.run.mode !== 'lever') ? Math.min(capBase, 4)
+      : (Rogue.run.mode === 'lever' && this.cfg.layer <= 4 ? Math.min(capBase, leverFloor + 2) : capBase);   // 序章同屏≤4；邪修前4关渐进，关5起全量放开
     if (Rogue.run.mode === 'normal') {
       if (this.cfg.layer === 1 && Rogue.run.wave <= 2) cap = Math.min(capBase, 3);   // 第1关头两波再减压（2026-12-08 用户拍「修2」=第10轮散修第1波劝退账）：同屏≤3，波3起回到≤5
       else if (this.cfg.layer <= 3) cap = Math.min(capBase, 5);  // 平民前三关减压（2026-12-03 用户拍「稍微小心一点不会死；同屏怪压到5只」）：同屏≤5，关4起恢复
@@ -465,6 +467,17 @@ class RoomScene {
     m.y = this.mapY + 120;
     m.home = { x: m.x, y: m.y };
     this.mobs.push(m);
+    if (m.beauty) {                                  // 美女赢家开场自带一圈舔狗（2026-12-09 用户拍「身边围绕大量的狗召唤物」），后续召唤照常补到成群
+      for (let i = 0; i < 6; i++) {
+        const a = (Math.PI * 2 * i) / 6 + 0.35;
+        const s = this._mobStats('green', 3, { skin: 'mob_tiangu' });
+        s.skin = 'mob_tiangu'; s._tiangu = true;     // _mobStats 不回填 opts.skin 显式钉皮肤；_tiangu=护主计数
+        s.x = U.clamp(m.x + Math.cos(a) * 72, 20, CONFIG.ROOM.COLS * CONFIG.ROOM.TILE - 20);
+        s.y = U.clamp(m.y + 42 + Math.sin(a) * 34, this.mapY + 30, this.mapY + this.MH - 20);
+        s.home = { x: s.x, y: s.y };
+        this.mobs.push(s);
+      }
+    }
     this.mobsLeft = 1;
     this.banner = { text: `妖王 - ${m.bossName} 出阵`, t: 2.5 };
     this.float('最可怕的东西：超长前摇和零帧起手', '#ff9f6b', 180, this.mapY + 60, 11);
@@ -473,9 +486,15 @@ class RoomScene {
 
   _summonBossAdds(boss) {
     const alive = this.mobs.filter(m => m.variant !== 'boss').length;
-    const n = Math.min(CONFIG.ROGUE.BOSS.summonCount, CONFIG.ROGUE.BOSS.summonCap - alive);
+    const beauty = !!boss.beauty;                     // 美女赢家：唤的是舔狗，而且量大成群（2026-12-09 用户拍）
+    const count = beauty ? 5 : CONFIG.ROGUE.BOSS.summonCount;
+    const cap = beauty ? 12 : CONFIG.ROGUE.BOSS.summonCap;
+    const n = Math.min(count, cap - alive);
     for (let i = 0; i < n; i++) {
-      const s = this._mobStats('green', 3, { skin: Rogue._skin('green') });   // 妖王帮手走绿池=蛇王唤本家小蛇（带名带档）
+      const s = beauty
+        ? this._mobStats('green', 3, { skin: 'mob_tiangu' })   // 赢家的天狗：献媚小奶狗成群围上来
+        : this._mobStats('green', 3, { skin: Rogue._skin('green') });   // 妖王帮手走绿池=蛇王唤本家小蛇（带名带档）
+      if (beauty) { s.skin = 'mob_tiangu'; s._tiangu = true; }   // _mobStats 不回填 opts.skin 必须显式钉；_tiangu=护主计数（2026-12-09 实机抓到：不钉=召出一圈绿史莱姆）
       s.x = boss.x + U.randInt(-60, 60); s.y = boss.y + U.randInt(20, 60);
       s.home = { x: s.x, y: s.y };
       this.mobs.push(s);
@@ -483,10 +502,11 @@ class RoomScene {
     if (n > 0) {
       Sfx.play('summon');
       this.shake = 4;
-      this._ringFx(boss.x, boss.y - 14, '#8e44ad', 80, 0.4);
-      this.float('妖王唤出小妖！', '#ff6b81', this.px, this.py - 44, 13);
+      this._ringFx(boss.x, boss.y - 14, beauty ? '#ff9f6b' : '#8e44ad', beauty ? 96 : 80, 0.4);
+      this.float(beauty ? '仙女唤出天狗！' : '妖王唤出小妖！', beauty ? '#ffd166' : '#ff6b81', this.px, this.py - 44, 13);
     }
   }
+  _tianguAlive() { return this.mobs.reduce((n2, x) => n2 + (x._tiangu && x.hp > 0 ? 1 : 0), 0); }   // 活着的天狗数：>0=赢家免伤（天狗护主，2026-12-09 用户拍）
 
   // ---------- 工具 ----------
   float(text, color, x = this.px, y = this.py - 26, size = 12, opts = {}) {
@@ -552,6 +572,8 @@ class RoomScene {
     this.floats = this.floats.filter(f => !f.dead);
     if (frozenCast) {
       if (this._castGlowT > 0) this._castGlowT = Math.max(0, this._castGlowT - dt);
+      if (this._castTitleT > 0) this._castTitleT = Math.max(0, this._castTitleT - dt);
+      if (this._skillCutT > 0) this._skillCutT = Math.max(0, this._skillCutT - dt);
       if (this._skillStopT <= 0 && this._skillBlast) this._skillDetonate();   // 定格到点：一圈炸开结账
       return;                                         // 冻结期：妖物/弹幕/鬼仆/玩家/波次全部停摆（真定格）
     }
@@ -561,6 +583,10 @@ class RoomScene {
       (this.modal && (['bag', 'gift', 'contract', 'tip', 'debut'].includes(this.modal.kind) || this.modal._keepDoors ||
         (this.modal.kind === 'event' && this.modal.encounter)));
     if (paused) {
+      if (this._blastFlash > 0) this._blastFlash = Math.max(0, this._blastFlash - dt);   // 爆后弹出升级等弹窗时，让施法演出自然淡出收尾不卡屏
+      if (this._castGlowT > 0) this._castGlowT = Math.max(0, this._castGlowT - dt);
+      if (this._castTitleT > 0) this._castTitleT = Math.max(0, this._castTitleT - dt);
+      if (this._skillCutT > 0) this._skillCutT = Math.max(0, this._skillCutT - dt);
       if (this.modal && this.modal.kind === 'waveask' && this.modal.cards) this._cardTick(dt);   // 读狗牌局：翻牌节奏照走表（弹窗暂停期唯一活着的推进器）
       // 挂机只代「杂活」弹窗（宝箱/装备）；技能三选一、奇遇抉择、层末三选、闸口买路钱必须玩家亲手点——保参与感
       const AUTO_KINDS = ['chest', 'equip'];
@@ -643,8 +669,10 @@ class RoomScene {
     }
     if (this._dashReadyT > 0) this._dashReadyT = Math.max(0, this._dashReadyT - dt);
     if (this._graceT > 0) this._graceT -= dt;         // 迟疑：波开头三秒妖物慢半拍的计时
-    if (this._blastFlash > 0) this._blastFlash = Math.max(0, this._blastFlash - dt);   // 引爆白闪衰减
-    if (this._castGlowT > 0) this._castGlowT = Math.max(0, this._castGlowT - dt);   // 施法聚光灯收尾
+    if (this._blastFlash > 0) this._blastFlash = Math.max(0, this._blastFlash - dt);   // 引爆强闪光衰减
+    if (this._castGlowT > 0) this._castGlowT = Math.max(0, this._castGlowT - dt);     // 施法屏幕变暗收尾
+    if (this._castTitleT > 0) this._castTitleT = Math.max(0, this._castTitleT - dt);   // 古风楷体大字收尾
+    if (this._skillCutT > 0) this._skillCutT = Math.max(0, this._skillCutT - dt);     // 技能立绘切屏收尾（含妖王战）
     if (this.frozen > 0) { this.frozen -= dt; this.walkTo = null; }   // 冰冻：移动锁（解除前走不动）
     if (this.holdT > 0) { this.holdT -= dt; this.walkTo = null; if (this.holdT <= 0) this.holdKind = null; }   // 石化：移动锁
     if (this.slowT > 0) this.slowT -= dt;
@@ -669,7 +697,7 @@ class RoomScene {
       const l = Math.hypot(ix, iy) || 1;
       this._tryMove((ix / l) * spd * dt, (iy / l) * spd * dt);
     }
-    // ---- v9 攻击全自动：射程内自动出手+自动放技；挂机开=保命代打×0.7。挂机关不代走位（2026-12-01 用户拍：没输入就站桩，自动贴近贪刀退役） ----
+    // ---- v9 普攻全自动；技能手操靠长按放，挂机才自动放（2026-12-09 用户拍：进场不替玩家甩大招；鬼仙无普攻，仍自动召小弟）。挂机关不代走位 ----
     if (this.state === 'fight' && !this.idle) {
       const near = this._nearestMob();
       const C = CONFIG.CLASSES[r.cls];
@@ -679,7 +707,7 @@ class RoomScene {
         near.m.aggroed = true;                        // 交战即锁战意：双方相向不再僵持
         this.face = near.m.x > this.px ? 1 : -1;      // 交战即转身朝最近目标：立绘翻转/弹幕发射原点（枪口/指尖）同帧对齐——不再「怪在左攻击手在右」（2026-12-01 用户报：走位输入抢朝向导致翻转慢半拍）
         const skillRng = Math.max(rng, (C.skill && C.skill.radius) || 0);
-        if (near.d <= skillRng && this.skillCd <= 0) this._castSkill(1);   // CD 好了就放（鬼仙=召灵/召尸令/撒纸人/放鬼，保留手放援技）
+        if (r.branch1 === 'gui' && near.d <= skillRng && this.skillCd <= 0) this._castSkill(1);   // 手操只帮鬼仙自动召小弟（鬼仙无普攻）；符修/未转职由玩家长按放技能
         if (r.branch1 === 'gui') {                    // 鬼仙：撒符退役（2026-12-01 用户拍）——攻击全靠身后幽灵撕咬，玩家只走位
           if (!inputMove && this._dashT <= 0) this.moving = false;
         } else if (near.d <= rng) {
@@ -747,7 +775,6 @@ class RoomScene {
           this._stoneT = Math.random() < ST.chance ? ST.delayMin + Math.random() * (ST.delayMax - ST.delayMin) : null;
         }
         if (this._wipeCutT > 0) this._wipeCutT -= dt;
-        if (this._skillCutT > 0) this._skillCutT -= dt;
         if (this._wipeWait > 0) this._wipeWait -= dt;   // 清屏后的等待：金光驻留，缓一拍再进下一波
         if (this.stone) {
           this.stone.t += dt;
@@ -793,7 +820,9 @@ class RoomScene {
         const floorN = Rogue.run.mode === 'normal'
           ? (this.cfg.layer === 1 && Rogue.run.wave <= 2 ? Math.min(C.spawnCap, 3)   // 第1关头两波再减压：补怪下限3（2026-12-08 用户拍「修2」=第10轮散修第1波劝退账）
              : this.cfg.layer <= 3 ? Math.min(C.spawnCap, 5) : 8)   // 前三关减压：补怪下限最多5；关4起恢复「平民≥8」怪要密（用户令；2026-12-03 用户拍前三关减压、同屏5只）
-          : (mdk.fieldN || C.spawnCap);   // 单屏下限（场上始终保持，死一只当场补齐）；「layer≤2 压到3」的温和条款只属于散修新手保护——原先把邪修的怪海也掐了，第1层只见3~5只（2026-12-04 用户实测「说好的10个怪才5个」，邪修字段16=蜂拥）
+          : Rogue.run.mode === 'lever'
+          ? Math.min(mdk.fieldN || 16, 6 + this.cfg.layer * 2)      // 邪修前轻后重（2026-12-09 用户拍）：关1=8/关2=10/关3=12/关4=14/关5+=16
+          : (mdk.fieldN || C.spawnCap);   // 单屏下限（场上始终保持，死一只当场补齐）
         if (this.roomKills < this.quota && this.mobs.length < floorN &&
             !(Rogue.run.mode !== 'normal' && this.cfg.layer <= 2 && this.roomKills === 0)) {   // 序章杀过妖才补波：开局2只打完才进下一波（平民要密度，开局就补满）
           this._nextWave(C);
@@ -880,6 +909,44 @@ class RoomScene {
     this.parts.push({ x: x1, y: y1, vx: 30, vy: -20, t: 0, dur: 0.25, color: T.slip, size: 3 });   // 发射原点冲击闪光×2（随流派）
     this.parts.push({ x: x1 - 5, y: y1 + 3, vx: -22, vy: -16, t: 0, dur: 0.2, color: T.trail, size: 2 });
   }
+  // 邪修技能切屏：正侧面光速磕头两帧动图（2026-12-09 用户拍「立绘不断磕头做成动图速度非常快」）——
+  // 两帧同包围盒对齐（膝盖/骰子纹丝不动）：跪坐直腰合十（起）↔ 90°弯腰俯地猛磕（落）0.08s 极速交替，砸地帧微震+额前冲击白线+尘土
+  _kowtowCard() {
+    const up = Assets.modeArt.lever_kowtowUp, down = Assets.modeArt.lever_kowtow;
+    if (!up || !down) return null;
+    this._ktCv = this._ktCv || document.createElement('canvas');
+    const cv = this._ktCv;
+    if (cv.width !== 360) { cv.width = 360; cv.height = 192; }
+    const g = cv.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 360, 192);
+    gr.addColorStop(0, '#151a2e'); gr.addColorStop(0.55, '#2a2418'); gr.addColorStop(1, '#0b0d16');
+    g.fillStyle = gr; g.fillRect(0, 0, 360, 192);
+    const band = g.createLinearGradient(0, 0, 360, 0);
+    band.addColorStop(0, 'rgba(255,209,102,0.3)'); band.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = band; g.fillRect(0, 0, 360, 192);
+    const t = performance.now();
+    const slamming = Math.floor(t / 80) % 2 === 0;    // 0.08s 极速交替（每秒 6.25 个响头）
+    const src = slamming ? down : up;
+    const iw = src.width || src.naturalWidth || 640, ih = src.height || src.naturalHeight || 480;
+    const scale = 186 / ih, dw = iw * scale, dh = ih * scale;
+    const cx = 138, by = 188 + (slamming ? 2 : 0);    // 底边锁定不乱跳，砸地微震 2px
+    g.drawImage(src._bm || src, cx - dw / 2, by - dh, dw, dh);
+    if (slamming) {                                   // 砸地瞬间：额前冲击辐射线 + 迸飞尘土
+      const ix = cx - 44, iy = by - 36;
+      g.strokeStyle = 'rgba(255,240,190,0.9)'; g.lineWidth = 2;
+      for (const [dx1, dy1, dx2, dy2] of [[-12, -16, -24, -26], [0, -18, -2, -32], [-18, -2, -32, -6]]) {
+        g.beginPath(); g.moveTo(ix + dx1, iy + dy1); g.lineTo(ix + dx2, iy + dy2); g.stroke();
+      }
+      g.fillStyle = 'rgba(225,210,178,0.9)';
+      const ph = (t / 55) % 1;
+      for (let i = 0; i < 6; i++) {
+        const a2 = 2.4 + i * 0.32, v2 = (14 + (i % 3) * 14) * (0.55 + ph * 0.7);
+        g.fillRect(ix + Math.cos(a2) * v2, iy + Math.sin(a2) * v2 * 0.65, 3.2, 3.2);
+      }
+    }
+    return cv;
+  }
+
   _fireFx(x, y, rad, sparks = 12) {
     this.parts.push({ fire: true, x, y, r: rad, t: 0, dur: 0.5, color: 'rgba(255,105,40,0.5)' });
     this.parts.push({ fire: true, x, y, r: rad * 0.6, t: 0, dur: 0.35, color: 'rgba(255,180,80,0.55)' });   // 内焰双层
@@ -941,6 +1008,14 @@ class RoomScene {
 
   _dealDamage(m, dmg, label) {
     const r = Rogue.run;
+    if (m.beauty && this._tianguAlive() > 0) {        // 天狗护主：天狗没清光，赢家免伤免状态（2026-12-09 用户拍「必须击杀所有天狗才能伤害到boss」）
+      if ((m._tipAt || 0) < performance.now()) {
+        m._tipAt = performance.now() + 1200;
+        this.float('天狗护主 - 先清天狗', '#ffd166', m.x, m.y - 44, 12);
+      }
+      this._spark(m.x, m.y - 14, '#ffd166', 4, 40);   // 金光挡下的轻反馈
+      return;
+    }
     const pierceAll = Origins.has(r, 'pojun');        // 破军星：无视一切减伤（天赋破甲只穿高防，两者叠加）
     if (m.affix === '硬化' && !pierceAll) dmg = Math.round(dmg * 0.7);
     if (m.buff === 'tough' && !(Talents.armorPierce(r) || pierceAll)) dmg = Math.round(dmg * 0.55);   // 词缀·高防：承伤×0.55
@@ -1077,15 +1152,28 @@ class RoomScene {
     else if (bid === 'dbg_ice' && m) { this._chill(m, 0.6); this._freeze(m, 1.2); }   // 附冰：减速蓝染+定身
     else if (bid === 'dbg_poison' && m) m.poison = { t: 6, dps: 2 };     // 附毒：蚀毒绿染
     else if (bid === 'dbg_thunder' && m) { this._thunderFx(m); m._eleTint = { c: '#c8a2ff', t: 0.4 }; }   // 附雷：紫染短标
-    else if (bid === 'dbg_branch') {                                     // 转职：无→龙虎→天师→北冥 循环，技能/普攻元素跟着换
-      const seq = [null, 'longhu', 'tianshi', 'beiming'];
-      const next = seq[(seq.indexOf(r.branch2) + 1) % seq.length];
-      if (next) r.branch1 = 'fu';
-      r.branch2 = next;
-      this.float(next ? '调试：' + (CONFIG.BRANCH.FU_NAME.taoist[next] || next) : '调试：转职前', '#9aa0b5', this.px, this.py - 60, 11);
+    else if (bid === 'dbg_branch') {                                     // 转职循环：初始→一转符修→龙虎→天师→北冥→一转鬼仙→僵尸道长→纸匠→养鬼人
+      const seq = [
+        [null, null, '转职前'],
+        ['fu', null, '一转·符修'],
+        ['fu', 'longhu', '二转·火符·龙虎'],
+        ['fu', 'tianshi', '二转·雷符·天师'],
+        ['fu', 'beiming', '二转·冰符·北冥'],
+        ['gui', null, '一转·鬼仙'],
+        ['gui', 'jiangshi', '二转·僵尸道长'],
+        ['gui', 'zhiren', '二转·纸匠'],
+        ['gui', 'yanggui', '二转·养鬼人'],
+      ];
+      const cur = seq.findIndex(([b1, b2]) => (r.branch1 || null) === b1 && (r.branch2 || null) === b2);
+      const [b1, b2, lb] = seq[(cur + 1) % seq.length];
+      r.branch1 = b1; r.branch2 = b2;
+      if (b1 === 'gui' && !this.minions.some(m2 => m2.kind === 'ghost')) {
+        this.minions.push(this._makeMinion('ghost', 1, b2 === 'yanggui' ? '冤魂' : '幽灵'));
+      }
+      this.float('调试：' + lb, '#9aa0b5', this.px, this.py - 60, 11);
     }
-    else if (bid === 'dbg_shenli') r.shenli = CONFIG.ROGUE.SHENLI_CAP;   // 灵力满
-    else if (bid === 'dbg_lv') { r.lv++; this.float('调试：Lv.' + r.lv, '#9aa0b5', this.px, this.py - 60, 11); }   // 升级（闪身步冷却跟着等级曲线走）
+    else if (bid === 'dbg_shenli') r.shenli = Rogue.shenliCap(r);   // 灵力满
+    else if (bid === 'dbg_lv') { r.lv++; r.shenli = Math.min(Rogue.shenliCap(r), r.shenli + CONFIG.ROGUE.SHENLI_CAP_PER_LV); this.float('调试：Lv.' + r.lv, '#9aa0b5', this.px, this.py - 60, 11); }   // 升级（闪身步冷却/灵力上限跟着等级走）
     else if (bid === 'dbg_wipe') [...this.mobs].forEach(m2 => { if (m2.hp > 0) { m2.hp = 0; this._killMob(m2); } });   // 清场：直进下一波
     else if (bid === 'dbg_heal') r.hp = Talents.maxHp(r);                // 回满
     else if (bid === 'dbg_dash') { this._dashCd = 0; this._dashReadyT = 0.35; }   // 闪身步就绪
@@ -1171,7 +1259,10 @@ class RoomScene {
     }
     if (r.branch1 === 'gui') {
       const ok = this._castGui(mult);
-      if (ok && sc) r.shenli -= sc;                             // 鬼仙技能同样吃灵力：召出去了才扣
+      if (ok) {
+        if (sc) r.shenli -= sc;                                 // 鬼仙技能同样吃灵力：召出去了才扣
+        this.invuln = Math.max(this.invuln, CONFIG.PLAYER.DASH_IFRAME);   // 鬼仙施法收招保护（无定格，给 0.45s）
+      }
       return ok;
     }
     const S = this._fuSkill(r);
@@ -1199,12 +1290,25 @@ class RoomScene {
       }
       Sfx.play('skill');
       if (r.branch2 === 'tianshi') SkillFx.play('skill_taoist_tianshi', this, { cx, cy, rad });   // 五雷正法：起手蓄力白环
-      else SkillFx.play('skill_taoist', this, { cx, cy, rad, branch2: r.branch2 });   // 撒火符：符纸齐飞+蓄力环
-      this.float(`${S.name}！`, '#e8d9ff', 180, this.mapY + 92, 19, { dur: 1.0, vy: -10 });   // 技能名大字报号（2026-12-09 用户拍「不太明显…莫名其妙」：13px 小浮字升级成 19px 居中横幅）
-      this._castGlowT = 0.55;                         // 施法聚光灯：定格期间全场压暗、主角亮金环
-      if (manual) this._skillCutT = 0.9;              // 手动放才切立绘（自动放频次太高，不切免得看腻）
+      else SkillFx.play('skill_taoist', this, { cx, cy, rad, branch2: r.branch2 });   // 起手：符纸齐飞+蓄力环
+      // 起手升腾烈焰火舌（在定格黑幕中照亮主角周身，2026-12-09 用户拍）
+      for (let i = 0; i < 12; i++) {
+        const a = (Math.PI * 2 * i) / 12 + Math.random() * 0.25, rr = 14 + Math.random() * 26;
+        this.parts.push({
+          flame: true, x: cx + Math.cos(a) * rr, y: cy - 6 + Math.sin(a) * rr * 0.55,
+          vx: Math.cos(a) * 18, vy: -35 - Math.random() * 45,
+          t: 0, dur: 0.85 + Math.random() * 0.18,
+          color: i % 3 === 0 ? '#fff2b2' : (i % 2 === 0 ? '#ff9f43' : '#ff5232'), size: 4.5 + Math.random() * 3,
+        });
+      }
+      this.shake = Math.max(this.shake || 0, 2.5);
+      this._castGlowT = 1.20;                         // 屏幕变暗聚光灯：定格 0.95s + 爆后 0.25s 渐散
+      this._castTitleT = 2.00;                        // 古风楷体大字演出时长：进场 0.16s + 稳停 1.49s + 淡出 0.35s（2026-12-09 用户拍：拉长至一眼看清）
+      this._castTitleTxt = r.mode === 'whale' ? '仙生，易如反掌' : r.mode === 'lever' ? '会赢的' : '看好，这爆炸会很帅';   // 大字台词按人物分流（2026-12-09 用户拍：仙二代「仙生，易如反掌」/邪修技能名「会赢的」）
+      if (manual) this._skillCutT = 2.00;             // 手动放才切立绘：快滑入 0.22s + 稳停 1.46s + 滑出 0.32s（看得清动作与表情）
       if (sc) r.shenli -= sc;                         // 灵力账：真放出去了才扣（落空免扣）
-      this._skillStopT = 0.55;                        // 定格时长：0.55 秒（妖物/弹幕/玩家全停，只有特效在走）
+      this.invuln = Math.max(this.invuln, CONFIG.PLAYER.SKILL_IFRAME);   // 放技能无敌帧：1.40s 覆盖 0.95s 定格时停 + 0.45s 收招保护
+      this._skillStopT = 0.95;                        // 定格时停时长：0.95 秒（妖物/弹幕/玩家全停，有充足时间看清立绘与大字）
       this._skillBlast = { mult, dmgM, rad, S, hitList, cx, cy };
       if (Events.has(r, 'yushuang')) this._yushuangReady = true;   // 余霜：技能命中后下一普攻+50%
       this.skillCd = S.cd * Talents.cdMult(r) * cdM * (Events.has(r, 'sanwei') ? 1.3 : 1);   // 三昧代价：冷却+30%
@@ -1212,52 +1316,73 @@ class RoomScene {
     }
   }
 
-  // 定格结束的引爆帧（2026-12-08 用户拍）：一圈炸开结账——白闪+火环+冲击环，圈内妖物当场清算
+  // 定格结束的引爆帧（2026-12-08/09 用户拍）：强闪光 + 环状烈焰大爆 + 冲击波 + 强震屏，圈内妖物当场清算
   _skillDetonate() {
     const b = this._skillBlast;
     this._skillBlast = null;
     if (!b) return;
     const r = Rogue.run;
     const { mult, dmgM, rad, S, hitList, cx, cy } = b;
-    this._fireFx(cx, cy, rad);
-    this._ringFx(cx, cy - 10, r.branch2 === 'beiming' ? '#6ab4f0' : '#ff7043', rad * 1.3, 0.35);
-    this._ringFx(cx, cy - 10, '#fff3c4', rad, 0.28);
-    this._spark(cx, cy - 12, '#ffd166', 14, 90);
-    this._blastFlash = 0.32;                          // 地皮白闪一瞬
+    this._fireFx(cx, cy, Math.round(rad * 1.15), 24);
+    // 周围一圈 8 团烈焰环爆 + 14 道升腾火舌（配得上「这爆炸会很帅」）
+    for (let i = 0; i < 8; i++) {
+      const a = (Math.PI * 2 * i) / 8 + 0.2;
+      this._fireFx(cx + Math.cos(a) * rad * 0.68, cy + Math.sin(a) * rad * 0.56, Math.round(rad * 0.48), 6);
+    }
+    for (let i = 0; i < 14; i++) {
+      const a = (Math.PI * 2 * i) / 14, rr = 12 + Math.random() * rad * 0.75;
+      this.parts.push({
+        flame: true, x: cx + Math.cos(a) * rr, y: cy - 4 + Math.sin(a) * rr * 0.6,
+        vx: Math.cos(a) * (35 + Math.random() * 55), vy: -55 - Math.random() * 75,
+        t: 0, dur: 0.48 + Math.random() * 0.22,
+        color: i % 3 === 0 ? '#fff5c0' : (i % 2 === 0 ? '#ff9f43' : '#ff4d2e'), size: 5.5 + Math.random() * 4,
+      });
+    }
+    this._ringFx(cx, cy - 10, r.branch2 === 'beiming' ? '#6ab4f0' : '#ff4d2e', rad * 1.55, 0.42, '#ffd166');
+    this._ringFx(cx, cy - 10, '#ffd166', rad * 1.22, 0.34);
+    this._ringFx(cx, cy - 10, '#fff8dc', rad * 0.88, 0.24);
+    this._spark(cx, cy - 12, '#ffd166', 18, 120);
+    this._spark(cx, cy - 12, '#ff5c33', 16, 140);
+    this._blastFlash = 0.42;                          // 全屏暖白强闪光一瞬
+    this.shake = Math.max(this.shake || 0, 10);       // 引爆强震屏
     if (r.branch2 === 'tianshi') this._thunderFx({ x: cx, y: cy });   // 天师：引爆帧天雷砸落
     const live = hitList.filter(t => t.hp > 0);
-    for (const t of live) {
-      let dmg;
-      if (t.boss || t.miniboss || t.elite) dmg = Math.round(Talents.atk(r) * S.mult * dmgM * 2.5);   // 大块头只掉一截血，不死（不然=10灵力的迷你必杀）
-      else dmg = Math.ceil(t.hp * 3);           // 普通妖=必死账（就算高防 0.55 减伤也剩 1.65 倍血），走正常击杀出口、计讨伐数
-      dmg = this._rollCrit(dmg, S.crit, t);
-      this._dealDamage(t, dmg, S.name);
-      this._schoolFx(t);
-      if (t.hp > 0) {
-        this._ignite(t, mult);                      // 灼烧：持续跳火伤
-        this._chill(t);                             // 凝霜：玄冰减速
-        if (S.freeze) this._freeze(t, S.freeze);    // 北冥：冰爆定身
+    this._skillSlLeft = CONFIG.ROGUE.SKILL_KILL_SHENLI_CAP;   // 本次技能击杀回灵上限：防邪修怪海一发回满灵力无限连放（2026-12-09 用户拍）
+    try {
+      for (const t of live) {
+        const capM = (t.boss || t.miniboss || t.elite) ? 2.5 : 3.0;   // 技能伤害有上限（普通妖 3.6×攻 / 大块头 3.0×攻，取消无视血量一炸必死）
+        let dmg = Math.round(Talents.atk(r) * S.mult * dmgM * capM);
+        dmg = this._rollCrit(dmg, S.crit, t);
+        this._dealDamage(t, dmg, '');   // 不再在伤害飘字前挂「撒火符」（2026-12-09 用户拍去掉撒火符）
+        this._schoolFx(t);
+        if (t.hp > 0) {
+          this._ignite(t, mult);                      // 灼烧：持续跳火伤
+          this._chill(t);                             // 凝霜：玄冰减速
+          if (S.freeze) this._freeze(t, S.freeze);    // 北冥：冰爆定身
+        }
       }
-    }
-    if (r.branch1 === 'fu') {                         // 符修一转：散符——左右两枚副符齐掷（与主爆同帧结算）
-      for (const off of [-60, 60]) {
-        const ox = U.clamp(cx + off, 16, CONFIG.ROOM.COLS * CONFIG.ROOM.TILE - 16), oy = cy + U.randInt(-15, 15);
-        if (r.branch2 === 'tianshi') this._thunderFx({ x: ox, y: oy });   // 天师副符也是天雷直落
-        else this._slipFx(this.px, this.py - 16, ox, oy, 8, SkillFx.tintKey(r));
-        this._fireFx(ox, oy, rad * 0.5);
-        for (const t of [...this.mobs]) {
-          if (t.hp > 0 && U.dist(t.x, t.y, ox, oy) <= rad * 0.6) {
-            this._dealDamage(t, Math.round(Talents.atk(r) * S.mult * dmgM * 0.6), '散符');
-            this._schoolFx(t);
-            if (t.hp > 0) {
-              this._ignite(t, mult * 0.6);
-              this._chill(t);
-              if (S.freeze) this._freeze(t, S.freeze);
+      if (r.branch1 === 'fu') {                         // 符修一转：散符——左右两枚副符齐掷（与主爆同帧结算）
+        for (const off of [-60, 60]) {
+          const ox = U.clamp(cx + off, 16, CONFIG.ROOM.COLS * CONFIG.ROOM.TILE - 16), oy = cy + U.randInt(-15, 15);
+          if (r.branch2 === 'tianshi') this._thunderFx({ x: ox, y: oy });   // 天师副符也是天雷直落
+          else this._slipFx(this.px, this.py - 16, ox, oy, 8, SkillFx.tintKey(r));
+          this._fireFx(ox, oy, rad * 0.5);
+          for (const t of [...this.mobs]) {
+            if (t.hp > 0 && U.dist(t.x, t.y, ox, oy) <= rad * 0.6) {
+              this._dealDamage(t, Math.round(Talents.atk(r) * S.mult * dmgM * 0.6), '散符');
+              this._schoolFx(t);
+              if (t.hp > 0) {
+                this._ignite(t, mult * 0.6);
+                this._chill(t);
+                if (S.freeze) this._freeze(t, S.freeze);
+              }
             }
           }
         }
+        this.float('散符齐掷！', '#ff9f6b', cx, cy - 52, 11);
       }
-      this.float('散符齐掷！', '#ff9f6b', cx, cy - 52, 11);
+    } finally {
+      this._skillSlLeft = null;
     }
     if (Talents.count(r, 33) > 0 && live.length && Math.random() < 0.2) {   // 五雷：20% 落雷补一刀
       const bolt = U.pick(live);
@@ -1424,13 +1549,12 @@ class RoomScene {
     if (this.state !== 'fight') return;
     if (this.idle) this.idle = false;
     // 冷却不再是长按的门槛（只管自动放的节奏），灵力才是：够 10 就放，不够哑火——收钱、报句都在 _castSkill 里
-    if (this._castSkill(1, null, { manual: true })) {  // 施法成功：松手不当点按；每房首刀放话（装帅专用台词位）
+    if (this._castSkill(1, null, { manual: true })) {  // 施法成功：松手不当点按（古风楷体大字「看好，这爆炸会很帅」已统一走 _castTitleT 顶层演出）
       if (Rogue.run._tutorial && Rogue.run._tut) Rogue.run._tut.cast = 1;   // 教学关：放技能练成（落空也算，练的是手势，2026-12-08）
-      if (!this._swagSaid) { this._swagSaid = true; this.float('看好，这一刀会很帅', '#ffe66d', this.px, this.py - 60, 13); }
       Main._held = true; return;
     }
     if (this._skillFail === 'shenli') { Main._held = true; return; }   // 灵力不够那句已经飘过了，别再喊「范围里没妖」
-    this.float(`${this._skillName()} - 范围里没妖，技能空放`, '#9aa0b5', this.px, this.py - 40, 11);
+    this.float('范围里没妖，技能空放', '#9aa0b5', this.px, this.py - 40, 11);
     Main._held = true;                                // 落空也喊一声（危机时按住没反应最劝退），松手不算点按
   }
 
@@ -1503,7 +1627,7 @@ class RoomScene {
     return { dur, spd, dist: dur * spd };
   }
 
-  // 闪身步冷却（2026-12-08 用户拍）：散修/邪修 3.5s 起手（仙二代 2.0s），每级 ×0.95 缩短，保底 1.2s / 0.8s，再乘命格
+  // 闪身步冷却（2026-12-08 用户拍）：散修/邪修 3.5s 起手（仙二代 2.0s），每级 ×0.95 缩短，保底 1.2s / 0.8s，再乘命格，再乘宝物·缩地符（2026-12-09 一物一效）
   _dashCdCalc() {
     const r = Rogue.run, P = CONFIG.PLAYER;
     const whale = r.mode === 'whale';
@@ -1511,7 +1635,7 @@ class RoomScene {
     const floor = whale ? P.DASH_CD_WHALE_MIN : P.DASH_CD_MIN;
     const lvScale = Math.pow(P.DASH_CD_LV_MULT, Math.max(0, (r.lv || 1) - 1));
     const raw = Math.max(floor, base * lvScale);
-    return raw * (Origins.has(r, 'xueqi') ? 1.6 : Origins.has(r, 'ximing') ? 0.6 : 1);
+    return raw * (Origins.has(r, 'xueqi') ? 1.6 : Origins.has(r, 'ximing') ? 0.6 : 1) * (1 - (Equip.stats(r).trDashCd || 0) / 100);
   }
 
   // 长拖松手 = 闪身步（v9：唯一的主动身法——穿过弹幕/拉开自爆距离，冲刺帧无敌，带残影）
@@ -1596,7 +1720,7 @@ class RoomScene {
       if (m._eleTint) { m._eleTint.t -= dt; if (m._eleTint.t <= 0) m._eleTint = null; }   // 命中色染短标：到点褪色（火冰毒有常驻状态各染各色）
       if (m.poison) {                                   // 蚀骨蛊：蚀毒每秒跳血，跳完自然死（死亡照走击杀出口）
         m.poison.t -= dt;
-        m.hp -= m.poison.dps * dt;
+        if (!(m.beauty && this._tianguAlive() > 0)) m.hp -= m.poison.dps * dt;   // 天狗护主期间连毒都免（2026-12-09 用户拍）
         if (m.poison.t <= 0) m.poison = null;
       }
       let cf = 1;                                       // 玄冰减速：移速倍率（虚弱符叠层同乘）
@@ -1624,8 +1748,10 @@ class RoomScene {
         m.burn.t -= dt; m.burn.tick -= dt;
         if (m.burn.tick <= 0) {
           m.burn.tick = 0.5;
-          m.hp -= m.burn.dmg; m.flash = Math.max(m.flash, 0.4);
-          this.float(`-${m.burn.dmg}`, '#ff9f6b', m.x + U.randInt(-5, 5), m.y - 22, 10);
+          if (!(m.beauty && this._tianguAlive() > 0)) {   // 天狗护主期间火也烧不动（2026-12-09 用户拍）
+            m.hp -= m.burn.dmg; m.flash = Math.max(m.flash, 0.4);
+            this.float(`-${m.burn.dmg}`, '#ff9f6b', m.x + U.randInt(-5, 5), m.y - 22, 10);
+          }
           this._spark(m.x, m.y - 12, '#ff7043', 2, 30);
           if (m.hp <= 0) {
             this._killMob(m);
@@ -1664,7 +1790,13 @@ class RoomScene {
       else if (m.aggroed && !m.boss && !m.miniboss && !m._noDeaggro && d > 300) m.aggroed = false;   // 追丢脱战（被同化的怪永久仇恨不脱战）
       const aggro = m.aggroed && !still;
       if (m.shieldT > 0) m.shieldT -= dt;               // 妖盾时长
-      if (m.boss && aggro) { this._updateBoss(m, dt, d); }
+      if (m._tiangu && this.mobs.some(b => b.beauty && b.hp > 0)) {   // 天狗绕主：永远围着女赢家转圈，不下场咬人（2026-12-09 用户拍「狗会一直围绕女boss身边」）
+        const boss = this.mobs.find(b => b.beauty && b.hp > 0);
+        m._orbA = (m._orbA == null ? Math.atan2(m.y - boss.y, m.x - boss.x) : m._orbA) + dt * 0.9;
+        const tx = boss.x + Math.cos(m._orbA) * 62, ty = boss.y + Math.sin(m._orbA) * 62 * 0.6;
+        this._movePoint(m, tx, ty, Math.min(m.speed * 2.4 * dt, U.dist(m.x, m.y, tx, ty)));
+      }
+      else if (m.boss && aggro) { this._updateBoss(m, dt, d); }
       else if (m.behavior === 'bomb' && aggro) this._updateBomb(m, dt, d);
       else if (m.behavior === 'infect' && aggro) this._updateInfect(m, dt, d);   // 感染妖：周期同化（石化/勾魂/腐烂/诅咒走近战默认，不吃派发）
       else if (m.behavior === 'summoner' && aggro) this._updateSummoner(m, dt, d);
@@ -1799,7 +1931,7 @@ class RoomScene {
     if (C.meritGain) { r.merit += C.meritGain; this.float(`功德+${C.meritGain}`, '#ffd166', 180, 300, 13); }   // 契上的钱白纸黑字给的，不走×3倍率
     {   // 契里送的宝物直接上身（馈赠同款：高层底 roll 再卡品阶下限）
       let eq = null, tries = 0;
-      do { eq = Equip.roll(12); } while (eq.tier < C.itemTier && ++tries < 40);
+      do { eq = Equip.roll(12, r); } while (eq.tier < C.itemTier && ++tries < 40);
       Equip.putOn(r, eq);
       this.float(`【${eq.name}】已装备`, '#ffe66d', 180, 330, 12);
     }
@@ -2121,7 +2253,7 @@ class RoomScene {
         const cut = Talents.ccCutMult(rc);
         if (src.buff === 'chill') { const t = 1.6 * cut; if (t > 0.15 && this.slowT <= 0) { this.slowT = t; this.float('减速', A.color, this.px, this.py - 46, 12); } }
         if (Origins.has(rc, 'buhua')) {               // 不坏金身：中控回 1 灵力
-          rc.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, rc.shenli + 1);
+          rc.shenli = Math.min(Rogue.shenliCap(rc), rc.shenli + 1);
           this.float('+1 灵力', '#7de89a', this.px, this.py - 60, 11);
         }
         if (Origins.has(rc, 'sangdan') && src.hp > 0 && !src.frozen) this._freeze(src, 1);   // 丧胆：控人者自定身1秒
@@ -2236,6 +2368,16 @@ class RoomScene {
       this._rotPuddles.push({ x: m.x, y: m.y, r: 30 * (m.scale / 1.65), t: 4 });
     if (m.behavior === 'curse' && !(opts && opts.noSpawn))            // 诅咒妖：杀它中随机诅咒（灭杀清屏不触发=用户拍）
       this._applyHex();
+    if (m._tiangu && !this.mobs.some(x => x._tiangu && x.hp > 0)) {   // 最后一只天狗倒下：护体告破（2026-12-09 用户拍「必须击杀所有天狗才能伤害到boss」）
+      const boss = this.mobs.find(b => b.beauty && b.hp > 0);
+      if (boss) {
+        this._ringFx(boss.x, boss.y - 12, '#ffd166', 92, 0.55, '#fff3c4');
+        this._spark(boss.x, boss.y - 16, '#ffd166', 14, 80);
+        this.shake = 5;
+        this.float('天狗护体已破！', '#ffd166', boss.x, boss.y - 54, 14);
+        Sfx.play('levelup');
+      }
+    }
     if (m.boss) {
       this._spark(m.x, m.y - 16, '#c8a2ff', 14, 90);
       const text = Equip.gainOrMerit(r, r.layer, '妖王遗宝：');   // 妖王必掉装备（更强则自动换装）
@@ -2247,16 +2389,21 @@ class RoomScene {
     }
     const lv0 = r.lv;
     if (this.quota) this.roomKills++;                 // 讨伐配额：只认击杀数
-    const drop = { merit: CONFIG.ROGUE.MERIT_PER_KILL * m.drop, shenli: CONFIG.ROGUE.SHENLI_PER_KILL * (m.drop > 1 ? m.drop : 1) };
+    let slDrop = CONFIG.ROGUE.SHENLI_PER_KILL * (m.drop > 1 ? m.drop : 1);
+    if (this._skillSlLeft != null) {                  // 单次技能击杀回灵上限（2026-12-09 用户拍：防怪海一发回满无限连放）
+      slDrop = Math.min(slDrop, this._skillSlLeft);
+      this._skillSlLeft -= slDrop;
+    }
+    const drop = { merit: CONFIG.ROGUE.MERIT_PER_KILL * m.drop, shenli: slDrop };
     if (Talents.count(r, 7)) drop.merit += Talents.count(r, 7);   // 连斩（借壳）：击杀功德+1
     Rogue.gainKill(drop);
     // 死亡碎裂粒子（按妖物主色）
     const col = { green: '#2ecc71', red: '#e74c3c', purple: '#9b59b6', gold: '#f1c40f' }[m.variant] || '#fff';
     this._spark(m.x, m.y - 14, col, 16, 80);
     Sfx.play('die');
-    this.float(`+${CONFIG.ROGUE.XP_PER_KILL}经验`, '#a8e6cf', m.x, m.y - 34, 11);
+    this.float(`+${drop.xp || CONFIG.ROGUE.XP_PER_KILL}经验`, '#a8e6cf', m.x, m.y - 34, 11);
     this.float(`+${drop.merit}功德`, '#ffd166', m.x + 8, m.y - 20, 11);
-    this.float(`+${drop.shenli}灵力`, '#c8a2ff', m.x - 8, m.y - 46, 11);
+    if (drop.shenli > 0) this.float(`+${drop.shenli}灵力`, '#c8a2ff', m.x - 8, m.y - 46, 11);
     if (r.lv > lv0) {
       Sfx.play('levelup');
       this._ringFx(this.px, this.py - 10, '#ffe66d', 64, 0.45);
@@ -2297,12 +2444,20 @@ class RoomScene {
     this.float('清 屏 ！', '#ffd166', 180, this.mapY + 150, 20);
   }
 
-  _wipeArt(cls) {                                     // 灭杀切屏立绘：模式攻击图 Assets.modeArt[mode_atk] 优先（氪佬钞票枪/平民撒符/DU狗摇骰；符修转职后换持剑图 _fu）→ 正式横图 ultImgs → 像素立绘兜底
-    this._wipePh = this._wipePh || {};
-    if (this._wipePh[cls]) return this._wipePh[cls];
+  _wipeArt(cls, suffix) {                             // 切屏立绘：优先二转/一转专属立绘 → 本模式对应切屏图(_atk/_land) → 正式横图 ultImgs → 像素立绘兜底
+    const suf = suffix || '_atk';
     const rr = Rogue.run && Rogue.run.mode ? Rogue.run : null;
     const mk = rr && rr.mode;
-    const src = (mk && Assets.modeArt && Assets.modeArt[mk + (rr.branch1 === 'fu' ? '_fu' : '_atk')]) || Assets.ultImgs[cls] || Pixel.portraits[cls] || (Pixel.sprites && Pixel.sprites[cls]);
+    const b1 = rr && rr.branch1;
+    const b2 = rr && rr.branch2;
+    this._wipePh = this._wipePh || {};
+    const ck = [cls, mk || '', b1 || '', b2 || '', suf].join('|');   // 缓存键带上转职态，同房转职立刻切新立绘
+    if (this._wipePh[ck]) return this._wipePh[ck];
+    const ma = Assets.modeArt || {};
+    const branchArt = (b2 && (ma[(mk || 'normal') + '_' + b2] || ma['normal_' + b2]))
+      || (b1 && (ma[(mk || 'normal') + '_' + b1] || ma['normal_' + b1]));
+    const slot = branchArt || (mk && (ma[mk + suf] || ma[mk + '_atk']));
+    const src = slot || Assets.ultImgs[cls] || Pixel.portraits[cls] || (Pixel.sprites && Pixel.sprites[cls]);
     if (!src) return null;
     const cv = document.createElement('canvas'); cv.width = 360; cv.height = 192;
     const g = cv.getContext('2d');
@@ -2315,7 +2470,7 @@ class RoomScene {
     const iw = src.width || src.naturalWidth || 96, ih = src.height || src.naturalHeight || 96;
     const scale = (192 / ih) * 1.12, dw = iw * scale, dh = ih * scale;
     g.drawImage(src._bm || src, 120 - dw / 2, 96 - dh / 2 + 10, dw, dh);   // 精灵壳→真位图（2026-12-07 真机根修）
-    this._wipePh[cls] = cv;
+    this._wipePh[ck] = cv;
     return cv;
   }
 
@@ -2378,7 +2533,7 @@ class RoomScene {
     if (r._waveBet === r.wave) { mult *= 2; r._waveBet = 0; betHit = true; }   // 上一台押的注，这波兑现（终关波30没有波间结算=不算兑现）
     const base = Math.round((12 + r.layer * 2) * (1 + 0.3 * Talents.count(r, 13)) * mult * (r._vowGain || 1));   // 稳手（借壳）：波间奖励+30%/层；心魔誓言本局功德获取+X%（2026-12-07 用户拍）
     r.merit += base;
-    r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 2);
+    r.shenli = Math.min(Rogue.shenliCap(r), r.shenli + 2);
     this.float(`奖励 - 功德+${base} 灵力+2`, '#ffd166', 180, this.mapY + 120, 12);
     if (betHit) this.float('猜中翻倍 - 本波收获已×2', '#ff9f6b', 180, this.mapY + 144, 12);
     if (Origins.has(r, 'tianyan')) {                  // 天眼通：清波先知下一波掉什么（不得闲的不空手在预掷时同样生效）
@@ -2394,7 +2549,7 @@ class RoomScene {
       this.state = 'waveask';
       const n = (Origins.has(r, 'shuangtiao') ? 4 : Origins.has(r, 'guzhu') ? 2 : 3) + (Origins.has(r, 'duoyi') ? 1 : 0);   // 双挑四件 / 孤注两件 / 常规三件；多一件：永远再+1（全模式）
       const opts = [];
-      for (let i = 0; i < n; i++) opts.push(Equip.roll(r.layer + 2));
+      for (let i = 0; i < n; i++) opts.push(Equip.roll(r.layer + 2, r));   // 传 r=挑宝三/四件全是本局没拿过的宝物（2026-12-09 谱唯一性）
       this.modal = { kind: 'waveask', opts, full, gate: full ? Rogue.gateFor(r) : null, gatePaid: false,
         tablePlays: 0, wonItem: false, stake: null, cards: null };   // 读狗押局子状态（心上桌把数/赢过标记/手货/牌局；普通档恒空不用）
     } else this._waveDrop();                          // 非问波不截停：直接掷波间掉落接着浪
@@ -2430,13 +2585,13 @@ class RoomScene {
     } else if (roll < T[2]) {                         // 奇遇：功德+灵力小补给（事件系乘区：余烬/祸福/不得闲），浮字直落
       const gain = Math.round((18 + r.layer * 2) * Talents.evMult(r) * (Origins.has(r, 'jubao') ? 2 : 1) * (r._vowGain || 1));   // 聚宝：奇遇翻倍；心魔誓言本局功德获取+X%（2026-12-07 用户拍）
       r.merit += gain;
-      r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 3);
+      r.shenli = Math.min(Rogue.shenliCap(r), r.shenli + 3);
       this.float(`奇遇 - 功德+${gain} 灵力+3`, '#ffd166', 180, this.mapY + 150, 13);
       this._waveNext();
     } else if (roll < T[3] && !Origins.has(r, 'kongshou')) {   // 补给：功德+随机装备（空手：补给改判无事）
       const merit = Math.round(22 + r.layer * 3) * (Origins.has(r, 'zhaocaijin') ? 2 : 1);   // 招财进宝：补给功德翻倍
       this.state = 'chest'; Sfx.play('chest');
-      this.modal = { kind: 'chest', merit, equip: Equip.roll(r.layer + (Origins.has(r, 'zhaocaijin') ? 4 : 1)), title: '补给', _meritPending: true };
+      this.modal = { kind: 'chest', merit, equip: Equip.roll(r.layer + (Origins.has(r, 'zhaocaijin') ? 4 : 1), r), title: '补给', _meritPending: true };
     } else {
       if (Origins.has(r, 'shiyi')) {                  // 拾遗：空手也有拾获
         const g = Math.round(8 * Talents.evMult(r) * (r._vowGain || 1));   // 心魔誓言本局功德获取+X%（2026-12-07 用户拍）
@@ -2473,7 +2628,7 @@ class RoomScene {
           r.hp = Talents.maxHp(r);
           r._pendFloat = { text: '关次结算 - 寿命回满', color: '#7de89a' };     // 同上转存：原来当场放完就被 startNextLayer 的新房带走，玩家从没看见过这句
         }
-        if (Origins.has(r, 'shunfeng')) r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + 1);   // 顺风局：层末灵力+1（跟回满分开口，妖王闸前也照给）
+        if (Origins.has(r, 'shunfeng')) r.shenli = Math.min(Rogue.shenliCap(r), r.shenli + 1);   // 顺风局：层末灵力+1（跟回满分开口，妖王闸前也照给）
       }
       // 转职关口挂波流：关4末（波12清完）一转 / 关8末（波24清完）二转；跳层漏掉的在终关补出（_bossCleared 兜底保留）——仅平民档（2026-12-01 用户拍：转职=平民翻盘机制，氪佬/DU狗无转职）
       const B = CONFIG.BRANCH, L2 = CONFIG.diffOf(r).branch2;
@@ -2531,7 +2686,7 @@ class RoomScene {
     const M = this.modal, r = Rogue.run;
     if (M && M._meritPending) {                       // 波间补给：领取时才真实入账（弹窗只报数不进账的活bug；走统一收支口，读狗局吃×3倍率与波间保底同口径）
       Rogue.gainMerit(r, M.merit);
-      r.shenli = Math.min(CONFIG.ROGUE.SHENLI_CAP, r.shenli + CONFIG.ROGUE.CHEST.shenli);
+      r.shenli = Math.min(Rogue.shenliCap(r), r.shenli + CONFIG.ROGUE.CHEST.shenli);
       M._meritPending = false;
     }
     if (M && M.equip) { this.modal = { kind: 'equip', item: M.equip }; return; }
@@ -2548,6 +2703,9 @@ class RoomScene {
       if (this._pendingWin) { this._pendingWin = false; Rogue.run.won = true; Sfx.play('win'); Main.onRunWin(); return true; }
       Main.startNextLayer(M.nextLayer);
       if (Main.room) {
+        const col = CONFIG.BRANCH.B1[r.branch1].color || '#ffe66d';
+        Main.room._ringFx(Main.room.px, Main.room.py - 12, col, 64, 0.55, '#fff3c4');   // 转职换装光环：进房即有蜕变仪式感
+        Main.room._spark(Main.room.px, Main.room.py - 18, col, 16, 75);
         if (Main.room.cfg.type !== 'boss') Main.room.banner = { text: `一转 - ${CONFIG.BRANCH.B1[r.branch1].name}`, t: 2.5 };   // 紧跟着是关底妖王房（第 3 关末）就让「妖王出阵」横幅留着，别盖掉
       }
       return true;
@@ -2560,7 +2718,12 @@ class RoomScene {
       this.modal = null;
       if (this._pendingWin) { this._pendingWin = false; Rogue.run.won = true; Sfx.play('win'); Main.onRunWin(); return true; }
       Main.startNextLayer(M.nextLayer);
-      if (Main.room && Main.room.cfg.type !== 'boss') Main.room.banner = { text: `二转 - ${sch.name}`, t: 2.5 };
+      if (Main.room) {
+        const col = sch.color || '#ffe66d';
+        Main.room._ringFx(Main.room.px, Main.room.py - 12, col, 78, 0.65, '#fff3c4');
+        Main.room._spark(Main.room.px, Main.room.py - 18, col, 22, 90);
+        if (Main.room.cfg.type !== 'boss') Main.room.banner = { text: `二转 - ${sch.name}`, t: 2.5 };
+      }
       return true;
     }
     return false;
@@ -2843,7 +3006,7 @@ class RoomScene {
     ctx.textAlign = 'right';
     const inDebt = r.merit < 0;                       // 底层设定：功德为负=透支=回血药锁死，红字常驻功德栏（短字防与左侧行相撞）
     const meritTxt = inDebt ? `功德 ${r.mode === 'lever' ? '-99999' : r.merit} - 透支` : `功德 ${r.merit}`;
-    const slTxt = `灵力 ${r.shenli}/${CONFIG.ROGUE.SHENLI_CAP} - 技能-${CONFIG.ROGUE.SKILL_SHENLI}/次`;
+    const slTxt = `灵力 ${r.shenli}/${Rogue.shenliCap(r)} - 技能-${CONFIG.ROGUE.SKILL_SHENLI}/次`;
     const powTxt = `战力 ${Equip.power(r)}`;          // 战力行文字先量宽：护盾层数要贴着它的左缘排
     ctx.fillStyle = inDebt ? '#ff6b81' : '#ffd166';
     ctx.fillText(meritTxt, W - 10, 20);
@@ -2941,10 +3104,6 @@ class RoomScene {
       const p = 1 - this._bgFade / 0.9;
       const a = (p < 0.5 ? p * 2 : (1 - p) * 2) * 0.9;
       ctx.fillStyle = `rgba(5,6,12,${a.toFixed(3)})`;
-      ctx.fillRect(-8, this.mapY - 8, W + 16, this.MH + 16);
-    }
-    if (this._blastFlash > 0) {                         // 技能引爆白闪：罩地皮一瞬（定格炸开的落点感，2026-12-08）
-      ctx.fillStyle = `rgba(255,242,214,${Math.min(0.5, this._blastFlash * 1.6).toFixed(3)})`;
       ctx.fillRect(-8, this.mapY - 8, W + 16, this.MH + 16);
     }
     for (const d of this.decor) Pixel.drawSprite(ctx, Pixel.sprites[d.s], d.x, d.y, 1.4);
@@ -3049,7 +3208,101 @@ class RoomScene {
       if (stg > 1) MobLook.aura(ctx, m.x, m.y, m.scale, stg);
       const isVar = m.variant !== 'boss' && typeof m.skin === 'string' && m.skin.endsWith('_d');   // 变种=异色皮（_d 后缀）
       if (isVar) MobLook.variantRing(ctx, m.x, m.y, m.scale);
+      if (m.bossSlot === 'boss_xianzu') {              // 仙族专机：跪在机身上全场飙（2026-12-09 用户拍「脚下是飞机」+参考卡通客机图）——白机身金翼蓝窗、上下两片宽翼板张开（上金下白+红尖）：奶白流线机身/圆舷窗/大玻璃风挡/金毂红尖螺旋桨，识别件全部伸出人外
+      // 飞机 v4：参考用户卡通客机图——白机身金翼蓝窗，双翼平展（room.js 同款机形）
+      const t = performance.now() / 1000;
+      const py = m.y - 4 + Math.sin(t * 9) * 1.6;
+      ctx.save(); ctx.translate(m.x, py);
+      const faceL = this.px < m.x;                   // 与 drawSprite 同一翻转口径
+      if (faceL) ctx.scale(-1, 1);                   // 默认机头朝右画，机头始终对着玩家
+      ctx.lineJoin = 'round';
+      const OL = '#6b5340';
+      for (let i = 0; i < 3; i++) {
+        const a = 0.4 - i * 0.12, ph = (t * 5 + i * 0.7) % 1;
+        ctx.fillStyle = `rgba(255,255,255,${(a * (1 - ph)).toFixed(3)})`;
+        ctx.beginPath(); ctx.arc(-84 - ph * 18 - i * 7, 4, 4.5 - i * 0.8, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-86, -4); ctx.lineTo(-120, -4); ctx.moveTo(-86, 8); ctx.lineTo(-108, 8); ctx.stroke();
+      ctx.lineWidth = 2.5; ctx.strokeStyle = OL;
+      // 上翼：金翼身向左上张开（白中带+红尖），参考图同款配色
+      ctx.fillStyle = '#f4c542'; ctx.strokeStyle = OL; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(24, -10); ctx.lineTo(-84, -40); ctx.lineTo(-62, -46); ctx.lineTo(18, -16); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#fbf7ee'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-14, -20); ctx.lineTo(-44, -30); ctx.stroke();
+      ctx.strokeStyle = '#e05a4a'; ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.moveTo(-74, -36.6); ctx.lineTo(-82, -38.6); ctx.stroke();
+      ctx.lineCap = 'butt'; ctx.strokeStyle = OL; ctx.lineWidth = 2.5;
+      // 高翘尾翼：金色+红顶
+      ctx.fillStyle = '#f4c542';
+      ctx.beginPath(); ctx.moveTo(-50, -12); ctx.lineTo(-70, -44); ctx.lineTo(-38, -14); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e05a4a';
+      ctx.beginPath(); ctx.moveTo(-62, -30); ctx.lineTo(-70, -44); ctx.lineTo(-55, -29); ctx.closePath(); ctx.fill();
+      // 水平尾板：白
+      ctx.fillStyle = '#efe9da';
+      ctx.beginPath(); ctx.moveTo(-66, -2); ctx.lineTo(-44, -4); ctx.lineTo(-42, 6); ctx.lineTo(-64, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+      // 机身：奶白渐变流线舱
+      const bd = ctx.createLinearGradient(0, -18, 0, 18);
+      bd.addColorStop(0, '#fffdf6'); bd.addColorStop(0.55, '#f2ead8'); bd.addColorStop(1, '#d5c9b2');
+      ctx.fillStyle = bd; ctx.strokeStyle = OL; ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-64, -12);
+      ctx.bezierCurveTo(-30, -19, 26, -19, 54, -14);
+      ctx.bezierCurveTo(70, -11, 78, -5, 80, 0);
+      ctx.bezierCurveTo(77, 9, 64, 15, 48, 16);
+      ctx.bezierCurveTo(14, 19, -28, 18, -58, 13);
+      ctx.quadraticCurveTo(-70, 11, -64, -12);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      // 侧舷窗：一排圆蓝窗（尾段两颗露出）
+      for (let i = 0; i < 5; i++) {
+        const wx = -54 + i * 13;
+        ctx.fillStyle = '#7cc4e8'; ctx.strokeStyle = '#4a90b8'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(wx, -2, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.7)';
+        ctx.beginPath(); ctx.arc(wx - 1.4, -3.4, 1.4, 0, Math.PI * 2); ctx.fill();
+      }
+      // 驾驶舱风挡：机头蓝玻璃大罩
+      const ws = ctx.createLinearGradient(0, -28, 0, -12);
+      ws.addColorStop(0, '#bfe9ff'); ws.addColorStop(1, '#58a8d8');
+      ctx.fillStyle = ws;
+      ctx.beginPath(); ctx.arc(50, -14, 11, Math.PI, 0); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = OL; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(50, -14, 7, Math.PI * 1.15, Math.PI * 1.5); ctx.stroke();
+      // 下翼：白翼身向左下张开（金中带+深金翼尖+红尖帽），参考图同款配色
+      ctx.fillStyle = '#fbf7ee'; ctx.strokeStyle = OL; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(24, 2); ctx.lineTo(-84, 24); ctx.lineTo(-62, 32); ctx.lineTo(18, 16); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#f4c542'; ctx.lineWidth = 9;
+      ctx.beginPath(); ctx.moveTo(-22, 8); ctx.lineTo(-26, 17); ctx.stroke();
+      ctx.strokeStyle = '#e0a52e'; ctx.lineWidth = 9;
+      ctx.beginPath(); ctx.moveTo(-58, 18); ctx.lineTo(-70, 21); ctx.stroke();
+      ctx.strokeStyle = '#e05a4a'; ctx.lineWidth = 9;
+      ctx.beginPath(); ctx.moveTo(-76, 22.2); ctx.lineTo(-82, 23.6); ctx.stroke();
+      ctx.lineCap = 'butt'; ctx.lineWidth = 2.5; ctx.strokeStyle = OL;
+      // 机头螺旋桨：金毂+红尖双叶狂转
+      const hb = ctx.createRadialGradient(78, -2, 1, 78, 1, 6);
+      hb.addColorStop(0, '#ffe9a8'); hb.addColorStop(1, '#e0a52e');
+      ctx.fillStyle = hb; ctx.strokeStyle = OL; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(78, 1, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.save();
+      ctx.translate(80, 1); ctx.rotate(t * 30);
+      ctx.fillStyle = '#e05a4a';
+      rrPath(ctx, -2.2, -21, 4.4, 42, 2); ctx.fill();
+      ctx.rotate(Math.PI / 2);
+      rrPath(ctx, -2.2, -21, 4.4, 42, 2); ctx.fill();
+      ctx.fillStyle = 'rgba(224,90,74,0.18)';
+      ctx.beginPath(); ctx.ellipse(0, 0, 6, 20, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore(); ctx.restore();
+      }
       Pixel.drawSprite(ctx, spr, m.x, m.y, m.scale, m.flash, squash, this.px < m.x);
+      if (m.beauty && this._tianguAlive() > 0) {        // 天狗护主金环：狗没清光=免伤肉眼可见（2026-12-09 用户拍）
+        const t = performance.now() / 300;
+        ctx.strokeStyle = `rgba(255,209,102,${(0.5 + 0.25 * Math.sin(t)).toFixed(3)})`; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(m.x, m.y - 12, 34 + Math.sin(t) * 3, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,159,107,0.3)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(m.x, m.y - 12, 45, 0, Math.PI * 2); ctx.stroke();
+      }
       {   // 符元素染色 v2（2026-12-08 用户拍「完全看不出」加重）：本体剪影整片灌色 + 脚下色池——
         // 火灼烧=红 / 冰减速定身=蓝 / 毒掉血=绿 / 落雷=紫（短染0.4s）；多状态叠染
         const tints = [];
@@ -3211,9 +3464,10 @@ class RoomScene {
     const sq = this.moving ? 1 + Math.sin(tNow / 90) * 0.055 : 1 + Math.sin(tNow / 150) * 0.03;
     const [px0, py0] = this._heroPos(tNow);
     const accent = r.branch1 === 'gui' ? '#9be8d8' : '#ffd166';
-    // 场上主角 = 设计好的攻击形象（氪佬钞票枪/平民撒符/DU狗摇骰，modeUnit 为归一烘版）；符修转职后换持剑形象；缺图回换色豆丁，再回 base
+    // 场上主角 = 二转流派形象 → 一转形象（符修/鬼仙） → 模式初始形象（modeUnit 归一烘版） → 兜底豆丁
     const mu = Assets.modeUnit || {};
-    const heroSpr = (r.branch1 === 'fu' && r.mode && mu[r.mode + '_fu'])
+    const heroSpr = (r.branch2 && (mu[(r.mode || 'normal') + '_' + r.branch2] || mu['normal_' + r.branch2]))
+      || (r.branch1 && (mu[(r.mode || 'normal') + '_' + r.branch1] || mu['normal_' + r.branch1]))
       || (r.mode && mu[r.mode])
       || Pixel.sprites[r.cls + '_' + (r.mode || '')] || Pixel.sprites[r.cls];
     // 翻滚残影：画在光焰与本体后面，按存续时间自然淡出（仙二代三倍距拉出一长串）
@@ -3275,6 +3529,29 @@ class RoomScene {
     ctx.lineTo(this.px - 5, this.py - 86 + bob);
     ctx.lineTo(this.px + 5, this.py - 86 + bob);
     ctx.closePath(); ctx.fill();
+    // 技能定格时停：深暗压黑全场（压住背景与定格的妖物），主角拎回最亮层+暖金聚光+烈焰双环，随后粒子/火焰/符纸全在暗幕之上炸裂发光（2026-12-09 用户拍）
+    if (this._skillStopT > 0 || this._castGlowT > 0) {
+      const dimK = this._skillStopT > 0 ? 1 : U.clamp(this._castGlowT / 0.25, 0, 1);
+      ctx.fillStyle = `rgba(4,4,14,${(0.70 * dimK).toFixed(3)})`;
+      ctx.fillRect(-8, this.mapY - 8, W + 16, this.MH + 16);
+      const gr = ctx.createRadialGradient(this.px, this.py - 18, 6, this.px, this.py - 18, 92);
+      gr.addColorStop(0, `rgba(255,190,80,${(0.42 * dimK).toFixed(3)})`);
+      gr.addColorStop(0.55, `rgba(255,95,40,${(0.18 * dimK).toFixed(3)})`);
+      gr.addColorStop(1, 'rgba(255,80,30,0)');
+      ctx.fillStyle = gr;
+      ctx.beginPath(); ctx.arc(this.px, this.py - 18, 92, 0, Math.PI * 2); ctx.fill();
+      Pixel.drawSprite(ctx, heroSpr, px0, py0, 1.3, 0, 1, this.face < 0);
+      ctx.save();
+      ctx.translate(this.px, this.py - 2);
+      ctx.scale(1, 0.45);
+      ctx.strokeStyle = `rgba(255,230,109,${((0.62 + 0.32 * Math.sin(performance.now() / 55)) * dimK).toFixed(3)})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, 22 + Math.sin(performance.now() / 70) * 4, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = `rgba(255,96,48,${(0.75 * dimK).toFixed(3)})`;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(0, 0, 36, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
     // 粒子 / 光环 / 剑痕特效
     for (const p of this.parts) {
       if (p.scorch) continue;                           // 烧痕已在地表层画过
@@ -3412,7 +3689,7 @@ class RoomScene {
         ctx.fillText(boss0.bossName || '无名妖王', W / 2, 366);
         ctx.font = '11px "Microsoft YaHei", sans-serif';
         ctx.fillStyle = 'rgba(200,162,255,0.8)';
-        ctx.fillText(boss0.bossPhase === 2 ? '狂暴阶段 - 小心弹幕' : '击倒它，层尽于此', W / 2, 388);
+        ctx.fillText(boss0.bossPhase === 2 ? '狂暴阶段 - 小心弹幕' : boss0.beauty ? '天狗不灭 - 赢家不伤' : '击倒它，层尽于此', W / 2, 388);
         ctx.textAlign = 'left';
       }
     }
@@ -3465,21 +3742,71 @@ class RoomScene {
 
     // ---- 底栏 ----
     ctx.fillStyle = '#12141f'; ctx.fillRect(0, this.mapY + this.MH, W, CONFIG.LOGICAL_H - this.mapY - this.MH);
-    if (this._skillStopT > 0 || this._castGlowT > 0) {   // 施法聚光灯（2026-12-09 用户拍「不太明显…莫名其妙」）：全场压暗，主角拎回最亮层+金环脉冲——一眼知道是主角在放大招
-      ctx.fillStyle = 'rgba(5,6,12,0.45)';
-      ctx.fillRect(-8, this.mapY - 8, W + 16, this.MH + 16);
-      const glowQ = this._castGlowT > 0 ? this._castGlowT / 0.55 : 0;
-      Pixel.drawSprite(ctx, heroSpr, px0, py0, 1.3, 0, 1, this.face < 0);
+    // 引爆全屏强闪光（盖在暗幕与烈焰之上、古风大字之下，刚炸瞬间暖白强闪→炽金余光，2026-12-09 用户拍）
+    if (this._blastFlash > 0) {
+      const fq = U.clamp(this._blastFlash / 0.42, 0, 1);
       ctx.save();
-      ctx.translate(this.px, this.py - 2);
-      ctx.scale(1, 0.45);
-      ctx.strokeStyle = `rgba(255,230,109,${(0.55 + 0.35 * Math.sin(performance.now() / 55)).toFixed(3)})`;
-      ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(0, 0, 20 + Math.sin(performance.now() / 75) * 4, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = `rgba(200,162,255,${(0.3 + 0.4 * glowQ).toFixed(3)})`;
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(0, 0, 32, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = `rgba(255,244,214,${(0.56 * fq * fq).toFixed(3)})`;
+      ctx.fillRect(0, this.mapY, W, this.MH);
+      const fg = ctx.createRadialGradient(this.px, this.py - 14, 10, this.px, this.py - 14, 175);
+      fg.addColorStop(0, `rgba(255,252,230,${(0.88 * fq).toFixed(3)})`);
+      fg.addColorStop(0.45, `rgba(255,140,45,${(0.48 * fq).toFixed(3)})`);
+      fg.addColorStop(1, 'rgba(255,70,25,0)');
+      ctx.fillStyle = fg;
+      ctx.fillRect(0, this.mapY, W, this.MH);
       ctx.restore();
+    }
+    // 古风楷体大字（定格时停砸落居中，霞鹜文楷+浓墨朱红双描边+白金炽橙渐变，2026-12-09 用户拍；台词按人物分流：散修/邪修「看好，这爆炸会很帅」/仙二代「仙生，易如反掌」）
+    if (this._castTitleT > 0) {
+      const castTxt = this._castTitleTxt || '看好，这爆炸会很帅';
+      const el = 2.00 - this._castTitleT;
+      const sc = el < 0.16 ? 1.75 - 0.75 * (1 - Math.pow(1 - el / 0.16, 3))
+        : el < 0.24 ? 1 + 0.06 * Math.sin(((el - 0.16) / 0.08) * Math.PI) : 1;
+      const al = el < 0.06 ? el / 0.06 : (this._castTitleT < 0.35 ? this._castTitleT / 0.35 : 1);
+      const rise = this._castTitleT < 0.35 ? (1 - this._castTitleT / 0.35) * 14 : 0;
+      const ty = this.mapY + 124 - rise;
+      const titleFont = (typeof MenuUI !== 'undefined' && MenuUI.PAL && MenuUI.PAL.TITLE) || '"LXGW WenKai","KaiTi","SimSun",serif';
+      ctx.save();
+      ctx.globalAlpha = U.clamp(al, 0, 1);
+      // 背后书法横带（左右渐隐暗红墨底 + 细金边线）
+      const bg = ctx.createLinearGradient(0, ty, W, ty);
+      bg.addColorStop(0, 'rgba(18,6,8,0)');
+      bg.addColorStop(0.18, 'rgba(26,8,10,0.72)');
+      bg.addColorStop(0.82, 'rgba(26,8,10,0.72)');
+      bg.addColorStop(1, 'rgba(18,6,8,0)');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, ty - 27, W, 50);
+      const lg = ctx.createLinearGradient(0, ty, W, ty);
+      lg.addColorStop(0, 'rgba(255,210,100,0)');
+      lg.addColorStop(0.22, 'rgba(255,210,100,0.78)');
+      lg.addColorStop(0.78, 'rgba(255,210,100,0.78)');
+      lg.addColorStop(1, 'rgba(255,210,100,0)');
+      ctx.fillStyle = lg;
+      ctx.fillRect(0, ty - 27, W, 1.5);
+      ctx.fillRect(0, ty + 22, W, 1.5);
+      // 楷体大字本体
+      ctx.translate(W / 2, ty);
+      ctx.scale(sc, sc);
+      ctx.font = `bold 30px ${titleFont}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.shadowColor = 'rgba(255,140,40,0.85)';
+      ctx.shadowBlur = 14;
+      ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(14,4,6,0.94)';
+      ctx.strokeText(castTxt, 0, 0);
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = 2.4; ctx.strokeStyle = '#8b1e16';
+      ctx.strokeText(castTxt, 0, 0);
+      const tg = ctx.createLinearGradient(0, -16, 0, 16);
+      tg.addColorStop(0, '#fff9e6');
+      tg.addColorStop(0.45, '#ffd86b');
+      tg.addColorStop(1, '#ff7b2e');
+      ctx.fillStyle = tg;
+      ctx.fillText(castTxt, 0, 0);
+      ctx.restore();
+      ctx.textBaseline = 'alphabetic';
+      ctx.textAlign = 'left';
     }
     if (Main._dbg && !this.modal && this.state === 'fight') {   // 调试面板（2026-12-09 用户拍「增加个调试模式」）：仅 ?debug=layer=N 进的局显示
       ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'left';
@@ -3635,15 +3962,15 @@ class RoomScene {
       ctx.textAlign = 'left';
     }
 
-    // ---- 技能立绘切屏（2026-12-03 用户定「屏幕左下角横飞个立绘出来」）：长按放技能时小横条从左下角滑进停一拍再滑出，战斗不停不等；必杀切屏在场时让位 ----
+    // ---- 技能立绘切屏（2026-12-03 用户定「屏幕左下角横飞个立绘出来」；2026-12-09 用户拍：散修超英落地/仙二代败家躺车/邪修磕头动图）：长按放技能时小横条从左下角滑进停一拍再滑出，战斗不停不等；必杀切屏在场时让位 ----
     if (!(this._wipeCutT > 0) && this._skillCutT > 0) {
-      const art = this._wipeArt(Rogue.run.cls);
-      const T = 0.9, tt = T - this._skillCutT;          // tt=已进行秒数
+      const art = (Rogue.run.mode === 'lever' && Assets.modeArt.lever_kowtow) ? this._kowtowCard() : this._wipeArt(Rogue.run.cls, '_land');
+      const T = 2.00, tt = T - this._skillCutT;         // tt=已进行秒数（0.22s 快滑入 + 1.46s 稳停 + 0.32s 滑出）
       const eo = t => 1 - Math.pow(1 - t, 3), ei = t => t * t * t;
       let sx, al = 1;
-      if (tt < 0.35) { sx = -232 + eo(tt / 0.35) * 240; al = Math.min(1, tt / 0.08); }   // 从左外滑入
-      else if (tt < 0.62) sx = 8;                                                        // 停一拍
-      else { sx = 8 + ei((tt - 0.62) / 0.28) * 260; al = Math.max(0, 1 - (tt - 0.62) / 0.22); }   // 向右滑出
+      if (tt < 0.22) { sx = -232 + eo(tt / 0.22) * 240; al = Math.min(1, tt / 0.07); }   // 从左外快滑入
+      else if (tt < 1.68) sx = 8;                                                        // 稳停 1.46 秒看清动作与大字
+      else { sx = 8 + ei((tt - 1.68) / 0.32) * 260; al = Math.max(0, 1 - (tt - 1.68) / 0.26); }   // 向右滑出
       const bw = 232, bh = 124, by = 424;
       ctx.save();
       ctx.globalAlpha = al * 0.95;
@@ -3732,21 +4059,30 @@ class RoomScene {
       ctx.fillText(is1 ? '一 转 - 择 路' : '二 转 - 择 流 派', W / 2, 120);
       ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8f96b3';
       ctx.fillText(is1 ? '十层悟道，路定终身' : '三十层大成，流派定生死', W / 2, 140);
-      const n = opts.length, cw = n === 2 ? 120 : 100, gap = 12;
+      const n = opts.length, cw = n === 2 ? 136 : 104, gap = 10;
       const x0 = (W - (n * cw + (n - 1) * gap)) / 2;
       opts.forEach((o, i) => {
-        const x = x0 + i * (cw + gap), y = 175, h = 195;
+        const x = x0 + i * (cw + gap), y = 160, h = 270;
         UI.button(ctx, x, y, cw, h, ' ', { id: (is1 ? 'b1_' : 'b2_') + o.id, color: '#2b3050' });
         ctx.fillStyle = o.color; ctx.fillRect(x + 4, y + 4, cw - 8, 3);       // 流派色条
-        ctx.font = 'bold 16px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#fff';
-        ctx.fillText(o.name, x + cw / 2, y + 38);
+        ctx.font = `bold ${n === 2 ? 16 : 14}px "Microsoft YaHei", sans-serif`; ctx.fillStyle = '#fff';
+        ctx.fillText(o.name, x + cw / 2, y + 32);
+        // 新转职形象预览（2026-12-09 用户拍「转职都应该更换形象，让人明显感觉到变化和成就感」）：选之前就能一眼看见新装扮
+        const art = Assets.modeArt && (Assets.modeArt[(r0.mode || 'normal') + '_' + o.id] || Assets.modeArt['normal_' + o.id]);
+        if (art) {
+          const boxH = 112, boxW = cw - 16, cx = x + cw / 2, cy = y + 98;
+          const rg = ctx.createRadialGradient(cx, cy, 4, cx, cy, boxH * 0.5);
+          rg.addColorStop(0, o.color + '44'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(cx, cy, boxH * 0.5, 0, Math.PI * 2); ctx.fill();
+          const iw = art.naturalWidth || art.width || 480, ih = art.naturalHeight || art.height || 640;
+          const sc = Math.min(boxW / iw, boxH / ih);
+          ctx.drawImage(art._bm || art, cx - iw * sc / 2, y + 42 + (boxH - ih * sc) / 2, iw * sc, ih * sc);
+        }
         ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#a8b3d8';
         const dtext = (is1 ? CONFIG.BRANCH.B1[o.id].desc[r0.cls] : o.desc) || '';
-        const chars = dtext.split('');
-        let line = '', ln = 0;
-        for (const ch of chars) { line += ch; if (line.length >= 8) { ctx.fillText(line, x + cw / 2, y + 74 + ln * 18); line = ''; ln++; } }
-        if (line) ctx.fillText(line, x + cw / 2, y + 74 + ln * 18);
-        ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = o.color;
+        const lim = n === 2 ? 9 : 7;
+        UI.chunk(dtext, lim).forEach((ln, li) => ctx.fillText(ln, x + cw / 2, y + 174 + li * 16));
+        ctx.font = 'bold 11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = o.color;
         ctx.fillText('轻触转职', x + cw / 2, y + h - 14);
       });
     } else if (M.kind === 'talent') {

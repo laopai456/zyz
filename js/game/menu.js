@@ -619,6 +619,7 @@ const MenuUI = {
       Sfx.play('event');
       Origins.choose(Rogue.run, o.id);
       if (o.tier === 0) Rogue.run._taunt = '格局小了（凡命开局）';   // 选白命：毒奶一句
+      Main.fillWhaleBag(Rogue.run);                 // 仙二代行囊塞满：launchRun 时上限还是 3 格，命格把上限扩到 4/6 格的话在这里补齐
       Main.applyHeartVows(Rogue.run, this._vows);   // 心魔誓言随局上账（不勾=无事发生；勾了这局不反悔）
       this._vows = null;                            // 用完即清：下一局 draft 默认全不勾
       Main.enterStage1();                    // 第一关入口：教学关问一次再进战斗房（2026-12-08 用户拍）
@@ -688,8 +689,20 @@ const MenuUI = {
 
   // （参悟屏 2026-12-02 退役：命格/天赋改「打过关底妖王逐档解锁」，见 Save.tierOpen；功德只剩命格重抽一个用途）
 
-  _heroSpr() {                                        // 结算演出主角：本局模式人物（攻击形象），缺图回老豆丁
+  _heroSpr() {                                        // 阵亡过场主角：只有散修变白色阿飘（2026-12-09 用户拍「只有散修是变成阿飘的，其他两个不变」）；仙二代/邪修仍用本尊立绘 → 单位版 → 老道士豆丁兜底
     const m = Main._lastMode;
+    const ghost = m === 'normal' && Assets.modeArt && Assets.modeArt.ghost;
+    const key = ghost ? 'ghost' : m;
+    const art = ghost || (m && Assets.modeArt && Assets.modeArt[m]);
+    if (art) {
+      this._heroSprM = this._heroSprM || {};
+      if (!this._heroSprM[key]) {
+        const iw = art.naturalWidth || art.width || 480, ih = art.naturalHeight || art.height || 640;
+        const s = 76 / ih;                            // 逻辑高 76：飘过 1.9 倍画 ≈144px 存在感
+        this._heroSprM[key] = Pixel.wrapSprite(art._bm || art, null, iw * s, ih * s);
+      }
+      return this._heroSprM[key];
+    }
     return (m && Assets.modeUnit && Assets.modeUnit[m]) || Pixel.sprites['taoist'];
   },
 
@@ -724,11 +737,17 @@ const MenuUI = {
     lamp.addColorStop(0, 'rgba(255,214,102,0.15)'); lamp.addColorStop(1, 'rgba(255,214,102,0)');
     ctx.fillStyle = lamp;
     ctx.beginPath(); ctx.moveTo(LX, roadY - 152); ctx.lineTo(LX - 92, H); ctx.lineTo(LX + 92, H); ctx.fill();
-    const wx = (t / 1000 * 34) % (W + 220) - 110;     // 慢步向右，出画再从左侧进来——路还长
-    const footY = roadY + 102 + Math.sin(t / 130) * 2;   // 走在面板底下那截可见的路面上
-    ctx.fillStyle = 'rgba(0,0,0,0.35)';               // 脚下影子
-    ctx.beginPath(); ctx.ellipse(wx, footY + 3, 22, 5, 0, 0, Math.PI * 2); ctx.fill();
-    Pixel.drawSprite(ctx, this._heroSpr(), wx, footY, 1.9, 0);
+    const wx = (t / 1000 * 34) % (W + 220) - 110;     // 白色阿飘缓缓飘向右方，出画再从左侧飘入
+    const bob = Math.sin(t / 280) * 6;
+    const footY = roadY + 118 + bob;                  // 离地悬空飘行，头顶光环完整让开结算面板下沿
+    ctx.fillStyle = 'rgba(200,230,255,0.14)';         // 淡白魂雾微影
+    ctx.beginPath(); ctx.ellipse(wx, roadY + 128, 22 - bob * 0.4, 5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.save();
+    ctx.globalAlpha = 0.86 + 0.08 * Math.sin(t / 320);
+    ctx.translate(wx, footY);
+    ctx.rotate(Math.sin(t / 440) * 0.05);
+    Pixel.drawSprite(ctx, this._heroSpr(), 0, 0, 1.9, 0);
+    ctx.restore();
     const g = ctx.createLinearGradient(0, H - 140, 0, H);   // 底部渐黑：不见底
     g.addColorStop(0, 'rgba(6,8,16,0)'); g.addColorStop(1, 'rgba(6,8,16,0.96)');
     ctx.fillStyle = g; ctx.fillRect(0, H - 140, W, 140);
@@ -768,15 +787,18 @@ const MenuUI = {
     const y = H + 80 - cyc;
     const x = 180 + Math.sin(t / 500) * 10;
     ctx.save();
+    ctx.globalAlpha = 0.88 + 0.08 * Math.sin(t / 300);
     ctx.translate(x, y);
     ctx.rotate(Math.sin(t / 700) * 0.12);
     Pixel.drawSprite(ctx, spr, 0, 0, 1.9, 0);
     ctx.restore();
-    ctx.save();                                          // 头顶光环
-    ctx.translate(x, y - 34);
-    ctx.strokeStyle = 'rgba(255,214,102,0.75)'; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.stroke();
-    ctx.restore();
+    if (!(Main._lastMode === 'normal' && Assets.modeArt && Assets.modeArt.ghost)) {   // 散修阿飘图自带光环；仙二代/邪修本尊立绘仍补画光环
+      ctx.save();
+      ctx.translate(x, y - 34);
+      ctx.strokeStyle = 'rgba(255,214,102,0.75)'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
     ctx.restore();
   },
 

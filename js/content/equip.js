@@ -23,16 +23,41 @@ const Equip = {
     gainPct:   { name: '功德', fmt: v => `功德获取 +${v}%` },
     vamp:      { name: '借寿', fmt: v => `击杀借寿 +${v}` },
     ccRes:     { name: '抗性', fmt: v => `受控时长 -${v}%` },
+    // 宝物谱四键（2026-12-09 一物一效）：卡面句沿用天赋卡现役措辞（每层+N灵力/受击反伤/每波回盾），不新造词
+    trWaveShield: { name: '回盾',  fmt: v => `每波回盾 +${v}层` },
+    trLayerShenli:{ name: '层灵',  fmt: v => `每层+${v}灵力` },
+    trThorn:      { name: '反伤',  fmt: v => `受击反伤 +${v}` },
+    trDashCd:     { name: '步冷',  fmt: v => `闪身步冷却 -${v}%` },
   },
   SLOT_POOL: {
     weapon:    ['atkPct', 'atkIntPct', 'vamp'],
     armor:     ['cutPct', 'ccRes', 'speedPct'],   // hpFlat 退役（12-04），第三词条补移速（拿不准：备选=2词条防具）
     accessory: ['atkPct', 'speedPct', 'ccRes'],
     mask:      ['cdPct', 'atkPct', 'atkIntPct'],
-    treasure:  ['gainPct', 'speedPct', 'ccRes'],
+    treasure:  ['gainPct', 'speedPct', 'ccRes'],   // 旧档词条宝物抬阶/评分还在用（2026-12-09 宝物改谱后 roll 不再走这里）
   },
   // 各词缀基值（品阶和层数在此基础上放大）
   BASE: { atkPct: 7, speedPct: 5, cutPct: 10, cdPct: 4, atkIntPct: 5, gainPct: 10, vamp: 2, ccRes: 10 },   // cutPct 4→10：耐久盾是一次性池子，基数放大
+
+  // 宝物谱（2026-12-09 用户拍「宝物=一物一效功能件」设计案落地）：宝物槽不再掷随机词条，掉进宝物槽的从这张谱抽一件本局没拿过的。
+  // 数据形状照旧（{slot,tier,name,affixes 单键单值}+谱号 tKey），stats()/宝物页/押局/旧档全走老路，零迁移。
+  // 数值口径（审读#6/#7）：百分比件只随品阶放大 round(基数×(1+0.4×品阶))，不吃层系数（防仙品×7.2 通胀）；
+  // 层数/灵力/反伤整数件按阶平表（防乘区把「+1层」吹成「+3层」、盾耐久超盾顶白给）。
+  // 仙品档≈现役仙品单词条×1.5；玉如意攻速基数对齐武器池 5（宝物不压武器一头）。
+  TREASURE: [
+    { key: 'gainPct',       name: '聚宝囊', vals: [20, 28, 36, 44, 52] },   // 功德获取
+    // 借寿（vamp）不得入谱（2026-12-09 sim 实证：邪修开局保底极/仙谱件，摇到借寿=每杀回 7~8 条命，3/8 种子打穿关10；
+    // 旧世界借寿只活在武器池且评分压不过攻击词条、来得很晚，这道闸不许拆）——名额换缩地符（机动力防御向，锚点 room.js _dashCdCalc）
+    { key: 'trDashCd',      name: '缩地符', vals: [20, 28, 36, 44, 52] },   // 闪身步冷却（_dashCdCalc 尾部消费）
+    { key: 'speedPct',      name: '山河图', vals: [10, 14, 18, 22, 26] },   // 移速
+    { key: 'ccRes',         name: '渡厄珠', vals: [20, 28, 36, 44, 52] },   // 受控时长（消费端 ccCutMult 已有 0.25 下限）
+    { key: 'cutPct',        name: '乾坤袋', vals: [12, 16, 20, 28, 36] },   // 护盾耐久 raw（÷4=层数：+3/+4/+5/+7/+9 层平阶）
+    { key: 'trWaveShield',  name: '舍利子', vals: [1, 1, 2, 2, 3] },        // 每波回盾（Talents.waveShield 尾部消费）
+    { key: 'trLayerShenli', name: '长命锁', vals: [2, 3, 3, 4, 5] },        // 每层灵力（Talents.layerShenli 尾部消费）
+    { key: 'cdPct',         name: '木鱼',   vals: [10, 14, 18, 22, 26] },   // 技能冷却
+    { key: 'atkIntPct',     name: '玉如意', vals: [5, 7, 9, 11, 13] },      // 攻速
+    { key: 'trThorn',       name: '铁蒺藜', vals: [2, 3, 4, 5, 6] },        // 受击反伤（Talents.thorn 尾部消费）
+  ],
 
   // 护盾耐久：raw 值折层数（卡面/入池同一公式）
   shieldLayers(v) {
@@ -71,10 +96,11 @@ const Equip = {
     return 0;
   },
 
-  // 掉落一件装备（品阶/词缀值随掉落层缩放；极品+25%概率妖咒附加）
-  roll(layer) {
+  // 掉落一件装备（品阶/词缀值随掉落层缩放；极品+25%概率妖咒附加；宝物槽走谱不走词条）
+  roll(layer, r) {
     const tier = this.rollTier(layer);
     const slot = U.pick(Object.keys(this.SLOTS));
+    if (slot === 'treasure') return this.rollTreasure(tier, r);   // 宝物=一物一效（2026-12-09），妖咒随词条一并退役
     const pool = this.SLOT_POOL[slot];
     const nAff = 1 + (tier >= 2 ? 1 : 0) + (tier >= 4 ? 1 : 0);   // 上品2词条、仙品3词条
     const picks = pool.slice(0, nAff);
@@ -94,13 +120,24 @@ const Equip = {
     return { slot, tier, name, affixes, yaozhu };
   },
 
+  // 抽一件谱上宝物：本局没拿过的优先（r 不传=不排重，离线模拟等老签名兼容）；谱见齐后全谱重抽允许复得。
+  // 记账不在 roll（开局送件的重掷循环会烧谱，2026-12-09 审读#2）：上身 putOn / 折功德 gainOrMerit 两处才算「见过」。
+  rollTreasure(tier, r) {
+    const seen = (r && r._trSeen) || [];
+    let pool = this.TREASURE.filter(t => !seen.includes(t.key));
+    if (!pool.length) pool = this.TREASURE;
+    const t = U.pick(pool);
+    return { slot: 'treasure', tier, tKey: t.key, name: `${this.TIERS[tier]}·${t.name}`, affixes: { [t.key]: t.vals[tier] } };
+  },
+
   // 同槽战力粗评分（自动换装与对比用）
   score(item) {
     if (!item) return -1;
+    if (item.tKey) return 20 + item.tier * 8;   // 谱件按品阶单标尺：效果随品阶单调，mode_sim/挂机自动装同吃这把尺（2026-12-09）
     const a = item.affixes;
     return (a.atkPct || 0) * 3 + (a.speedPct || 0) * 1.5 +
            (a.cutPct || 0) * 2 + (a.cdPct || 0) * 2 + (a.atkIntPct || 0) * 1.5 +
-           (a.gainPct || 0) * 1 + (a.vamp || 0) * 2 + (item.yaozhu ? 6 : 0);
+           (a.gainPct || 0) * 1 + (a.vamp || 0) * 2 + (a.ccRes || 0) * 1 + (item.yaozhu ? 6 : 0);   // ccRes 原先漏计，顺手补上
   },
 
   // 穿戴（同槽替换，返回被换下的旧件或 null）；护盾耐久词缀当场入池——12-04 用户拍「层数掉了无法恢复跟耐久一样」：
@@ -109,6 +146,7 @@ const Equip = {
     run.equip = run.equip || {};
     const old = run.equip[item.slot] || null;
     run.equip[item.slot] = item;
+    if (item.tKey) (run._trSeen = run._trSeen || []).push(item.tKey);   // 谱件上身即记「见过」——开局/押局/馈赠/转世五条产宝路全过这里（2026-12-09）
     const v = (item.affixes || {}).cutPct || 0;
     if (v > 0) {
       const layers = this.shieldLayers(v);
@@ -148,21 +186,37 @@ const Equip = {
     return Math.round(Talents.atk(run) * 2.5 + Talents.maxHp(run) * 0.6);
   },
 
-  // 掉落结算：比当前槽位强则自动穿上，否则折功德（返回结果文字）
+  // 掉落结算：比当前槽位强则自动穿上，否则折功德（返回结果文字）；谱件只有「同件升阶」才自动换——不同宝物各是各的被动，
+  // 替谁留谁不替玩家做主（2026-12-09）；折功德也算「见过」，防谱见齐前同一件反复掉（审读#11）
   gainOrMerit(r, layer, text = '') {
-    const item = this.roll(layer);
+    const item = this.roll(layer, r);
     const cur = (r.equip || {})[item.slot];
-    if (!cur || this.score(item) > this.score(cur)) {
+    const isTr = item.slot === 'treasure';
+    const up = isTr
+      ? (cur
+        ? (cur.tKey
+          ? (cur.tKey === item.tKey && item.tier > cur.tier)
+          : this.score(item) > this.score(cur))               // 旧档词条宝物在位：照旧评分比，赢得过就换
+        : true)
+      : (!cur || this.score(item) > this.score(cur));
+    if (up) {
       this.putOn(r, item);
       return `${text}拾获【${item.name}】并装备（${this.affixText(item)}）。`;
     }
     const m = 8 * (item.tier + 1);
     r.merit += m;
-    return `${text}拾获【${item.name}】，同槽已有更强者，折作功德 +${m}。`;
+    if (item.tKey) (r._trSeen = r._trSeen || []).push(item.tKey);
+    const sameT = isTr && cur && cur.tKey === item.tKey;
+    return `${text}拾获【${item.name}】，${sameT ? '身上已有这件宝物' : '同槽已有更强者'}，折作功德 +${m}。`;
   },
 
   // 读狗押局「加注抬阶」：品阶+1 重掷词条（槽位与名号不动；词条按新品阶同 roll 口径重掷，含妖咒掷取）
   raiseTier(item, layer) {
+    if (item.tKey) {   // 谱件抬阶：同一件变大（品阶+1 按谱表取值），不重掷不出咒（2026-12-09 一物一效）
+      const t = this.TREASURE.find(x => x.key === item.tKey);
+      const tier = Math.min(this.TIERS.length - 1, item.tier + 1);
+      if (t) return { slot: item.slot, tier, tKey: item.tKey, name: `${this.TIERS[tier]}·${t.name}`, affixes: { [item.tKey]: t.vals[tier] } };
+    }
     const tier = Math.min(this.TIERS.length - 1, item.tier + 1);
     const pool = this.SLOT_POOL[item.slot];
     const nAff = 1 + (tier >= 2 ? 1 : 0) + (tier >= 4 ? 1 : 0);   // 上品2词条、仙品3词条（同 roll）

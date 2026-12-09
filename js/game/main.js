@@ -158,7 +158,7 @@ const Main = {
       this._dbgDiff = df && CONFIG.DIFFS[df] ? df : undefined;   // 调试难度档（缺省凡间）
       this._skipDraft = true;                  // 调试直跳：不进命格抽卡（99 层挂机验收用）
       this._dbg = true;                        // 调试模式：战斗房左上出调试面板（2026-12-09 用户拍「增加个调试模式」）
-      this.launchRun('taoist', this._dbgDiff);
+      this.launchRun('taoist', this._dbgDiff, 'normal');   // mode 显式传 normal：谢幕演出靠 _lastMode 取本局人物（漏传=undefined 落旧道士兜底，2026-12-09 抓到）
       this.startNextLayer(n);
       if (this.room) this.room.idle = dbgParams.get('idle') !== '0';   // 默认照旧开挂机托管；&idle=0 关掉（手势/手感/特效验收要亲手操控）
     }
@@ -234,7 +234,7 @@ const Main = {
       r.adGift = true;
       Rogue.gainMerit(r, CONFIG.ROGUE.AD_GIFT.merit);
       r.items.push('huichun', 'hufu');
-      const gift = Equip.roll(3);                  // 随机装备宝物一件，开局直接上身
+      const gift = Equip.roll(3, r);               // 随机装备宝物一件，开局直接上身
       if (!r.equip[gift.slot]) Equip.putOn(r, gift);   // putOn 顺带入护盾耐久池（12-04 装备盾改耐久）
       else r.items.push('huichun');                // 槽位竟被占（命格礼物路径）：折一颗回春丹
       r._adGiftItem = gift.name;
@@ -243,22 +243,23 @@ const Main = {
       const slots = new Set();
       for (let i = 0; i < 3; i++) {
         let eq, tries = 0;
-        if (i === 0) do { eq = Equip.roll(12); } while (eq.slot !== 'treasure' && ++tries < 400);   // 五选一，平均抽 5 次
-        else do { eq = Equip.roll(12); } while (slots.has(eq.slot) && ++tries < 40);
+        if (i === 0) do { eq = Equip.roll(12, r); } while (eq.slot !== 'treasure' && ++tries < 400);   // 五选一，平均抽 5 次
+        else do { eq = Equip.roll(12, r); } while (slots.has(eq.slot) && ++tries < 40);
         slots.add(eq.slot);
         Equip.putOn(r, eq);
         if (i === 2) r._whaleThird = eq;           // 心魔誓言【少一件】褪的就是这件（宝物槽第一件必留；誓言在 draft 屏勾、此刻还不知道，选定命格时来褪——applyHeartVows）
       }
+      this.fillWhaleBag(r);                        // 行囊塞满（2026-12-09 用户拍「行囊满到道具塞满数量都是最大值」）：开局丹符顶格
     }
     if (mode === 'loan') {                         // 卡奴：开局一件低端宝物（凡品/良品，自动装备）
       let eq, tries = 0;
-      do { eq = Equip.roll(1); } while (eq.tier > 1 && ++tries < 30);
+      do { eq = Equip.roll(1, r); } while (eq.tier > 1 && ++tries < 30);
       Equip.putOn(r, eq);
     }
     if (mode === 'lever') {                        // 读狗：开局一件高级宝物（上品起步，自动装备，进房报到）+ 行囊塞一颗洗髓丹（透支局用时折功德，想搏一条心的留着看）
       r._leverGift = true;
       let eq, tries = 0;
-      do { eq = Equip.roll(12); } while ((eq.tier < 3 || eq.slot !== 'treasure') && ++tries < 600);   // 固定是宝物槽的高级宝物（2026-12-06 用户拍「最省事」，同上：选人卡写「开局送高级宝物一件」）；高级且宝物槽一次约 2%，平均抽 40 多次
+      do { eq = Equip.roll(12, r); } while ((eq.tier < 3 || eq.slot !== 'treasure') && ++tries < 600);   // 固定是宝物槽的高级宝物（2026-12-06 用户拍「最省事」，同上：选人卡写「开局送高级宝物一件」）；高级且宝物槽一次约 2%，平均抽 40 多次
       Equip.putOn(r, eq);
       r._leverGiftItem = eq;                       // 特写台用：进房时上台面亮相
       Events.add(r, 'xisuidan');
@@ -428,6 +429,15 @@ const Main = {
     if (this.room) {
       this.room.invuln = 2;
       this.room.banner = { text: `妖风送客 - 抵达第 ${n} 层`, t: 2.5 };
+    }
+  },
+
+  fillWhaleBag(r) {                                  // 仙二代行囊塞满（2026-12-09 用户拍「行囊满到道具塞满数量都是最大值」）：按行囊上限填满丹符；命格把上限扩到4/6格的话在选命格那一刻再补齐（menu.js 选命处同调）
+    if (!r || r.mode !== 'whale') return;
+    const loadout = ['jinchuang', 'huichun', 'jinzhongfu', 'jinchuang', 'dahuandan', 'jinchuang'];
+    for (const id of loadout) {
+      if (r.items.length >= Events.bagCap(r)) break;
+      r.items.push(id);
     }
   },
 

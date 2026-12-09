@@ -42,8 +42,14 @@ SkillFx.reg('atk_taoist', '道士普攻', (room, a) => {
   const face = room.face || 1;
   const ox = room.px + face * 13, oy = room.py - 24;   // 发射原点：氪佬枪口 / 平民指尖
   if (r.mode === 'whale' && !r.branch1) {
-    for (const [dx, arc] of [[-26, 18], [-13, 12], [0, 8], [13, 12], [26, 18]])
-      room._slipFx(ox, oy, a.m.x + dx * 0.7, a.m.y - 12, arc, tk);
+    // 钞票枪漫天乱飞（2026-12-09 用户拍「不要抛物线，要漫天无序飞舞像钞票枪喷出去」）：
+    // 13 张美钞从枪口爆喷，落点大范围散布、弧线正负乱掺（负弧=先向上飘再落）、各自翻面摇摆——不再齐射
+    for (let i = 0; i < 13; i++) {
+      const tx = a.m.x + (Math.random() - 0.5) * 175;   // 目标前后左右 ±87px 撒开
+      const ty = a.m.y - 12 + (Math.random() - 0.5) * 95;
+      const arc = (Math.random() - 0.35) * 48;          // 弧线乱掺
+      room._slipFx(ox, oy, tx, ty, arc, tk);
+    }
     return;
   }
   if (r.mode === 'lever' && !r.branch1) {
@@ -68,14 +74,14 @@ SkillFx.reg('skill_taoist', '撒火符', (room, a) => {
   const face = room.face || 1;
   const ox = room.px + face * 13, oy = room.py - 24;   // 原点锁指尖（同普攻）
   for (let i = 0; i < 6; i++) room._slipFx(ox, oy, cx, cy, 8 + i * 5, tk);
-  room._ringFx(cx, cy - 10, branch2 === 'beiming' ? '#6ab4f0' : '#ff7043', rad, 0.52);
-  room._ringFx(cx, cy - 10, '#fff3c4', rad * 0.55, 0.44);
+  room._ringFx(cx, cy - 10, branch2 === 'beiming' ? '#6ab4f0' : '#ff7043', rad, 0.90);
+  room._ringFx(cx, cy - 10, '#fff3c4', rad * 0.55, 0.78);
 });
 
-// 五雷正法：落点白闪双圈蓄力 + 火星四散（定格 0.55 秒）——天雷在引爆帧 _skillDetonate 砸落
+// 五雷正法：落点白闪双圈蓄力 + 火星四散（定格 0.95 秒）——天雷在引爆帧 _skillDetonate 砸落
 SkillFx.reg('skill_taoist_tianshi', '五雷正法', (room, a) => {
-  room._ringFx(a.cx, a.cy - 10, '#f0e6ff', 60, 0.52);
-  room._ringFx(a.cx, a.cy - 10, '#c8a2ff', 34, 0.44);
+  room._ringFx(a.cx, a.cy - 10, '#f0e6ff', 60, 0.90);
+  room._ringFx(a.cx, a.cy - 10, '#c8a2ff', 34, 0.78);
   room._spark(a.cx, a.cy - 12, '#e8d9ff', 10, 60);
 });
 

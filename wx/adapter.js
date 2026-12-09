@@ -122,7 +122,7 @@ const window = {
 };
 // ---- 标题字体（子集 TTF；menu.js 主菜单标题读 window.__titleFont，未定义=回退系统衬线）----
 // 字体=霞鹜文楷 Medium（2026-12-07 用户拍「清晰好认」：马善政毛笔楷书三度反馈看不清，换正楷笔画；OFL 开源）
-// 子集再生成：python -m fontTools.subset assets/fonts/LXGWWenKai-Medium.ttf --text=修仙不一样 --output-file=assets/fonts/title-subset.ttf --no-hinting
+// 子集再生成：python -m fontTools.subset assets/fonts/LXGWWenKai-Medium.ttf --text="修仙不一样看好，这爆炸会很帅仙生易如反掌" --output-file=assets/fonts/title-subset.ttf --no-hinting
 // （改标题措辞必须重跑，缺字会掉回衬线）
 try {
   const __fam = wx.loadFont && wx.loadFont('fonts/title-subset.ttf');
