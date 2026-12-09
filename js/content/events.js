@@ -6,7 +6,7 @@
 const Events = {
   // ---- 功法 ----
   GONGFA: {
-    tuna:    { name: '吐纳诀',   desc: '每进入新房间回15%寿命' },
+    tuna:    { name: '吐纳诀',   desc: '每进一场新战斗回15%寿命' },
     chiyang: { name: '赤阳功',   desc: '攻击+12%，每次受伤额外+2' },
     guixi:   { name: '龟息功',   desc: '悟得时护盾+3层' },
     yufeng:  { name: '御风步',   desc: '移动速度+15%' },
@@ -24,14 +24,14 @@ const Events = {
     bingpo:   { name: '冰爆',   desc: '定身破碎时炸一圈（0.8×攻）', qj: true },
     shezhao:  { name: '摄魂',   desc: '击杀后1.5秒内伤害+20%', qj: true },
     jinzhao:  { name: '金身残照', desc: '护盾存在时普攻+20%', qj: true },
-    yaochao:  { name: '妖潮',   desc: '本房每杀一妖伤害+3%（上限45%）', qj: true },
+    yaochao:  { name: '妖潮',   desc: '这一关里每杀一妖伤害+3%（上限45%）', qj: true },
     // ---- 奇功·双刃（强上限+明确代价，残卷所载） ----
     ranxue:   { name: '燃血诀', desc: '伤害+30%；每秒流失1%寿命', shuang: true },
     pofu:     { name: '破釜',   desc: '满寿命时伤害+50%；掉寿命即失效', shuang: true },
-    gudu:     { name: '搏命',   desc: '寿命<40%伤害+30%；寿命>70%护盾禁用', shuang: true },   // 受伤+%是空代价（1心制），2026-11-27改护盾禁用
+    gudu:     { name: '搏命',   desc: '寿命低于40%伤害+30%；寿命高于70%护盾禁用', shuang: true },   // 受伤+%是空代价（1心制），2026-11-27改护盾禁用
     xueji:    { name: '血祭',   desc: '击杀回 10 条命；灵力获取减半', shuang: true },
     xunlei:   { name: '迅雷罡', desc: '攻速+35%；伤害-20%', shuang: true },
-    huangquan:{ name: '黄泉逆行', desc: '寿命<20%伤害+50%；寿命>80%伤害-50%', shuang: true },   // 受伤两段是空代价（1心制），2026-11-27改健康虚弱双向真实
+    huangquan:{ name: '黄泉逆行', desc: '寿命低于20%伤害+50%；寿命高于80%伤害-50%', shuang: true },   // 受伤两段是空代价（1心制），2026-11-27改健康虚弱双向真实
     sanwei:   { name: '三昧真火', desc: '技能范围+40%；技能冷却+30%', shuang: true },
     // wuxiang 伏魔无相 已退役（2026-11-27）：钩子全在和尚死分支里，道士没有念咒回血，整条是空头卡——随斩妖行残留一并清
   },
@@ -205,7 +205,7 @@ const Events = {
         { label: '掀了它的摊子', fx: r => {
           const mh = Talents.maxHp(r), hurt = Math.round(mh * 0.2);
           r.hp = Math.max(1, r.hp - hurt);
-          return Events.randItem(r, '妖物反噬咬了你一口（命 -' + hurt + '），但') ;
+          return Events.randItem(r, '妖物反噬咬了你一口（-' + hurt + '条命），但');
         } },
       ],
     },
@@ -382,7 +382,7 @@ const Events = {
       id: 'jade', title: '玉简传讯', cond: r => r.layer >= 3,
       text: '一枚玉简破空而至，悬在眼前刻下涟漪般的符纹，似乎记着一条登天梯的路。',
       choices: [
-        { label: '按图御行', fx: r => {
+        { label: '照着玉简走一遭', fx: r => {
           if (Math.random() < 0.4) {
             const back = U.randInt(1, 2);
             r.pendingJump = Math.max(1, r.layer - back);
@@ -451,7 +451,7 @@ const Events = {
           if (r.merit < 6) return '老人抬了抬眼皮：「灯油，也涨价喽。」';
           r.merit -= 6;
           r.yaoqi = Math.max(0, (r.yaoqi || 0) - 2);
-          return '灯苗窜高，又稳稳落下。你身上的贪气淡了些，妖气 -2（守宝妖变少、奖励倍率回落）。［反转术式］';
+          return '灯苗窜高，又稳稳落下。你身上的贪气淡了些，妖气 -2（背着宝物的妖变少、奖励倍率回落）。［反转术式］';
         } },
         { label: '借火歇脚', fx: r => {
           const mh = Talents.maxHp(r), h = Math.round(mh * 0.1);
@@ -512,7 +512,7 @@ const Events = {
           const mh = Talents.maxHp(r), h = Math.max(1, Math.round(mh * 0.15));
           r.hp = Math.min(mh, r.hp + h);
           r.merit += Math.round(6 * Talents.evMult(r));
-          return `灶火烘了一夜，睡得出奇踏实。命 +${h}，功德 +6。`;
+          return `灶火烘了一夜，睡得出奇踏实。补${h}条命，功德 +6。`;
         } },
         { label: '翻柜台账本', fx: r => {
           r.shenli = Math.min(Rogue.shenliCap(r), r.shenli + 4);
@@ -693,7 +693,7 @@ const Events = {
     },
     {
       id: 'zhuanggu', title: '壮骨汤',
-      text: '后厨老妖守着一锅浓汤：「喝了它，骨头扛打——灵力结算，概不赊欠。」',
+      text: '后厨老妖守着一锅浓汤：「喝了它，骨头扛打——这锅只收灵力，功德不收。」',
       choices: [
         { label: '喝一碗（灵力 -4）', fx: r => {
           if (r.shenli < 4) return '灵力不够，汤再香也只能咽口水。';
@@ -751,11 +751,11 @@ const Events = {
             const after = r.hp + 3, mh = Talents.maxHp(r);
             if (after > mh) r.maxHpBonus += (after - mh);
             r.hp = after;
-            return '灯苗窜得更高，你赢了！小鬼骂骂咧咧，你还是回了 3 条命。（命 +3）';
+            return '灯苗窜得更高，你赢了！小鬼骂骂咧咧，你还是回了 3 条命。';
           }
           const lost = Math.min(r.hp - 1, 4);
           r.hp -= lost;
-          return `灯苗矮了一截！小鬼一把抓走 ${lost} 条命，提灯溜了。（命 -${lost}）`;
+          return `灯苗矮了一截！小鬼一把抓走 ${lost} 条命，提灯溜了。`;
         } },
         { label: '不碰这局', fx: r => '你绕过鬼灯走开。小鬼在后头撇嘴：「胆小鬼。」' },
       ],
@@ -949,7 +949,7 @@ const Events = {
         { label: '圈外歇脚', fx: r => {
           const mh = Talents.maxHp(r), h = Math.max(1, Math.round(mh * 0.1));
           r.hp = Math.min(mh, r.hp + h);
-          return `圈外也有荫，只是没那么凉快。命 +${h}。`;
+          return `圈外也有荫，只是没那么凉快。补${h}条命。`;
         } },
       ],
     },

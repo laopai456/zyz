@@ -194,15 +194,16 @@ const Rogue = {
     const FINAL_HP = { normal: 7.8, whale: 1.3, lever: 19.5 };
     const hp = Math.round(B.hp * C.hpMult * 0.6 * (FINAL_HP[r.mode] || 1.3) * mm * (Origins.has(r, 'yaoluan') ? 0.8 : 1));   // 妖乱：妖王血-20%
     const beauty = r.mode === 'normal';   // 散修终关=仙女+天狗群（2026-12-09 用户拍「boss是个美女…身边围绕大量狗召唤物」+「boss应该叫仙女」）
-    const xianzu = r.mode === 'whale';    // 仙二代终关=放大的他自己跪着：荆棘冠冕+枷锁缠身+背后祖辈荣光，名叫「仙族」（2026-12-09 用户拍「不得自由」）
+    const xianzu = r.mode === 'whale';    // 仙二代终关=跪在专机上的自己：荆棘冠冕+枷锁缠身+白客机+背后祖辈荣光，名叫「仙族」（2026-12-09 用户拍「不得自由」+「脚下是飞机」）
+    const winner = r.mode === 'lever';    // 邪修终关=功成名就的自己：西装革履举钞票扇意气风发，名叫「赢家」（2026-12-09 用户拍「功成名就西装革履」）
     return {
       variant: 'boss', boss: true, mirror: true, beauty,
       bossName: beauty ? '仙女' : xianzu ? '仙族' : '赢家',
-      bossSlot: beauty ? 'boss_yingjia' : xianzu ? 'boss_xianzu' : r.cls,   // 散修美女立绘/仙二代跪缚像/邪修照旧职业精灵（bossSlot=精灵键，room 绘制直接取 Pixel.sprites[slot]）
+      bossSlot: beauty ? 'boss_yingjia' : xianzu ? 'boss_xianzu' : 'boss_winner',   // 三家全走专属立绘（bossSlot=精灵键，room 绘制直接取 Pixel.sprites[slot]）
       hp, maxHp: hp,
       atk: Math.round(B.atk * C.atkMult * 1.3 * mm),
       speed: (B.speed + C.speedAdd) * this.waveSpeedMult(r.wave),
-      scale: beauty || xianzu ? 2.4 : 2.0, drop: 0, atkInt: 1.8, range: 30,   // 仙女/仙族 40px 逻辑位提到妖王标准块头（2.4），邪修放大自己路线照旧 2.0
+      scale: 2.4, drop: 0, atkInt: 1.8, range: 30,   // 三家专属立绘统一 40px 逻辑位 × 2.4 妖王块头
       ranged: null, shootT: 0, x: 0, y: 0, flash: 0, atkTimer: 1, wanderT: 0, tx: 0, ty: 0,
       home: null, summonStage: 0, miniboss: false, affix: null,
       bossPhase: 1, pat: null, patCd: 2.5, charge: null,

@@ -29,7 +29,7 @@ const Assets = {
       mobcq_jiaque_d: 24, mobcq_feie_d: 24, mobcq_feng_d: 24, mobcq_ma_d: 24,
       mobcq_yan_d: 24, mobcq_que_d: 24,
       bosscq_ditoushe: 40, bosscq_haizuizi: 40,
-      boss_yingjia: 40, mob_tiangu: 24, boss_xianzu: 40 },   // 终关美女赢家+天狗召唤物+仙族跪缚像（2026-12-09 用户拍）
+      boss_yingjia: 40, mob_tiangu: 24, boss_xianzu: 40, boss_winner: 40 },   // 终关美女赢家+天狗召唤物+仙族跪缚像+赢家西装像（2026-12-09 用户拍）
     portraits: { taoist: 64 },
   },
   // 大招特写横图（整图直接用，不归一化）：assets/ult/{cls}.png——灭杀切屏槽，道士图未接入前回退立绘卡版

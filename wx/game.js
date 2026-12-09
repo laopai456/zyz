@@ -491,7 +491,7 @@ const CONFIG = {
     // ---------------- 模式（选职业后选，妖物强度与收益各不同） ----------------
     MODES: {
       normal: { name: '散修', mobMult: 1,  spawnMult: 1,   tag: '中等', hearts: 1,  desc: '飞升是一种智慧', deathLine: '你永远赚不到认知以外的钱' },
-      whale:  { name: '仙二代', mobMult: 3, spawnMult: 0.7, mobSpd: 0.75, fieldN: 5, tag: '简单', hearts: 10, waveFull: true, desc: '误闯仙家', note: '** 开局送三件宝物', deathLine: '无非氪得不够多罢了' },   // 每波重置满命（2026-11-30 用户拍）；fieldN=同屏下限显式化（2026-12-04 修「layer≤2压3」条款误伤后各模式都走自家字段）；note=选人卡注脚两颗星（2026-12-04 用户拍；开局三连抽=三件自动上身，无品阶保底所以不写「高级」；2026-12-06 用户拍「最省事」：三件里固定一件落在宝物槽，「宝物」页开局不空）
+      whale:  { name: '仙二代', mobMult: 3, spawnMult: 0.7, mobSpd: 0.75, fieldN: 5, tag: '简单', hearts: 10, waveFull: true, desc: '误闯仙家', note: '** 开局送三件宝物 - 行囊塞满丹符', deathLine: '无非氪得不够多罢了' },   // 每波重置满命（2026-11-30 用户拍）；fieldN=同屏下限显式化（2026-12-04 修「layer≤2压3」条款误伤后各模式都走自家字段）；note=选人卡注脚两颗星（2026-12-04 用户拍；开局三连抽=三件自动上身，无品阶保底所以不写「高级」；2026-12-06 用户拍「最省事」：三件里固定一件落在宝物槽，「宝物」页开局不空；2026-12-09 用户拍「写」：行囊塞满随 fillWhaleBag 上线补进卡面）
       lever:  { name: '邪修', mobMult: 2, spawnMult: 2.1, quotaGrowth: 1.05, mobSpd: 1.4, atkIntMult: 0.6, fieldN: 16, capAdd: 12, xpMult: 0.35, tag: '地狱', rewardMult: 3, hearts: 20, empty: true, startMerit: -99999, atkMult: 2.5, desc: '老实修仙，很无趣吧？', note: '* 开局送高级宝物一件', deathLine: '天宫风好大，我好冷', deathLines: ['天宫风好大，我好冷', '不是修仙害了你，是这个乱世害了你啊。', '事到如今，最对不起的就是家人'], deathLinesSea: ['今天炼体，明天渡劫', '赢了位列仙班，输了地府上班'] },   // 三模式人设（2026-12-04 用户两拍：怪「移动快/血量少/讨伐多/蜂拥而至/攻击频次高」=风浪越大鱼越贵；2026-12-09 用户拍：xpMult 0.35 防怪海50级搬空牌库，前轻后重关1=10渐进到16+，借寿每波封顶2条）：怪速×1.4/血×2（刀补2.5×后≈0.8×等效）/配额2.1底×1.05^波/攻频×0.6咬得勤/20实心=血=赌桌唯一的钱（关末不回满）/欠债-99999进场且永远还不清/开局送高级宝物一件（固定宝物槽）/每波透支利息1条命
     },
     CONTRACTS: {                          // 读狗桌上的三份契（用户定：过第一关才弹三选一，签了这局不反悔；普通模式不碰）
@@ -1771,7 +1771,7 @@ const Assets = {
       mobcq_jiaque_d: 24, mobcq_feie_d: 24, mobcq_feng_d: 24, mobcq_ma_d: 24,
       mobcq_yan_d: 24, mobcq_que_d: 24,
       bosscq_ditoushe: 40, bosscq_haizuizi: 40,
-      boss_yingjia: 40, mob_tiangu: 24, boss_xianzu: 40 },   // 终关美女赢家+天狗召唤物+仙族跪缚像（2026-12-09 用户拍）
+      boss_yingjia: 40, mob_tiangu: 24, boss_xianzu: 40, boss_winner: 40 },   // 终关美女赢家+天狗召唤物+仙族跪缚像+赢家西装像（2026-12-09 用户拍）
     portraits: { taoist: 64 },
   },
   // 大招特写横图（整图直接用，不归一化）：assets/ult/{cls}.png——灭杀切屏槽，道士图未接入前回退立绘卡版
@@ -2777,7 +2777,7 @@ const Talents = {
 const Events = {
   // ---- 功法 ----
   GONGFA: {
-    tuna:    { name: '吐纳诀',   desc: '每进入新房间回15%寿命' },
+    tuna:    { name: '吐纳诀',   desc: '每进一场新战斗回15%寿命' },
     chiyang: { name: '赤阳功',   desc: '攻击+12%，每次受伤额外+2' },
     guixi:   { name: '龟息功',   desc: '悟得时护盾+3层' },
     yufeng:  { name: '御风步',   desc: '移动速度+15%' },
@@ -2795,14 +2795,14 @@ const Events = {
     bingpo:   { name: '冰爆',   desc: '定身破碎时炸一圈（0.8×攻）', qj: true },
     shezhao:  { name: '摄魂',   desc: '击杀后1.5秒内伤害+20%', qj: true },
     jinzhao:  { name: '金身残照', desc: '护盾存在时普攻+20%', qj: true },
-    yaochao:  { name: '妖潮',   desc: '本房每杀一妖伤害+3%（上限45%）', qj: true },
+    yaochao:  { name: '妖潮',   desc: '这一关里每杀一妖伤害+3%（上限45%）', qj: true },
     // ---- 奇功·双刃（强上限+明确代价，残卷所载） ----
     ranxue:   { name: '燃血诀', desc: '伤害+30%；每秒流失1%寿命', shuang: true },
     pofu:     { name: '破釜',   desc: '满寿命时伤害+50%；掉寿命即失效', shuang: true },
-    gudu:     { name: '搏命',   desc: '寿命<40%伤害+30%；寿命>70%护盾禁用', shuang: true },   // 受伤+%是空代价（1心制），2026-11-27改护盾禁用
+    gudu:     { name: '搏命',   desc: '寿命低于40%伤害+30%；寿命高于70%护盾禁用', shuang: true },   // 受伤+%是空代价（1心制），2026-11-27改护盾禁用
     xueji:    { name: '血祭',   desc: '击杀回 10 条命；灵力获取减半', shuang: true },
     xunlei:   { name: '迅雷罡', desc: '攻速+35%；伤害-20%', shuang: true },
-    huangquan:{ name: '黄泉逆行', desc: '寿命<20%伤害+50%；寿命>80%伤害-50%', shuang: true },   // 受伤两段是空代价（1心制），2026-11-27改健康虚弱双向真实
+    huangquan:{ name: '黄泉逆行', desc: '寿命低于20%伤害+50%；寿命高于80%伤害-50%', shuang: true },   // 受伤两段是空代价（1心制），2026-11-27改健康虚弱双向真实
     sanwei:   { name: '三昧真火', desc: '技能范围+40%；技能冷却+30%', shuang: true },
     // wuxiang 伏魔无相 已退役（2026-11-27）：钩子全在和尚死分支里，道士没有念咒回血，整条是空头卡——随斩妖行残留一并清
   },
@@ -2976,7 +2976,7 @@ const Events = {
         { label: '掀了它的摊子', fx: r => {
           const mh = Talents.maxHp(r), hurt = Math.round(mh * 0.2);
           r.hp = Math.max(1, r.hp - hurt);
-          return Events.randItem(r, '妖物反噬咬了你一口（命 -' + hurt + '），但') ;
+          return Events.randItem(r, '妖物反噬咬了你一口（-' + hurt + '条命），但');
         } },
       ],
     },
@@ -3153,7 +3153,7 @@ const Events = {
       id: 'jade', title: '玉简传讯', cond: r => r.layer >= 3,
       text: '一枚玉简破空而至，悬在眼前刻下涟漪般的符纹，似乎记着一条登天梯的路。',
       choices: [
-        { label: '按图御行', fx: r => {
+        { label: '照着玉简走一遭', fx: r => {
           if (Math.random() < 0.4) {
             const back = U.randInt(1, 2);
             r.pendingJump = Math.max(1, r.layer - back);
@@ -3222,7 +3222,7 @@ const Events = {
           if (r.merit < 6) return '老人抬了抬眼皮：「灯油，也涨价喽。」';
           r.merit -= 6;
           r.yaoqi = Math.max(0, (r.yaoqi || 0) - 2);
-          return '灯苗窜高，又稳稳落下。你身上的贪气淡了些，妖气 -2（守宝妖变少、奖励倍率回落）。［反转术式］';
+          return '灯苗窜高，又稳稳落下。你身上的贪气淡了些，妖气 -2（背着宝物的妖变少、奖励倍率回落）。［反转术式］';
         } },
         { label: '借火歇脚', fx: r => {
           const mh = Talents.maxHp(r), h = Math.round(mh * 0.1);
@@ -3283,7 +3283,7 @@ const Events = {
           const mh = Talents.maxHp(r), h = Math.max(1, Math.round(mh * 0.15));
           r.hp = Math.min(mh, r.hp + h);
           r.merit += Math.round(6 * Talents.evMult(r));
-          return `灶火烘了一夜，睡得出奇踏实。命 +${h}，功德 +6。`;
+          return `灶火烘了一夜，睡得出奇踏实。补${h}条命，功德 +6。`;
         } },
         { label: '翻柜台账本', fx: r => {
           r.shenli = Math.min(Rogue.shenliCap(r), r.shenli + 4);
@@ -3464,7 +3464,7 @@ const Events = {
     },
     {
       id: 'zhuanggu', title: '壮骨汤',
-      text: '后厨老妖守着一锅浓汤：「喝了它，骨头扛打——灵力结算，概不赊欠。」',
+      text: '后厨老妖守着一锅浓汤：「喝了它，骨头扛打——这锅只收灵力，功德不收。」',
       choices: [
         { label: '喝一碗（灵力 -4）', fx: r => {
           if (r.shenli < 4) return '灵力不够，汤再香也只能咽口水。';
@@ -3522,11 +3522,11 @@ const Events = {
             const after = r.hp + 3, mh = Talents.maxHp(r);
             if (after > mh) r.maxHpBonus += (after - mh);
             r.hp = after;
-            return '灯苗窜得更高，你赢了！小鬼骂骂咧咧，你还是回了 3 条命。（命 +3）';
+            return '灯苗窜得更高，你赢了！小鬼骂骂咧咧，你还是回了 3 条命。';
           }
           const lost = Math.min(r.hp - 1, 4);
           r.hp -= lost;
-          return `灯苗矮了一截！小鬼一把抓走 ${lost} 条命，提灯溜了。（命 -${lost}）`;
+          return `灯苗矮了一截！小鬼一把抓走 ${lost} 条命，提灯溜了。`;
         } },
         { label: '不碰这局', fx: r => '你绕过鬼灯走开。小鬼在后头撇嘴：「胆小鬼。」' },
       ],
@@ -3720,7 +3720,7 @@ const Events = {
         { label: '圈外歇脚', fx: r => {
           const mh = Talents.maxHp(r), h = Math.max(1, Math.round(mh * 0.1));
           r.hp = Math.min(mh, r.hp + h);
-          return `圈外也有荫，只是没那么凉快。命 +${h}。`;
+          return `圈外也有荫，只是没那么凉快。补${h}条命。`;
         } },
       ],
     },
@@ -4230,15 +4230,16 @@ const Rogue = {
     const FINAL_HP = { normal: 7.8, whale: 1.3, lever: 19.5 };
     const hp = Math.round(B.hp * C.hpMult * 0.6 * (FINAL_HP[r.mode] || 1.3) * mm * (Origins.has(r, 'yaoluan') ? 0.8 : 1));   // 妖乱：妖王血-20%
     const beauty = r.mode === 'normal';   // 散修终关=仙女+天狗群（2026-12-09 用户拍「boss是个美女…身边围绕大量狗召唤物」+「boss应该叫仙女」）
-    const xianzu = r.mode === 'whale';    // 仙二代终关=放大的他自己跪着：荆棘冠冕+枷锁缠身+背后祖辈荣光，名叫「仙族」（2026-12-09 用户拍「不得自由」）
+    const xianzu = r.mode === 'whale';    // 仙二代终关=跪在专机上的自己：荆棘冠冕+枷锁缠身+白客机+背后祖辈荣光，名叫「仙族」（2026-12-09 用户拍「不得自由」+「脚下是飞机」）
+    const winner = r.mode === 'lever';    // 邪修终关=功成名就的自己：西装革履举钞票扇意气风发，名叫「赢家」（2026-12-09 用户拍「功成名就西装革履」）
     return {
       variant: 'boss', boss: true, mirror: true, beauty,
       bossName: beauty ? '仙女' : xianzu ? '仙族' : '赢家',
-      bossSlot: beauty ? 'boss_yingjia' : xianzu ? 'boss_xianzu' : r.cls,   // 散修美女立绘/仙二代跪缚像/邪修照旧职业精灵（bossSlot=精灵键，room 绘制直接取 Pixel.sprites[slot]）
+      bossSlot: beauty ? 'boss_yingjia' : xianzu ? 'boss_xianzu' : 'boss_winner',   // 三家全走专属立绘（bossSlot=精灵键，room 绘制直接取 Pixel.sprites[slot]）
       hp, maxHp: hp,
       atk: Math.round(B.atk * C.atkMult * 1.3 * mm),
       speed: (B.speed + C.speedAdd) * this.waveSpeedMult(r.wave),
-      scale: beauty || xianzu ? 2.4 : 2.0, drop: 0, atkInt: 1.8, range: 30,   // 仙女/仙族 40px 逻辑位提到妖王标准块头（2.4），邪修放大自己路线照旧 2.0
+      scale: 2.4, drop: 0, atkInt: 1.8, range: 30,   // 三家专属立绘统一 40px 逻辑位 × 2.4 妖王块头
       ranged: null, shootT: 0, x: 0, y: 0, flash: 0, atkTimer: 1, wanderT: 0, tx: 0, ty: 0,
       home: null, summonStage: 0, miniboss: false, affix: null,
       bossPhase: 1, pat: null, patCd: 2.5, charge: null,
