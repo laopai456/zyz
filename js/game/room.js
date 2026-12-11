@@ -616,7 +616,7 @@ class RoomScene {
     }
 
     // 冻结战局：常规弹窗态之外，行囊/遭遇奇遇/开门态赠装/馈赠/三契/首见/提示/觉醒打开时世界同样暂停（看卡不该挨打）
-      const paused = ['event', 'chest', 'talent', 'layer', 'elite', 'equip', 'branch', 'waveask', 'gift', 'contract', 'tip', 'debut', 'bossGate', 'awaken'].includes(this.state) ||
+      const paused = ['event', 'chest', 'talent', 'layer', 'elite', 'equip', 'branch', 'waveask', 'gift', 'contract', 'tip', 'debut', 'bossGate', 'awaken', 'fuse'].includes(this.state) ||
       (this.modal && (['bag', 'gift', 'contract', 'tip', 'debut', 'awaken'].includes(this.modal.kind) || this.modal._keepDoors ||
         (this.modal.kind === 'event' && this.modal.encounter)));
     if (paused) {
@@ -778,6 +778,8 @@ class RoomScene {
       }
     }
 
+    if (this._ended()) return;
+    this._gangwindTick(dt);                           // 罡风（攻击形式批38·命道）：周身妖每秒一跳0.5倍攻（tick 不叠烙印——拍板；定格时停期不跳，上面 frozenCast 早退已挡）
     if (this._ended()) return;
     this._updateMobs(dt);
     if (this._ended()) return;
@@ -1199,7 +1201,7 @@ class RoomScene {
       m.poison = { t: 3, dps: Origins.SHIGU_DPS[Origins.gstage(r, 'shigu')] };
     }
     // 冻住的妖挨打×1.5 退役（2026-12-10 用户拍改暴击向）：冻住改为更容易被暴击，暴击率 +30% 在普攻/技能两处滚点加成
-    if (m.shieldT > 0 && !pierceAll) dmg = Math.round(dmg * 0.5);   // 妖盾：盾卫所护减伤50%（破军星无视）
+    if (m.shieldT > 0 && !pierceAll && Talents.count(r, 41) === 0) dmg = Math.round(dmg * 0.5);   // 妖盾：盾卫所护减伤50%（破军星无视；攻击形式批41破盾：玩家攻击对带盾妖无视妖盾直扣本体——2026-12-11 拍板）
     if (m.def && !pierceAll) dmg = Math.round(dmg * (1 - m.def));   // 军衔防御：妖/精级自带减伤（破军星无视一切减伤）
     const mh = Talents.maxHp(r), hpPct = mh ? r.hp / mh : 1;
     // ---- 奇功伤害层（源状态×目标状态；燃血/破釜/搏命/黄泉/摄魂/妖潮/寒髓/迅雷） ----
@@ -1244,6 +1246,16 @@ class RoomScene {
     const rng = CONFIG.CLASSES[r.cls].atkRange || CONFIG.PLAYER.RANGE;
     if (!m || m.hp <= 0 || U.dist(this.px, this.py, m.x, m.y) > rng) return;
     let dmg = Talents.atk(r) * mult;
+    {   // 攻击形式九件·主刀乘区（2026-12-11 拍板）：连击=连着打同一只妖每刀+10%×连击数最多5层（换目标重数，房上记 _comboRef/_comboN）；
+      // 以毒攻毒=对带毒的妖伤害+20%（只乘主刀这一刀）
+      const AF = CONFIG.ATTACK_FORMS;
+      if (Talents.count(r, 77) > 0) {
+        if (this._comboRef === m) this._comboN = Math.min((this._comboN || 1) + 1, AF.COMBO_CAP + 1);
+        else { this._comboRef = m; this._comboN = 1; }
+        dmg *= 1 + AF.COMBO_STEP * Talents.count(r, 77) * Math.min(this._comboN - 1, AF.COMBO_CAP);
+      }
+      if (m.poison && Talents.count(r, 78) > 0) dmg *= AF.DUPU_BONUS;
+    }
     let crit = false;
     {   // 普攻暴击率：雷符 15% 常驻；打冻住的妖再 +30%（2026-12-10 用户拍「冰符命中冰冻，更容易受到暴击伤害」=改暴击向，替掉旧冻伤×1.5）
       const critC = (r.branch1 === 'fu' && r.branch2 === 'tianshi' ? 0.15 : 0) + (m.frozen ? 0.3 : 0);
@@ -1275,6 +1287,17 @@ class RoomScene {
       }
     }
     this._dealDamage(m, dmg);
+    // ---- 攻击形式九件·普攻主刀直击段（2026-12-11 拍板落码）：只认主刀这一刀——连刃追击/溅射/剑芒/罡风/毒 tick 都不叠印不附伤 ----
+    {   // 烙印叠印（印满3层炸一圈）→ 刮骨附伤（寿命上限2%，妖王守关全额）→ 以毒攻毒附毒（3秒每秒掉血）→ 斩杀处决（寿命低于20%）
+      const AF = CONFIG.ATTACK_FORMS;
+      if (m.hp > 0 && !m.dead) {
+        if (Talents.count(r, 76) > 0) this._brandHit(m);
+        if (m.hp > 0 && Talents.count(r, 40) > 0) this._guaguHit(m);
+        if (m.hp > 0 && Talents.count(r, 78) > 0)
+          m.poison = { t: AF.DUPU_T, dps: Math.max(1, Math.round(Talents.atk(r) * AF.DUPU_DPS)) };   // 复用 m.poison 状态（蚀骨蛊同款）
+        if (m.hp > 0 && Talents.count(r, 39) > 0) this._tryExec(m);
+      }
+    }
     if (crit || forcedCrit) {
       this.float('暴击！', '#ffe66d', m.x, m.y - 46, 14);
       if (r.branch2 === 'tianshi') this._thunderFx(m);                  // 雷暴击：劈大雷
@@ -1312,6 +1335,12 @@ class RoomScene {
         if (renOn && best.hp > 0) best._renSplashWave = r.wave;   // 剑意：剑芒弹射目标同吃溅射标记（本波追击率+50%同享=互为触发源）
       }
     }
+    // 攻击形式九件·传播段（2026-12-11 拍板）：剑气=主目标身后一条线（垂距<22px）40%；顺劈=前方约90°扇形 30%×层数。基数=主刀最终伤（吃乘区/暴击同源）；
+    // 主刀已把妖打死的不再传播（与尸闸同口径：m 已结账，传播无意义）
+    if (m.hp > 0) {
+      if (Talents.count(r, 79) > 0) this._jianqi(m, dmg, rng);
+      if (Talents.count(r, 37) > 0) this._shunpi(m, dmg, rng);
+    }
   }
 
   // 溅射圈（普攻主刀 + 剑意追击触发共用；60px 内每只吃同额伤害）：
@@ -1324,6 +1353,95 @@ class RoomScene {
         this._dealDamage(t, dmg);
         t._renSplashWave = r.wave;
       }
+    }
+  }
+
+  // ---- 攻击形式九件（2026-12-11 拍板落码，常数全挂 CONFIG.ATTACK_FORMS） ----
+
+  // 烙印（76·紫）：命中叠1层印（按妖记 _brandN），印满3层当场炸一圈（1.5倍攻）——爆炸也是玩家来源（走 _dealDamage 全乘区+挂刮骨），
+  // 圈内清印（含被炸到的）。叠印只在普攻主刀/技能直接命中两处调本函数；罡风 tick/毒 tick 不叠印（拍板）
+  _brandHit(m) {
+    const r = Rogue.run;
+    if (!m || m.dead || m.hp <= 0) return;
+    m._brandN = (m._brandN || 0) + 1;
+    if (m._brandN < CONFIG.ATTACK_FORMS.BRAND_N) { this._spark(m.x, m.y - 14, '#c8a2ff', 2, 24); return; }
+    const AF = CONFIG.ATTACK_FORMS, rad = AF.BRAND_RAD;
+    this._fireFx(m.x, m.y, rad);
+    this._ringFx(m.x, m.y - 12, '#c8a2ff', rad * 2.2, 0.35);
+    this.shake = Math.max(this.shake || 0, 2);
+    for (const t of this.mobs.slice()) {
+      if (U.dist(t.x, t.y, m.x, m.y) > rad) continue;
+      t._brandN = 0;                                // 圈内清印（含被炸到的）
+      if (t.dead || t.hp <= 0) continue;
+      this._dealDamage(t, Math.round(Talents.atk(r) * AF.BRAND_MULT), '烙印');
+      if (t.hp > 0 && Talents.count(r, 40) > 0) this._guaguHit(t);   // 引爆也附带刮骨的2%（成稿§4.1 协同）
+    }
+  }
+
+  // 刮骨（40·蓝）：攻击附带妖寿命上限2%的额外伤害——普攻主刀/技能直接命中/烙印爆炸三处调；妖王/守关全额（拍板：不减半）
+  _guaguHit(m) {
+    if (!m || m.dead || m.hp <= 0) return;
+    this._dealDamage(m, Math.max(1, Math.round(m.maxHp * CONFIG.ATTACK_FORMS.GG_PCT)), '刮骨');
+  }
+
+  // 以毒攻毒（78·紫）的附毒在 _attackMob 主刀段直写 m.poison（复用蚀骨蛊状态），无独立函数
+
+  // 斩杀（39·紫·财道）：普攻主刀命中时寿命低于20%的普通妖直接处决（走 _killMob 击杀链照走）；妖王（variant 'boss'）与守关精英（miniboss）不吃——终关必须真打（拍板）。
+  // 功德+30% 走 run 级旗标 _execKill，由 Rogue.gainKill 一次性消费（旗标只罩这一刀，_killMob 内部连锁击杀不吃）
+  _tryExec(m) {
+    const r = Rogue.run;
+    if (!m || m.dead || m.hp <= 0 || m.boss || m.miniboss) return;
+    if (m.hp >= m.maxHp * CONFIG.ATTACK_FORMS.EXEC_HP) return;
+    this.float('直接斩杀！', '#ff6b81', m.x, m.y - 46, 13);
+    r._execKill = true;
+    try { this._killMob(m); } finally { r._execKill = false; }
+  }
+
+  // 剑气（79·蓝）：沿主角→主目标射线延伸，垂距<22px 且位于主目标身旁或身后的其余妖吃40%主刀伤
+  _jianqi(m, dmg, rng) {
+    const dx = m.x - this.px, dy = m.y - this.py;
+    const L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+    const AF = CONFIG.ATTACK_FORMS;
+    for (const t of this.mobs) {
+      if (t === m || t.hp <= 0 || t.dead) continue;
+      const tx = t.x - this.px, ty = t.y - this.py;
+      const proj = tx * ux + ty * uy;               // 沿射线投影：主目标身旁（≈L）或身后（>L）才算贯穿，身前不吃
+      if (proj < L - 14) continue;
+      if (Math.abs(tx * -uy + ty * ux) >= AF.JQ_PERP) continue;   // 垂距
+      this._lineFx(m.x, m.y - 12, t.x, t.y - 12, '#e6eaf4', 0.15);
+      this._dealDamage(t, Math.round(dmg * AF.JQ_MULT), '剑气');
+    }
+  }
+
+  // 顺劈（37·白）：主目标前方约90°扇形（顶点=主角，朝向=主角→主目标，半径=普攻范围）内其余妖吃30%×层数
+  _shunpi(m, dmg, rng) {
+    const r = Rogue.run;
+    const dx = m.x - this.px, dy = m.y - this.py;
+    const L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+    const AF = CONFIG.ATTACK_FORMS, cosHalf = Math.cos(AF.SP_HALF_ANGLE);
+    for (const t of this.mobs) {
+      if (t === m || t.hp <= 0 || t.dead) continue;
+      const tx = t.x - this.px, ty = t.y - this.py;
+      const d = Math.hypot(tx, ty);
+      if (d > rng || d < 1) continue;               // 半径=普攻范围
+      if ((tx * ux + ty * uy) / d < cosHalf) continue;   // 与朝向夹角超过45°=扇外
+      this._spark(t.x, t.y - 12, '#ffd166', 3, 30);
+      this._dealDamage(t, Math.round(dmg * AF.SP_MULT * Talents.count(r, 37)), '顺劈');
+    }
+  }
+
+  // 罡风（38·紫·命道）：周身妖每秒受0.5倍攻——tick 正常走 _dealDamage（击杀链照走）但不叠烙印（拍板）。
+  // 战斗态每帧累计，满1秒结算一跳（本函数由 update() 战斗段调用）
+  _gangwindTick(dt) {
+    const r = Rogue.run;
+    if (!r || this.state !== 'fight' || Talents.count(r, 38) === 0) return;
+    this._gangT = (this._gangT || 0) + dt;
+    if (this._gangT < CONFIG.ATTACK_FORMS.GW_SEC) return;
+    this._gangT -= CONFIG.ATTACK_FORMS.GW_SEC;
+    const AF = CONFIG.ATTACK_FORMS;
+    for (const t of this.mobs.slice()) {
+      if (!t.dead && t.hp > 0 && U.dist(t.x, t.y, this.px, this.py) <= AF.GW_RAD)
+        this._dealDamage(t, Math.round(Talents.atk(r) * AF.GW_MULT), '罡风');
     }
   }
 
@@ -1543,9 +1661,16 @@ class RoomScene {
       for (const t of live) {
         const capM = (t.boss || t.miniboss || t.elite) ? 2.5 : 3.0;   // 技能伤害有上限（普通妖 3.6×攻 / 大块头 3.0×攻，取消无视血量一炸必死）
         let dmg = Math.round(Talents.atk(r) * S.mult * dmgM * capM);
+        if (t.poison && Talents.count(r, 78) > 0) dmg = Math.round(dmg * CONFIG.ATTACK_FORMS.DUPU_BONUS);   // 以毒攻毒（攻击形式批78）：对带毒的妖伤害+20%（技能直接命中处——拍板两处乘区之一）
         dmg = this._rollCrit(dmg, (S.crit || 0) + 0.15 * Talents.count(r, 83) + (t.frozen ? 0.3 : 0), t);   // 符爆（批2新卡83）：技能暴击+15%（天师二转 crit 叠至 35%，量纲内不封顶；2026-12-11 拍板：技能线满配 825.4s 快侧超带13%，20→15）；冻住的妖更容易被暴击：+30%（2026-12-10 用户拍改暴击向）
         this._dealDamage(t, dmg, '');   // 不再在伤害飘字前挂「撒火符」（2026-12-09 用户拍去掉撒火符）
         this._schoolFx(t);
+        {   // 攻击形式九件·技能直接命中段（2026-12-11 拍板）：烙印叠印（印满3层炸一圈）/刮骨附伤——只认主爆圈这一跳，散符/落雷/雷链不叠
+          if (t.hp > 0 && !t.dead) {
+            if (Talents.count(r, 76) > 0) this._brandHit(t);
+            if (t.hp > 0 && Talents.count(r, 40) > 0) this._guaguHit(t);
+          }
+        }
         if (t.hp > 0) {
           this._ignite(t, mult);                      // 灼烧：持续跳火伤
           this._chill(t);                             // 凝霜：玄冰减速
@@ -3077,6 +3202,10 @@ class RoomScene {
       if (bid === 'awaken_ok') { this.modal = null; this.state = this._awakenBack || 'fight'; this._awakenBack = null; }
       return;
     }
+    if (this.modal && this.modal.kind === 'fuse') {     // 七彩命格融合（彩蛋「普通人罢了」2026-12-11 用户拍）：单钮继续
+      if (bid === 'fuse_ok') { this.modal = null; this.state = this._fuseBack || 'fight'; this._fuseBack = null; }
+      return;
+    }
     if (this.modal && this.modal.kind === 'contract') {
       if (bid === 'ct_none') { this.modal = null; this.state = 'fight'; if (this._debutQueue && this._debutQueue.length) this._nextDebut(); else this._flushTips('fight'); }   // 都不签：空手上桌（弹窗永不困死人），排队的首见与教学提示按序补上
       else if (bid.indexOf('ct_') === 0) this._signContract(+bid.slice(3));
@@ -4495,6 +4624,21 @@ class RoomScene {
       UI.chunk(SY.pass, 17).slice(0, 3).forEach((ln, i) => ctx.fillText(ln, W / 2, y + 120 + i * 18));
       UI.button(ctx, x + 100, y + h - 56, w - 200, 38, '继续', { id: 'awaken_ok', color: '#1f6f43', border: '#7fce9e' });
       ctx.textAlign = 'left';
+    } else if (M.kind === 'fuse') {                   // 七彩命格融合（彩蛋「普通人罢了」2026-12-11 用户拍）：大卡+动态霓虹流光边框+单钮
+      const w = 320, h = 244, x = (W - w) / 2, y = 156;
+      const r = Rogue.run;
+      const hue = (performance.now() / 12) % 360;
+      UI.panel(ctx, x, y, w, h, { border: `hsl(${hue},85%,62%)`, corner: `hsl(${(hue + 60) % 360},85%,62%)`, color1: '#181c32' });
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 17px "Microsoft YaHei", sans-serif'; ctx.fillStyle = `hsl(${hue},85%,68%)`;   // 行1：七彩命·命格融合（霓虹色随帧转）
+      ctx.fillText('七彩命·命格融合', W / 2, y + 42);
+      ctx.font = 'bold 22px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#fff';                     // 行2：命格名
+      ctx.fillText('普通人罢了', W / 2, y + 86);
+      ctx.font = '12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#c9cede';                       // 行3：当前阶效果一行（数字实时）
+      const pn = CONFIG.PUTONG_BASE + Origins.pstage(r) * CONFIG.PUTONG_STAGE;
+      UI.chunk(`每持有1张白阶心法，攻击+${pn}%`, 17).slice(0, 3).forEach((ln, i) => ctx.fillText(ln, W / 2, y + 120 + i * 18));
+      UI.button(ctx, x + 100, y + h - 56, w - 200, 38, '继续', { id: 'fuse_ok', color: '#1f6f43', border: '#7fce9e' });
+      ctx.textAlign = 'left';
     } else if (M.kind === 'contract') {               // 读狗过第1关：庄家摊牌三份契（用户定三选一，签了不反悔）
       const w = 340, h = 356, x = (W - w) / 2, y = 128;
       UI.panel(ctx, x, y, w, h, { border: '#9a4a5a', corner: '#ff8a9a', color1: '#181c32' });
@@ -4982,6 +5126,12 @@ class RoomScene {
         lin = lin.map((x, i) => pre[i] + (x - pre[i]) * e);
         pulse = 1 - e;
       }
+    }
+    if (Origins.has(r, 'putongren')) {                 // 七彩·普通人罢了（2026-12-11 用户拍彩蛋）：霓虹流光——色相随时间转圈的动态彩虹罩
+      const pal = [[255, 107, 129], [255, 209, 102], [125, 232, 154], [106, 180, 240], [200, 162, 255], [230, 234, 244]];
+      const k = (tN * 1.1) % pal.length, i0 = Math.floor(k), fr = k - i0;
+      const c0 = pal[i0], c1 = pal[(i0 + 1) % pal.length];
+      lin = this._lin([0, 1, 2].map(i => c0[i] + (c1[i] - c0[i]) * fr));
     }
     return { n, d, pulse, pal: this._auraPal(this._srgb(lin), d), tA: tN * (0.42 + 0.58 * d), grow: 0.92 + 0.08 * d };
   }

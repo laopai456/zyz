@@ -6,8 +6,8 @@
 // 效果出口供 Talents / Events / Rogue 组合
 // ============================================================
 const Origins = {
-  TIERS: ['凡命', '灵命', '玄命', '异命', '仙命', '禁忌命'],
-  TIER_COLOR: ['#e6eaf4', '#7de89a', '#6ab4f0', '#c8a2ff', '#ffd166', '#ff6b81'],
+  TIERS: ['凡命', '灵命', '玄命', '异命', '仙命', '禁忌命', '七彩命'],
+  TIER_COLOR: ['#e6eaf4', '#7de89a', '#6ab4f0', '#c8a2ff', '#ffd166', '#ff6b81', '#ffffff'],   // 七彩命静态兜底白——实际卡面/光焰走霓虹流光（色相随时间转圈）
   SHIGU_DPS: [2, 4, 8, 14, 24],                     // 蚀骨蛊五阶：每秒蚀毒伤害（对 thresholds 4/10/18/26）
   XJ_KILLS: [8, 6, 5, 4, 3],                        // 血晶五阶：每杀X只护盾+1层（波末清空，2026-11-30 用户拍）
 
@@ -99,6 +99,9 @@ const Origins = {
     { id: 'yiya',    name: '禁忌·以牙还牙', tier: 5, desc: '挨打的瞬间反震一圈：身边小妖跟着挨一刀，杀一片' },
     { id: 'duoshi',  name: '仙命·妖口夺食', tier: 4, desc: '带词缀的妖，死了必掉一颗奇石' },
     { id: 'duoyi',   name: '仙命·多一件', tier: 4, desc: '每波清完的结算界面，永远多摆一件宝物' },
+    // ---- 七彩命（全游戏唯一，永不入抽卡池：纯白彩蛋融合专属——全程白阶心法+白命格熬到关6层首融合，2026-12-11 用户拍「普通人罢了·动态霓虹流光·可成长」）----
+    { id: 'putongren', name: '普通人罢了', tier: 6, desc: '每持有1张白阶心法，攻击+3%',
+      modes: ['normal', 'whale'] },   // 邪修开局命格两红一金=天然融不出，彩蛋归散修/仙二代
   ],
 
   byId(id) { return this.DATA.find(o => o.id === id); },
@@ -125,7 +128,17 @@ const Origins = {
     let m = this.has(r, 'potongG') ? [1.03, 1.07, 1.12, 1.18, 1.28][this.gstage(r, 'potongG')]
       : this.has(r, 'tiansha') ? 1.12 : this.has(r, 'duoshe') ? 1.25 : 1;
     if (this.has(r, 'jiushi')) m *= 1 + Math.max(0, CONFIG.meritEarned(r)) / 100 * CONFIG.JIUSHI_RATE;   // 九世好人（2026-12-11 用户拍）：攻击随已赚功德涨（实时跟钱包走：赚功德涨攻、花功德掉攻）
+    if (this.has(r, 'putongren')) {                // 七彩·普通人罢了（2026-12-11 用户拍彩蛋）：白即是力——每张白阶心法攻击+（3%+成长阶1%），白卡越多越强
+      let wn = 0;
+      for (const id in (r.talents || {})) { const t = Talents.byId(+id); if (t && t.tier === 0) wn += 1; }
+      m *= 1 + wn * (CONFIG.PUTONG_BASE + this.pstage(r) * CONFIG.PUTONG_STAGE) / 100;
+    }
     return m;
+  },
+  pstage(r) {                                        // 普通人罢了成长阶（0~4）：随波数过坎（4/10/18/26，同命格成长管线）
+    let s = 0;
+    for (const t of CONFIG.PUTONG_GROWTH) if (r && r.wave >= t) s++;
+    return s;
   },
   cutMult(r)    { return 1; },   // 受伤加减成退役（1心制下乘区恒空，2026-11-27 词条整批转护盾）；占位防旧引用
   speedMult(r)  {
@@ -177,7 +190,7 @@ const Origins = {
       }
       return picks;
     }
-    const bag = this.DATA.filter(o => this.unlocked(o) && okM(o) && okCap(o));
+    const bag = this.DATA.filter(o => o.tier < 6 && this.unlocked(o) && okM(o) && okCap(o));   // tier6 七彩永不入池（普通人罢了=纯白融合专属）
     const picks = [];
     const rest = bag.filter(o => !picks.includes(o));
     while (picks.length < 3 && rest.length) {
@@ -197,6 +210,7 @@ const Origins = {
   // 选定命格（立时生效的部分在此结算）
   choose(r, id) {
     r.origin = id;
+    r._pureWhite = this.byId(id).tier === 0;     // 纯白彩蛋口径（2026-12-11）：开局命格白=纯白在册；重抽命格走这里自动重算
     if (id === 'fuze') r.merit += 80;
     if (id === 'nitian') r.merit += 200;
     r.hp = Talents.maxHp(r);                     // 天命落定满血开局（读狗20实心拍板：空心设定退役——旧 empty→0心 是漏改的残留）

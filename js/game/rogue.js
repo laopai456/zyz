@@ -219,10 +219,13 @@ const Rogue = {
     const xpGain = Math.max(1, Math.round(baseXp * xpMult));
     this.gainXp(xpGain);
     if (reward) reward.xp = xpGain;
+    const exec = r._execKill === true;                // 斩杀（攻击形式批39·财道，2026-12-11 拍板）：房间侧普攻处决落旗标，这里一次性消费=只罩这一刀（_killMob 内部连锁击杀赶不上下一次 gainKill 就读不到旗标）
+    r._execKill = false;
     const gm = (1 + (Equip.stats(r).gainPct || 0) / 100) * Origins.gainMult(r)
       * (1 + 0.2 * Talents.count(r, 15))                          // 贪狼：击杀功德+20%/层
       * (Talents.count(r, 51) ? [1.05, 1.12, 1.22, 1.35, 1.5][Talents.gstage(r, 51)] : 1)   // 聚财（成长）
       * ((r._awakened && r._awakened.cai && r._caiHitWave !== r.wave) ? 1.6 : 1)   // 招财（财道觉醒，批3）：每波开始「斩妖功德+60%」持续到本波首次挨打（_caiHitWave 在 room._hurtPlayer 落账，_waveBanner 每波复位；2026-12-11 拍板：招财1156s/向死1202s 慢侧超带=剂量不足，50→60）
+      * (exec ? CONFIG.ATTACK_FORMS.EXEC_MERIT : 1)               // 斩杀功德+30%（该次击杀独享）
       * (1 - (Equip.stats(r).yaoGain || 0) / 100);                // 妖咒反噬：功德-%
     const before = r.merit;
     this.gainMerit(r, (reward.merit ?? CONFIG.ROGUE.MERIT_PER_KILL) * gm);   // 击杀功德走统一收支口：读狗×3 全局生效

@@ -124,7 +124,7 @@ const Talents = {
     { id: 45, name: '养鬼', desc: '鬼仆伤害 +30%',             tier: 3, max: 1, branch: 'gui' },
     { id: 46, name: '尸变', desc: '鬼仆抗打 +60%',             tier: 4, max: 1, branch: 'gui' },
     { id: 47, name: '役鬼通神', desc: '鬼仆上限 +1',           tier: 5, max: 1, branch: 'gui' },
-    // ---- 心法体系批新卡（2026-12-11 拍板，批2 技能线 4 张 + 批3 扩线 3 张；id 无冲突，36-41/76-79 留白；红阶 0 张=「全池仅两张」不破）----
+    // ---- 心法体系批新卡（2026-12-11 拍板，批2 技能线 4 张 + 批3 扩线 3 张；id 无冲突；36-41/76-79 段位已由攻击形式九件批启用（见下段），红阶 0 张=「全池仅两张」不破）----
     // 票权同池口径 ~10%（88/879.2，审读修正）：每 10 张真实卡 1 件新体系件，能感知不刷屏
     { id: 80, name: '灵海', desc: '灵力上限提升',           tier: 3, max: 2,
       vfix: n => `灵力上限+${12 * n}` },                   // 挂载点 Rogue.shenliCap：+12/层（选后总量+24）
@@ -137,6 +137,20 @@ const Talents = {
     { id: 84, name: '凛冬', desc: '对减速或冻结的妖伤害+20%', tier: 3, max: 1 },   // 冰线体系件（挂 SYS.bing 计数；不带 cls=不入符系本命「见到即止」口径，那条线按拍板只到 36）——挂载点 room._dealDamage 新乘区（与寒髓 1.25 独立叠乘）
     { id: 85, name: '雷枢', desc: '落雷伤害+50%',           tier: 2, max: 1 },   // 雷线体系件（挂 SYS.lei 计数，同上不带 cls）——挂载点 room._skillDetonate 五雷落雷 ×1.5
     { id: 86, name: '香火情', desc: '透支利息改扣功德 - 100功德抵1条命', tier: 3, max: 1, modes: ['lever'] },   // 财·邪修（批3钩子b 唯一载体，招财觉醒不重复送=双门去一）；挂载点 room._debtInterest
+    // ---- 攻击形式九件（2026-12-11 拍板全落，成稿 out/攻击形式选型-讨论稿.md §4/§7；全部邪修专属，香火情 86 同款门槛；红阶 0 张不破）----
+    // 常数全挂 CONFIG.ATTACK_FORMS；斩杀入财道、罡风入命道（两线第一次有攻击身份），余七件独立不进任何 SYS 线、不参与觉醒计数；
+    // 卡面值行照 §7 词单逐字落（3层印/1.5倍攻/寿命上限2%/寿命低于20%/0.5倍攻/40%/30%/每刀+10%最多5层/毒每秒掉血）
+    { id: 76, name: '烙印', desc: '命中烙1层印，印满3层炸一圈1.5倍攻', tier: 3, max: 1, modes: ['lever'] },   // 挂载点 room._brandHit（普攻主刀/技能直接命中两处叠印；罡风/毒 tick 不叠——拍板）
+    { id: 77, name: '连击', desc: '连着打同一只妖，伤害逐刀提升', tier: 0, max: 2, modes: ['lever'],
+      vfix: n => `每刀+${Math.round(10 * n)}%最多5层` },              // 挂载点 room._attackMob 主刀乘区（房上 _comboRef/_comboN，换目标重数）
+    { id: 78, name: '以毒攻毒', desc: '普攻附带毒素（3秒每秒掉血）- 对带毒的妖伤害+20%', tier: 3, max: 1, modes: ['lever'] },   // 挂载点 room._attackMob 附毒 + 主刀/_skillDetonate 两处 +20% 乘区
+    { id: 79, name: '剑气', desc: '普攻贯穿目标身后一条线，线上妖吃40%', tier: 2, max: 1, modes: ['lever'] },   // 挂载点 room._jianqi（垂距与身后判据在 CONFIG.ATTACK_FORMS）
+    { id: 37, name: '顺劈', desc: '普攻劈前方扇形，扇内妖吃30%', tier: 0, max: 2, modes: ['lever'],
+      vfix: n => `扇内妖吃${Math.round(30 * n)}%` },                  // 挂载点 room._shunpi（前方约90°扇形，半径=普攻范围）
+    { id: 38, name: '罡风', desc: '周身妖每秒受0.5倍攻', tier: 3, max: 1, modes: ['lever'] },   // 命·邪修（命线第一次有攻击身份）；挂载点 room._gangwindTick（每秒 tick 正常走 _dealDamage 击杀链）
+    { id: 39, name: '斩杀', desc: '普攻直接斩杀寿命低于20%的妖，斩杀功德+30%', tier: 3, max: 1, modes: ['lever'] },   // 财·邪修（财线第一次有攻击身份）；挂载点 room._tryExec（妖王/守关精英不吃）+ Rogue.gainKill 功德乘区
+    { id: 40, name: '刮骨', desc: '攻击附带妖寿命上限2%的伤害', tier: 2, max: 1, modes: ['lever'] },   // 挂载点 room._guaguHit（普攻主刀/技能直接命中/烙印爆炸三处；妖王守关全额——拍板不减半）
+    { id: 41, name: '破盾', desc: '攻击无视妖盾直扣本体', tier: 0, max: 1, modes: ['lever'] },   // 挂载点 room._dealDamage 妖盾减伤闸（带盾妖 shieldT>0 时不再对半）
   ],
   CLS_TAG: { taoist: '符' },
   FILLER: { id: 0, name: '香火缘', desc: '功德 +30', max: 99 },
@@ -164,10 +178,10 @@ const Talents = {
       tids: [20, 11, 17, 49], gongfa: ['jinzhao', 'jiali', 'guixi'], branch: [],
       pass: '护盾存在时技能伤害+20%；反伤改走伤害结算链（可暴击、可点燃）；盾破瞬间炸一圈（1倍攻）' },
     cai: { sys: '财', name: '财道', awaken: '招财', color: '#ffe66d', n: 3,
-      tids: [15, 51, 22, 12, 7, 13, 86], gongfa: [], branch: [],
+      tids: [15, 51, 22, 12, 7, 13, 86, 39], gongfa: [], branch: [],   // 攻击形式批（2026-12-11 拍板）：斩杀 39 入财道=财线第一次有攻击身份
       pass: '每波开始斩妖功德+60%，持续到本波首次挨打' },
     ming: { sys: '命', name: '命道', awaken: '向死而生', color: '#ff6b81', n: 3,
-      tids: [3, 5, 53, 16, 75], gongfa: ['tuna', 'shixue', 'xueji'], branch: [],
+      tids: [3, 5, 53, 16, 75, 38], gongfa: ['tuna', 'shixue', 'xueji'], branch: [],   // 攻击形式批：罡风 38 入命道=命线第一次有攻击身份（低血+25%乘区吃得到 tick）
       pass: '寿命低于30%时伤害+25%、每波开始护盾+2' },
   },
   _sysMap: null, _gSysMap: null,
@@ -446,6 +460,8 @@ const Talents = {
 
   // 拾取即时生效的部分（其余在战斗中按需读取）
   onPick(run, id) {
+    const tPick = this.byId(id);
+    if (run._pureWhite && tPick && tPick.tier > 0) run._pureWhite = false;   // 纯白彩蛋口径（2026-12-11 拍）：选到非白阶心法当场破功；垃圾卡 tier0=算白不破
     const mhBefore = this.maxHp(run);
     this.add(run, id);
     if (id === 3 || id === 75 || id === 53) {         // 强体/命硬/心火：只补上限差值（血是押注本金，白送回满口已封）；心火拿到手当场多命（2026-12-02 用户拍「加」：卡面写 +几就当场多几条命，之后蜕变照旧只涨上限）

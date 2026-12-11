@@ -437,6 +437,22 @@ const Main = {
     this.startRoom('combat');
     if (this.room && Rogue.run._waveBet === Rogue.run.wave)
       this.room.banner = { text: '会赢的（翻倍局）', t: 2.5 };   // 押波注命中横幅（跨关进房；同关推波由 room._waveNext 喊；2026-12-10 统一叫法并避开命格名「逆天改命」）
+    this._maybeFuse(Rogue.run, layer);
+  },
+
+  // 七彩彩蛋（2026-12-11 用户拍「普通人罢了」）：全程白阶心法+白命格，熬到关6层首融合出全游戏唯一七彩命（动态霓虹流光+随波成长）
+  _maybeFuse(r, layer) {
+    if (!r || r.trial || r._putongFused || layer < CONFIG.PUTONG_LAYER) return false;
+    if (!r._pureWhite || (Origins.byId(r.origin) || {}).tier !== 0) return false;
+    r._putongFused = true;
+    r.origin2 = 'putongren';
+    if (this.room) {
+      this.room._fuseBack = this.room.state === 'fight' ? 'fight' : this.room.state;
+      this.room.state = 'fuse';
+      this.room.modal = { kind: 'fuse' };
+      this.room.float('命格融合 - 普通人罢了', '#ffffff', 180, 240, 14);
+    }
+    return true;
   },
 
   // 奇遇跳层：直达目标层（落地2秒无敌缓冲，高处妖物依然致命）
