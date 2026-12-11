@@ -65,7 +65,8 @@ const Rogue = {
 
   shenliCap(r) {
     const lv = (r && r.lv) || 1;
-    return CONFIG.ROGUE.SHENLI_CAP + Math.max(0, lv - 1) * (CONFIG.ROGUE.SHENLI_CAP_PER_LV || 0);   // 初始 20，每升 1 级灵力上限 +2（2026-12-09 用户拍）
+    return CONFIG.ROGUE.SHENLI_CAP + Math.max(0, lv - 1) * (CONFIG.ROGUE.SHENLI_CAP_PER_LV || 0)   // 初始 20，每升 1 级灵力上限 +2（2026-12-09 用户拍）
+      + 12 * ((r && Talents.count(r, 80)) || 0);   // 灵海（批2新卡80）：灵力上限+12/层——「攒的容器」
   },
 
   _enterLayer(layer) {
@@ -221,6 +222,7 @@ const Rogue = {
     const gm = (1 + (Equip.stats(r).gainPct || 0) / 100) * Origins.gainMult(r)
       * (1 + 0.2 * Talents.count(r, 15))                          // 贪狼：击杀功德+20%/层
       * (Talents.count(r, 51) ? [1.05, 1.12, 1.22, 1.35, 1.5][Talents.gstage(r, 51)] : 1)   // 聚财（成长）
+      * ((r._awakened && r._awakened.cai && r._caiHitWave !== r.wave) ? 1.6 : 1)   // 招财（财道觉醒，批3）：每波开始「斩妖功德+60%」持续到本波首次挨打（_caiHitWave 在 room._hurtPlayer 落账，_waveBanner 每波复位；2026-12-11 拍板：招财1156s/向死1202s 慢侧超带=剂量不足，50→60）
       * (1 - (Equip.stats(r).yaoGain || 0) / 100);                // 妖咒反噬：功德-%
     const before = r.merit;
     this.gainMerit(r, (reward.merit ?? CONFIG.ROGUE.MERIT_PER_KILL) * gm);   // 击杀功德走统一收支口：读狗×3 全局生效
@@ -228,8 +230,10 @@ const Rogue = {
     if (Origins.has(r, 'kongshou')) r.merit += 1;               // 空手：波间不掉补给，卖力气的钱
     let sl = (reward.shenli ?? CONFIG.ROGUE.SHENLI_PER_KILL);
     sl = Math.max(0, sl - (Equip.stats(r).yaoShenli || 0));    // 妖咒反噬：每杀灵力-
+    const slBase = sl;                                        // 聚灵「不偷渡」判据的基线（鲸吞加入后 sl 会被新卡抬高，语义保持原样）
+    sl += Talents.count(r, 81);                               // 鲸吞（批2新卡81）：击杀回灵+1/层（血祭减半照吃，口径顺——加在减半之前）
     if (Events.has(r, 'xueji')) sl *= 0.5;                    // 血祭：灵力获取减半（换击杀回血）
-    if (sl > 0 && Math.random() < 0.3 * Talents.count(r, 18)) sl += 1;   // 聚灵：30%概率+1灵力（技能回灵达上限 sl=0 时不偷渡）
+    if (slBase > 0 && Math.random() < 0.3 * Talents.count(r, 18)) sl += 1;   // 聚灵：30%概率+1灵力（技能回灵达上限 sl=0 时不偷渡；基线取鲸吞加入前）
     r.shenli = Math.min(this.shenliCap(r), r.shenli + sl);
     if (Talents.count(r, 21) > 0) r._slaughterT = performance.now();   // 杀阵计时起点
     if (r.branch1 === 'gui') r._guiSouls = (r._guiSouls || 0) + 1;     // 鬼仆积魂：击杀攒魂（养鬼天赋另加成伤害）

@@ -163,11 +163,20 @@ ev(`
     else if (K === 'debut') id = ['db_ok'];
     else if (K === 'talent') id = ['~talent'];
     else if (K === 'gift') id = ['gift_ok'];
+    else if (K === 'awaken') id = ['awaken_ok'];   // 流派觉醒（心法体系批 2026-12-11）：单钮「继续」——假人自动点掉，别卡台
     else if (K === 'contract') id = [S.contract || 'ct_none'];
     else if (K === 'event') id = M.resultText ? ['ev_ok'] : ['~ev_ch', 'ev_leave'];
     else if (K === 'equip') id = [(Equip.score(M.item) > Equip.score((Rogue.run.equip || {})[M.item.slot])) ? 'eq_put' : 'eq_drop'];
     else if (K === 'chest') id = ['ch_ok'];
-    else if (K === 'waveask') id = (M.gate && !M.gatePaid) ? ['wa_pay', 'wa_cash'] : [S.ask || 'wa_go'];
+    else if (K === 'waveask') {   // 赌桌折叠适配（2026-12-11 批）：读狗总台赌品钮（搏一把/邀局/两清/下波翻倍/重抽）折叠态不上台——目标钮缺席且搏一把/下波翻倍也不在（=台确在折叠态，不是条件不满足的展开台）时点一下 wa_betfold 展开（每台只试一次防两态来回拨；钮画了但置灰不算缺席=不拨）
+      var ask = S.ask || 'wa_go';
+      var isBet = ask === 'heart_1' || ask === 'allin_go' || ask === 'wa_payoff' || ask === 'wa_bet' || ask === 'wa_redraw';
+      if (M.gate && !M.gatePaid) id = ['wa_pay', 'wa_cash'];
+      else if (isBet && Rogue.run.mode === 'lever' && M.full && !UI.btns.some(function (x) { return x.id === ask; })
+        && !UI.btns.some(function (x) { return x.id === 'heart_1' || x.id === 'wa_bet'; }) && !M._foldTried) {
+        M._foldTried = true; id = ['wa_betfold'];
+      } else id = [ask];
+    }
     else if (K === 'bossGate') id = ['bg_ok'];
     else if (K === 'branch1') id = [S.b1 || 'b1_fu'];
     else if (K === 'branch2') id = [S.b2 || 'b2_tianshi'];

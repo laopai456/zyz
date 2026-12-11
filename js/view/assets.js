@@ -105,6 +105,13 @@ const Assets = {
       img.onerror = () => { /* 缺图 → 场上回退一转或初始攻击图 */ };
       img.src = `assets/modes/${k}.webp?v=${Date.now()}`;
     }
+    // 必杀切屏仙人立绘（2026-12-10 用户令「仙人抚我顶，结发授长生」）：缺图回 room._xianCard 代码手绘兜底
+    {
+      const img = new Image();
+      img.onload = () => { this.modeArt.xian = img; console.log('模式人物图已接入: xian'); };
+      img.onerror = () => { /* 缺图 → 必杀切屏回代码手绘仙人 */ };
+      img.src = `assets/modes/xian.webp?v=${Date.now()}`;
+    }
     // 预载书法字体（canvas 绘制前必须已加载）
     if (document.fonts && document.fonts.load) {
       document.fonts.load('36px "LXGW WenKai"');

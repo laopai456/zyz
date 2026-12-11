@@ -111,6 +111,7 @@ const Main = {
       }
       else if (locked) { MenuUI._press = null; }
       else if (this.scene === 'menu') { MenuUI._press = null; MenuUI.clickMenu(x, y); }
+      else if (this.scene === 'market') MenuUI.clickMarket(x, y);
       else if (this.scene === 'diff') MenuUI.clickDiff(x, y);
       else if (this.scene === 'trial') MenuUI.clickTrial(x, y);
       else if (this.scene === 'draft') MenuUI.clickDraft(x, y);
@@ -136,6 +137,7 @@ const Main = {
       const snap = this._snapScreen();
       if (this.scene === 'room' && this.room) { this.room.onTap(x, y); this._lockIfScreenChanged(snap); return; }
       if (this.scene === 'menu') MenuUI.clickMenu(x, y);
+      else if (this.scene === 'market') MenuUI.clickMarket(x, y);
       else if (this.scene === 'diff') MenuUI.clickDiff(x, y);
       else if (this.scene === 'trial') MenuUI.clickTrial(x, y);
       else if (this.scene === 'draft') MenuUI.clickDraft(x, y);
@@ -275,6 +277,22 @@ const Main = {
         r._carried = true;
       }
     }
+    const bm = Save.takeBM();                      // 黑市货下局生效（2026-12-10 用户拍「黑色星期市」）：开局一次性吃掉整袋——灵力/行囊当场补，寿命上限挂账重算，券和符留给局内触发
+    if (bm.lamp) {
+      r.maxHpBonus = (r.maxHpBonus || 0) + Math.min(bm.lamp, 3);   // 长明灯至多加到4：散修1心+3盏封顶（仙二代/邪修基础心10/20，封顶条款天然不绑）
+      r.hp = Talents.maxHp(r);
+    }
+    if (bm.mp) r.shenli = Math.min(Rogue.shenliCap(r), r.shenli + 10 * bm.mp);
+    if (bm.incense) {
+      const pool = ['jinchuang', 'huichun', 'jinzhongfu', 'dahuandan'];
+      for (let i = 0; i < 2 * bm.incense; i++) {
+        if (r.items.length >= Events.bagCap(r)) break;   // 行囊满塞不进的就落下：没吃进的货不退钱（买前看包）
+        r.items.push(U.pick(pool));
+      }
+    }
+    if (bm.reroll) r._rerollVoucher = true;        // 重抽券：这局头一次命格重抽不扣功德（见 room_table wa_redraw）
+    if (bm.guard) r._guardCharm = bm.guard;        // 保命符：致命伤免死（见 room.js _hurtPlayer 尾段；【不入轮回】誓言语境下不触发）
+    if (bm.gear) r._purpleFirst = true;            // 紫装保底：这局头一件补给必出紫以上（见 room.js _waveDrop 补给分支）
     if (this._skipDraft) {                    // 调试挂机验收路径跳过命格抽卡
       this._skipDraft = false;
       this.startRoom('combat');
@@ -418,7 +436,7 @@ const Main = {
     }
     this.startRoom('combat');
     if (this.room && Rogue.run._waveBet === Rogue.run.wave)
-      this.room.banner = { text: '逆天改命', t: 2.5 };   // 押波注命中横幅（跨关进房；同关推波由 room._waveNext 喊）
+      this.room.banner = { text: '会赢的（翻倍局）', t: 2.5 };   // 押波注命中横幅（跨关进房；同关推波由 room._waveNext 喊；2026-12-10 统一叫法并避开命格名「逆天改命」）
   },
 
   // 奇遇跳层：直达目标层（落地2秒无敌缓冲，高处妖物依然致命）
@@ -524,6 +542,7 @@ const Main = {
     ctx.setTransform(this._dpr, 0, 0, this._dpr, 0, 0);   // 每帧重置基准变换：任何一处 save/rotate 泄漏只歪一帧，下帧自愈（不再整屏永久斜掉）
     try {
       if (this.scene === 'menu') MenuUI.drawMenu(ctx);
+      else if (this.scene === 'market') MenuUI.drawMarket(ctx);
       else if (this.scene === 'diff') MenuUI.drawDiff(ctx);
       else if (this.scene === 'trial') MenuUI.drawTrial(ctx);
       else if (this.scene === 'draft') MenuUI.drawDraft(ctx);

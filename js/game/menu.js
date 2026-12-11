@@ -266,6 +266,15 @@ const MenuUI = {
       ctx.restore();
     }
 
+    // 2.5 黑色星期市入口（2026-12-10 用户拍：店名黑市、入口钮「黑色星期市」=黑色星期五的梗）——跨局功德的花销口，跟总台「赌命」对着成一对：总台赌，黑市买
+    const mk = fin(0.7, 1.15);
+    if (mk > 0) {
+      ctx.save();
+      ctx.globalAlpha = mk;
+      UI.button(ctx, 90, 388, 180, 34, '黑色星期市', { id: 'market', color: '#2a2440', border: '#d9b45a', size: 14 });
+      ctx.restore();
+    }
+
     // 3_Resource 香火条已下架（开屏更素净）；连点标题5次唤试炼场的工程彩蛋保留
     // 「继续上局」已退役（2026-11-25 用户定：没有从原进度继续玩的说法，每把都是新的；跨局只认收手宝物）
     UI.button(ctx, 84, 60, 192, 48, '', { id: 'devzone', invisible: true });
@@ -347,6 +356,7 @@ const MenuUI = {
     if (!bid) return;
     Sfx.play('click');
     if (bid === 'start') this.openDiff('taoist');     // 开读 → 押多大 → 命格 → 进本（道士单职业，择角页下架）
+    else if (bid === 'market') Main.scene = 'market'; // 黑色星期市：跨局功德购物屏
     else if (bid === 'trial') this.openTrial();
     else if (bid === 'devzone') {                     // 连点5次（3秒内）唤出/收起试炼场
       const now = performance.now();
@@ -357,6 +367,76 @@ const MenuUI = {
       Sfx.enabled = !Sfx.enabled;
       Save.data.sfx = Sfx.enabled;
     }
+  },
+
+  // ---- 黑色星期市（2026-12-10 用户拍）：跨局功德的花销口。词与价逐字过审——店名黑市/入口黑色星期市/生效口径「下局生效」/
+  // 货名与说明五件全拍/余额不足句「功德不够」/买钮「买下」。总台是拿命去赌，这里拿功德明码标价地买，货只作用在下一局 ----
+  MARKET_GOODS: [
+    { id: 'incense', name: '香烛',   desc: '下局开局行囊添两张符丹', price: 100 },
+    { id: 'mp',      name: '灵力香', desc: '下局开局灵力加10',      price: 80 },
+    { id: 'reroll',  name: '重抽券', desc: '下局命格可重抽一次',    price: 150 },
+    { id: 'guard',   name: '保命符', desc: '第一次致命伤免死',      price: 500 },
+    { id: 'gear',    name: '紫装保底', desc: '下局第一件补给必出紫以上', price: 800 },
+    { id: 'lamp',    name: '长明灯', desc: '下局寿命上限加1 - 至多加到4', price: 1000, cap: 3 },   // 散修1心+3盏=4到顶；仙二代/邪修基础心早已过4，封顶条款天然不绑
+  ],
+
+  drawMarket(ctx) {
+    UI.begin();
+    const W = CONFIG.LOGICAL_W, H = CONFIG.LOGICAL_H, t = performance.now();
+    this._bg(ctx);
+    this._title(ctx, '黑 市', 84, 34);
+    ctx.font = '12px "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'center'; ctx.fillStyle = '#8f9bd4';
+    ctx.fillText('下局生效', W / 2, 108);
+    ctx.font = 'bold 13px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'right';
+    ctx.fillStyle = '#ffd166';
+    ctx.fillText(`功德 ${Save.data.merit}`, W - 18, 108);   // 副题同行右侧：原先 y44 跟月亮叠一起，金字打在米白上发虚（12-11 实机截图发现）
+    let y = 124;
+    for (const gd of this.MARKET_GOODS) {
+      const n = Save.bmCount(gd.id);
+      const afford = Save.data.merit >= gd.price;
+      const full = gd.cap != null && n >= gd.cap;      // 囤够上限：钮灰死（长明灯至多加到4，买再多也吃不下）
+      UI.panel(ctx, 20, y, 320, 62, { border: '#5a4a2a', corner: '#d9b45a', color1: '#151a30' });
+      ctx.textAlign = 'left';
+      ctx.font = 'bold 14px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffd166';
+      ctx.fillText(gd.name + (n > 0 ? ` ×${n}` : ''), 36, y + 24);
+      ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#a8b3d8';
+      ctx.fillText(gd.desc, 36, y + 44);
+      ctx.font = 'bold 12px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'right';
+      ctx.fillStyle = afford ? '#ffd166' : '#ff6b81';
+      ctx.fillText(`功德 ${gd.price}`, 324, y + 24);
+      UI.button(ctx, 248, y + 34, 80, 22, '买下', {
+        id: 'bm_' + gd.id, size: 12, color: '#7a4a2a', border: '#d9b45a',
+        enabled: !full, grey: !full && !afford,        // 买不起：画灰但点得动，点一下让「功德不够」说出口（透支回血丹同款惯例）
+      });
+      y += 70;
+    }
+    UI.button(ctx, 120, y + 14, 120, 38, '返回', { id: 'bm_back', color: '#2b3050', border: '#3a4166', size: 14 });
+    if (this._bmMsgT != null && t - this._bmMsgT < 1500) {   // 拒买提示淡出
+      ctx.globalAlpha = 1 - (t - this._bmMsgT) / 1500;
+      ctx.font = 'bold 13px "Microsoft YaHei", sans-serif';
+      ctx.textAlign = 'center'; ctx.fillStyle = '#ff6b81';
+      ctx.fillText(this._bmMsg, W / 2, H - 20);
+      ctx.globalAlpha = 1;
+    }
+  },
+
+  clickMarket(x, y) {
+    const bid = UI.hit(x, y);
+    if (!bid) return;
+    Sfx.play('click');
+    if (bid === 'bm_back') { Main.scene = 'menu'; return; }
+    if (!bid.startsWith('bm_')) return;
+    const gd = this.MARKET_GOODS.find(g => bid === 'bm_' + g.id);
+    if (!gd) return;
+    if (gd.cap != null && Save.bmCount(gd.id) >= gd.cap) return;   // 灰死钮：不说话
+    if (!Save.spendMerit(gd.price)) {
+      this._bmMsg = '功德不够';
+      this._bmMsgT = performance.now();
+      return;
+    }
+    Save.addBM(gd.id, 1);
+    Sfx.play('event');
   },
 
   // ---- 模式选择（择角页已下架，开局直进；v8 赌狗四档：氪佬/普通/网贷/杠杆） ----
@@ -407,9 +487,9 @@ const MenuUI = {
       const dLines = UI.chunk(M.desc + stars, 14);   // 数字/英文一整块不拆（2026-12-07 用户拍「修」；原逐字硬切）
       dLines.forEach((t, i) => ctx.fillText(t, 46, y + 56 + i * 18));
       const ln = dLines.length;
-      if (M.note) {                                      // 注脚行：* 开局送高级宝物一件 / ** 开局送三件宝物（星数在串首，渲染原样照画）
+      if (M.note) {                                      // 注脚行：* 开局送高级宝物一件 / ** 开局送三件宝物（星数在串首，渲染原样照画）；散修卡的注脚挪到礼包钮右边（x46 会压钮，2026-12-10）
         ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#d9b45a';
-        ctx.fillText(M.note, 46, y + 56 + ln * 18);
+        ctx.fillText(M.note, k === 'normal' ? 172 : 46, y + 56 + ln * 18);
       }
       ctx.textAlign = 'center';
       // 普通行附新手礼包入口：右栏让给立绘，按钮挪到左下（不压立绘不压注释行）
@@ -942,7 +1022,7 @@ const MenuUI = {
     if (S.cashout && S.layer < 5) flavor.push('妖商嘀咕：格局小了');
     if (!S.win && !S.retry && st.paid != null) {
       if (st.paid <= 10) flavor.push('这是一个从零到负数的故事');            // 拟股喵喵开场白：负债人生
-      if (Rogue.run && Rogue.run._waveBet) flavor.push('问你赢了输了——你说悟了');
+      if (Rogue.run && Rogue.run._waveBet && !S.cashout) flavor.push('问你赢了输了——你说悟了');   // 收手屏标题已喊「悟了」，不再重复一遍（2026-12-10 修双现）
       // 战绩评级行（关灯吃面）+输家嘲讽三连已删（用户令：抢死亡大标题的注意力，多余）
     }
     const tal = (S.talents || []).filter(e => e && e.t);   // 坏编号兜底：查不到心法的条目不画，别让整屏画到一半断掉、按钮全没（2026-12-01 实测）
@@ -996,7 +1076,7 @@ const MenuUI = {
       line('本局功德 +0');   // 两个按钮各干什么，按钮底下有小字，不在这里绕圈
     }
     else if (st.paid != null) {
-      if (S.win) line(`终局大奖+150 - 带走+${st.base + st.keep} → 功德+${st.paid}`);   // 存款并入功德（用户定）：账行只留两个数名，构成盘缠/四成不展示
+      if (S.win) line(`终局大奖+${st.paid - st.base - st.keep} - 带走+${st.base + st.keep} → 功德+${st.paid}`);   // 头奖从实账取数（2026-12-10 修：写死150，邪修×3=450 屏面算术对不平）；存款并入功德（用户定）：账行只留两个数名，构成盘缠/四成不展示
       else if (S.cashout) line(`带走+${st.base + st.keep} → 功德+${st.paid}`);
     } else line(`本局功德 +${S.merit != null ? S.merit : 0}（已存）`);
     line(`${S.death ? '倒在了' : '走到了'}第 ${S.layer} 层 - 第 ${S.wave != null ? S.wave : '?'} 波 - Lv.${S.lv} - 斩妖 ${S.kills}`);   // 活着收手/通关不说「倒在」（盲测赵姐：我人没死怎么就倒了）
@@ -1034,11 +1114,11 @@ const MenuUI = {
       line('功法：' + g, '#c8a2ff', F12, 16);
     }
     if (S.items && S.items.length) {
-      line('行囊余：' + S.items.slice(0, 3).join('、') + (S.items.length > 3 ? ` 等${S.items.length}件` : ''), '#ffd166', F12, 16);
+      line('行囊还剩：' + S.items.slice(0, 3).join('、') + (S.items.length > 3 ? ` 等${S.items.length}件` : ''), '#ffd166', F12, 16);
     }
     if (S.newCodex && S.newCodex.length) {            // 死亡即进展：本局新录图鉴
       const more = S.newCodex.length > 3 ? ` 等${S.newCodex.length}条` : '';
-      line('图鉴新录：' + S.newCodex.slice(0, 3).map(e => e.name).join('、') + more, '#c8a2ff', F12, 16);
+      line('新收进图鉴：' + S.newCodex.slice(0, 3).map(e => e.name).join('、') + more, '#c8a2ff', F12, 16);
     }
     if (S.unlocked) {                                  // 本局打过关底妖王新解锁一档（finishRun 带 unlocked）：金字一句（句子用户 2026-12-02 给）+ 掷定的那张卡（名字品阶色 + 效果，用户令）；心法同样一块（用户「解锁都提示」）
       line('已解锁新命格', '#ffd166', F12B, 16);

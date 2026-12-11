@@ -7,7 +7,7 @@ const Events = {
   // ---- 功法 ----
   GONGFA: {
     tuna:    { name: '吐纳诀',   desc: '每进一场新战斗回15%寿命' },
-    chiyang: { name: '赤阳功',   desc: '攻击+12%，每次受伤额外+2' },
+    chiyang: { name: '赤阳功',   desc: '攻击+12%，但每次挨打多扣2条命' },
     guixi:   { name: '龟息功',   desc: '悟得时护盾+3层' },
     yufeng:  { name: '御风步',   desc: '移动速度+15%' },
     jingang: { name: '金刚体',   desc: '寿命上限+2' },
@@ -21,7 +21,7 @@ const Events = {
     dizhen:   { name: '震地',   desc: '暴击附带0.8秒眩晕', qj: true },
     guihuo:   { name: '鬼火',   desc: '灼杀爆火，炸一片还会蔓延', qj: true },   // 原句「波及60px」（px=开发黑话不上屏，2026-12-03 老周第9轮词单改白话）
     hansui:   { name: '寒髓',   desc: '被减速的妖物受伤+25%', qj: true },
-    bingpo:   { name: '冰爆',   desc: '定身破碎时炸一圈（0.8×攻）', qj: true },
+    bingpo:   { name: '冰爆',   desc: '定身结束时爆炸。伤害是攻击的80%', qj: true },
     shezhao:  { name: '摄魂',   desc: '击杀后1.5秒内伤害+20%', qj: true },
     jinzhao:  { name: '金身残照', desc: '护盾存在时普攻+20%', qj: true },
     yaochao:  { name: '妖潮',   desc: '这一关里每杀一妖伤害+3%（上限45%）', qj: true },
@@ -60,7 +60,7 @@ const Events = {
   // ---- 道具（w=随机池权重，缺省1；清心/天雷/迷魂三件战斗现场结算在 room.js，use 只管纯 run 结算） ----
   ITEMS: {
     huichun:    { name: '回春丹', desc: '寿命上限 +1，多 1 条命', w: 3 },
-    hufu:       { name: '护身符', desc: '致命伤免死并回30%（自动）', w: 2 },
+    hufu:       { name: '护身符', desc: '致命伤免死，回30%寿命（自动）', w: 2 },
     yaodan:     { name: '妖丹',   desc: '使用：功德+25', w: 2 },
     linglu:     { name: '灵露',   desc: '使用：灵力+5', w: 3 },
     jinchuang:  { name: '金疮药', desc: '保底加1条命 - 上限超5条加30%', w: 2 },
@@ -90,7 +90,7 @@ const Events = {
     const fold = Origins.has(r, 'tanpiao') ? 5 : 10;   // 貔貅：满囊折功德只有+5（desc承诺接线，2026-11-29 用户批）
     const gain = Math.round(fold * Talents.evMult(r));
     r.merit += gain;
-    return `${text}行囊已满，折作功德 +${gain}。`;
+    return `${text}行囊已满，折成功德 +${gain}。`;
   },
   use(r, id) {
     const i = r.items.indexOf(id);
@@ -100,7 +100,7 @@ const Events = {
     const noHeal = () => `功德是负的，身体透支着，${this.ITEMS[id].name}也没用。`;   // 拒用句里丹名跟着手里的丹走（2026-12-05 用户令「其他直接修」：回春丹那句原样不变，金疮药/大还丹原先也说「回春丹也没用」）
     if (id === 'huichun') {
       if (debt) return noHeal();
-      const extra = Origins.has(r, 'yaoxiang') ? 1 : 0;  // 药力浑厚：多补 1 条当前命（2026-12-03 用户拍「按推荐改」）；满血时顶不进的部分照孤注邀局「超上限照涨」先例顶进上限
+      const extra = (Origins.has(r, 'yaoxiang') ? 1 : 0) + Talents.count(r, 16);  // 药力浑厚多补1条（2026-12-03 用户拍）+ 药匣多补1条/层（2026-12-10 用户拍 B 案接线，原「+30%」一命制没处安放）；满血时顶不进的部分照孤注邀局「超上限照涨」先例顶进上限
       const mh0 = Talents.maxHp(r), hp0 = r.hp;
       r.maxHpBonus += 1;                                 // 2026-12-03 用户拍「甲」：回血改实打实加命（原「回50%寿命」满血时白吃还谎报，1命人物永无用武之地）
       const after = hp0 + 1 + extra, mh1 = Talents.maxHp(r);
@@ -157,12 +157,12 @@ const Events = {
       id: 'spring', title: '山涧灵泉',
       text: '林间小潭泛着微光，寒气沁人，潭底似有灵砂闪动。',
       choices: [
-        { label: '掬水饮下', fx: r => {
+        { label: '捧水喝', fx: r => {
           const mh = Talents.maxHp(r), h = Math.round(mh * U.randInt(25, 40) / 100);
           r.hp = Math.min(mh, r.hp + h);
           return `清泉入腹，补${h}条命。`;
         } },
-        { label: '汲水携行', fx: r => {
+        { label: '灌壶水带走', fx: r => {
           if (Events.add(r, 'huichun')) return '你灌满水壶，凝成一枚【回春丹】。';
           r.merit += Math.round(30 * Talents.evMult(r));
           return '水壶已满，你收了潭边灵砂，功德 +30。';
@@ -182,7 +182,7 @@ const Events = {
       text: '一位老道坐在青石上打盹，葫芦里酒香四溢。',
       choices: [
         { label: '上前听道', fx: r => Events.randGongfa(r) },
-        { label: '以功德求丹', fx: r => {
+        { label: '花功德买丹', fx: r => {
           if (r.merit < 10) return '功德不足，老道笑着摆了摆手。';
           r.merit -= 10;
           Events.add(r, 'huichun');
@@ -278,7 +278,7 @@ const Events = {
           r.hp = Math.max(1, r.hp - hurt);
           Events.add(r, 'huichun');
           Events.add(r, 'huichun');
-          return `归途中被守园妖鹊啄伤（-${hurt}条命），但得【回春丹】×2。`;
+          return `归途中被看园的妖鹊啄伤（-${hurt}条命），但得【回春丹】×2。`;
         } },
       ],
     },
@@ -301,7 +301,7 @@ const Events = {
       text: '夜色下溪水映着圆月，波光如练，四下寂静。',
       choices: [
         { label: '静坐悟道', fx: r => Events.randGongfa(r) },
-        { label: '掬水洗伤', fx: r => {
+        { label: '捧水洗伤口', fx: r => {
           const mh = Talents.maxHp(r), h = Math.round(mh * 0.25);
           r.hp = Math.min(mh, r.hp + h);
           return `月光似有凉意，补${h}条命。`;
@@ -343,7 +343,7 @@ const Events = {
           }
           const up = U.randInt(3, 6);
           r.pendingJump = Math.min(CONFIG.diffOf(r).layers, r.layer + up);
-          return `风雷相送，扶摇直上 ${up} 层——高处妖物可是一击毙命！`;
+          return `风雷相送，扶摇直上 ${up} 层——高处的妖，一下就能打死你！`;
         } },
       ],
     },
@@ -392,7 +392,7 @@ const Events = {
           r.pendingJump = Math.min(CONFIG.diffOf(r).layers, r.layer + up);
           return `玉简引路，瞬息千里——直上 ${up} 层！`;
         } },
-        { label: '收起玉简慢慢参详', fx: r => {
+        { label: '收起玉简慢慢琢磨', fx: r => {
           r.merit += Math.round(8 * Talents.evMult(r));
           return '符纹入脑，隐隐有成，功德 +8。';
         } },
@@ -464,7 +464,7 @@ const Events = {
       id: 'night_bazaar', cat: 'luck', title: '鬼市地摊',
       text: '深夜的山坳里亮着一排灯笼，摊主个个低着头，钱袋都摆在摊面最显眼的地方。',
       choices: [
-        { label: '以功德易物（-15）', fx: r => {
+        { label: '花功德换东西（-15功德）', fx: r => {
           if (r.merit < 15) return '摊主们头也不抬，你连价都问不动。';
           r.merit -= 15;
           return Equip.gainOrMerit(r, r.layer, '钱货两讫，灯笼下递来一件：');
@@ -566,7 +566,7 @@ const Events = {
       id: 'herb_witch', title: '药妇的秤',
       text: '路旁卖药的老妇支着一杆小秤：「称称？我这秤，称得出你缺什么。」',
       choices: [
-        { label: '买一束药草（-6）', fx: r => {
+        { label: '买一束药草（-6功德）', fx: r => {
           if (r.merit < 6) return '老妇把秤一收：「没钱就别病。」';
           r.merit -= 6;
           if (Events.add(r, 'jinchuang')) return '老妇递来一束捆好的药草，正是【金疮药】。';
@@ -662,7 +662,7 @@ const Events = {
           r.merit += Math.round(180 * Talents.evMult(r));
           return '两条本源进了柜台，当票飘进钱袋。寿命上限 -2——长不回来了，功德 +180。';
         } },
-        { label: '攥紧胸口走人', fx: r => '你捂着胸口出去。老妖在背后笑：「还会回来的。」' },
+        { label: '捂着胸口走人', fx: r => '你捂着胸口出去。老妖在背后笑：「还会回来的。」' },
       ],
     },
     {
@@ -693,7 +693,7 @@ const Events = {
     },
     {
       id: 'zhuanggu', title: '壮骨汤',
-      text: '后厨老妖守着一锅浓汤：「喝了它，骨头扛打——这锅只收灵力，功德不收。」',
+      text: '后厨老妖守着一锅浓汤：「喝了它，骨头扛打。」',
       choices: [
         { label: '喝一碗（灵力 -4）', fx: r => {
           if (r.shenli < 4) return '灵力不够，汤再香也只能咽口水。';
@@ -711,7 +711,7 @@ const Events = {
       cond: r => !r._pawnTag && r.hp >= 4,
       choices: [
         { label: '当3条命换功德', fx: r => {
-          if (r.hp < 4) return '命不够当的（至少留 1 条底命），掌柜把算盘拨回去。';
+          if (r.hp < 4) return '命不够当的（至少留 1 条命），掌柜把算盘拨回去。';
           r.hp -= 3;
           r._pawnTag = true;
           const gain = Math.round(240 * Talents.evMult(r));
@@ -727,7 +727,7 @@ const Events = {
       cond: r => !!r._pawnTag,
       choices: [
         { label: '付5条命赎宝物', fx: r => {
-          if (r.hp < 6) return '命不够赎的（要留 1 条底命），掌柜把红匣扣上了。';
+          if (r.hp < 6) return '命不够赎的（要留 1 条命），掌柜把红匣扣上了。';
           r.hp -= 5;
           r._pawnTag = false;
           const eq = Equip.roll(r.layer + 5, r);

@@ -24,10 +24,11 @@ const Talents = {
     { id: 2,  name: '迅捷',     desc: '攻速提升-随层爆发',               tier: 0, max: 3,
       v: s => `攻速+${Math.round(6 * s)}%` },
     { id: 3,  name: '强体',     desc: '寿命上限 +1（可叠）',           tier: 0, max: 3,
-      v: s => `寿命+${Math.max(1, Math.round(s))}` },
+      v: s => `寿命上限+${Math.max(1, Math.round(s))}` },
     { id: 10, name: '溅射',     desc: '普攻溅射周围妖物',                tier: 0, max: 2,
       v: s => `溅射${Math.round(15 * s)}%` },
-    { id: 19, name: '连刃',     desc: '普攻10%/层概率追击一段',          tier: 0, max: 2 },
+    { id: 19, name: '连刃',     desc: '普攻有概率追击一段（60%伤害）',          tier: 0, max: 2,
+      vfix: n => `追击+${Math.round(10 * n)}%` },
     // ---- 绿阶（tier1）：24层起发力 ----
     { id: 4,  name: '疾风步',   desc: '移速提升-后期爆发',             tier: 1, max: 2,
       v: s => `移速+${Math.round(10 * s)}%` },
@@ -35,12 +36,14 @@ const Talents = {
       v: s => `击杀回${Math.round(4 * s)}条命` },
     { id: 14, name: '灵力充沛', desc: '每层开始多得灵力',              tier: 1, max: 2,
       v: s => `每层+${Math.round(2 * s)}灵力` },
-    { id: 15, name: '贪狼',     desc: '击杀功德 +20%/层',              tier: 1, max: 2 },
-    { id: 18, name: '聚灵',     desc: '击杀30%/层概率+1灵力',          tier: 1, max: 2 },
+    { id: 15, name: '贪狼',     desc: '斩妖时生效',                    tier: 1, max: 2,
+      vfix: n => `击杀功德+${Math.round(20 * n)}%` },
+    { id: 18, name: '聚灵',     desc: '斩妖有概率+1灵力',              tier: 1, max: 2,
+      vfix: n => `回灵概率+${Math.round(30 * n)}%` },
     // ---- 成长天赋（★ 随波蜕变：4/10/18/26 波四道坎，越往后越慢——和成长命格同管线） ----
     { id: 48, name: '狂刀', desc: '攻击随波蜕变', tier: 1, max: 1, growth: true,
       gnames: ['狂刀', '狂刀·二重', '狂刀·三重', '狂刀·极意', '禁忌·狂刀'],
-      gvals: ['攻 +3%', '攻 +7%', '攻 +13%', '攻 +20%', '攻 +30%'],
+      gvals: ['攻击 +3%', '攻击 +7%', '攻击 +13%', '攻击 +20%', '攻击 +30%'],
       gthresholds: [4, 10, 18, 26] },
     { id: 49, name: '铁壁', desc: '每波开始护盾回层-随波蜕变', tier: 1, max: 1, growth: true,
       gnames: ['铁壁', '铁壁·二重', '铁壁·三重', '铁壁·极意', '禁忌·铁壁'],
@@ -64,17 +67,20 @@ const Talents = {
       gthresholds: [4, 10, 18, 26] },
     // ---- 蓝阶（tier2）：平缓成长 ----
     { id: 11, name: '铁骨',     desc: '每波开始，护盾+1层（可叠）',      tier: 2, max: 2 },
-    { id: 13, name: '稳手',     desc: '奖励 +30%',                   tier: 2, max: 2 },
-    { id: 16, name: '药匣',     desc: '回春丹回复 +30%',                 tier: 2, max: 1 },
-    { id: 17, name: '妖骨',     desc: '寿命<30%，每波开始护盾+2层',      tier: 2, max: 1 },
+    { id: 13, name: '稳手',     desc: '清完一波时生效',                 tier: 2, max: 2,
+      vfix: n => `波间奖励+${Math.round(30 * n)}%` },
+    { id: 16, name: '药匣',     desc: '回春丹多补 1 条命',                 tier: 2, max: 1 },
+    { id: 17, name: '妖骨',     desc: '寿命低于30%，每波开始护盾+2层',      tier: 2, max: 1 },
     // ---- 紫阶（tier3）：全程恒定 ----
     { id: 7,  name: '连斩',     desc: '击杀功德 +1',                     tier: 3, max: 1 },
-    { id: 9,  name: '血怒',     desc: '寿命<50% 时伤害 +15%',              tier: 3, max: 1 },
-    { id: 20, name: '荆棘',     desc: '受击反伤 2点/层',                 tier: 3, max: 2 },
+    { id: 9,  name: '血怒',     desc: '寿命低于50%时伤害 +15%',              tier: 3, max: 1 },
+    { id: 20, name: '荆棘',     desc: '挨打时刺伤攻击你的妖',                 tier: 3, max: 2,
+      vfix: n => `反伤+${2 * n}点` },
     { id: 12, name: '余烬',     desc: '事件收益 +20%',                   tier: 3, max: 1 },   // 金降紫（2026-12-02 用户拍「余烬降」；心法共用池 紫 5/金 4/红 1）
     // ---- 金阶（tier4）：前期强，缓降 ----
     { id: 21, name: '杀阵',     desc: '击杀后1.5秒移速+15%',             tier: 4, max: 1 },
-    { id: 22, name: '拾荒',     desc: '宝箱功德 +50%/层',                tier: 4, max: 2 },
+    { id: 22, name: '拾荒',     desc: '开宝箱时生效',                  tier: 4, max: 2,
+      vfix: n => `宝箱功德+${Math.round(50 * n)}%` },
     // ---- 红阶（tier5）：基础值最高，收益递减，100层最难赢 ----
     { id: 23, name: '破军',     desc: '攻击大幅提升-前猛后缓',            tier: 5, max: 2,
       v: s => `攻击+${Math.round(25 * s)}%` },
@@ -90,6 +96,8 @@ const Talents = {
     { id: 34, name: '焰灵', desc: '灼杀爆炸波及周身',       tier: 4, max: 1, cls: 'taoist' },
     { id: 35, name: '天师', desc: '灼烧可多层叠加',         tier: 5, max: 2, cls: 'taoist',
       v: s => `叠${1 + Math.floor(s)}层` },
+    { id: 36, name: '凝气', desc: '符击减速更久',           tier: 1, max: 2, cls: 'taoist',
+      vfix: n => `减速+${(Math.round(4 * n * 10) / 10).toFixed(1)}秒` },   // 心法体系批（2026-12-11）：救冰道「可见不可达」——新 id 不受 30-35 红线约束；生效点 room._chill，见到即止判据随批扩到 36
     // ---- 垃圾卡（赌感稀释：明弱/画饼/双刃。平民池 1/3 概率刷出——垃圾越多，金卡越香，读狗三红越诱人） ----
     { id: 60, name: '小功德', desc: '功德 +8', tier: 0, max: 99, junk: 'weak' },
     { id: 61, name: '磨刀', desc: '攻击 +1%', tier: 0, max: 99, junk: 'weak' },
@@ -97,8 +105,8 @@ const Talents = {
     { id: 63, name: '天命所归', desc: '天道亲女儿，妖物绕行', tier: 4, max: 99, junk: 'pie' },   // 画饼：金阶卡面；实发=最后一关的妖王只剩 1 滴血（2026-12-05 用户拍「只有最后一关生效，BOSS 一滴血强制，牌面不揭晓」——卡面这句不动，生效点 Rogue.tianmingOneHp）
     { id: 64, name: '功德圆满', desc: '功德如山 - +88', tier: 4, max: 99, junk: 'pie' },         // 画饼：实发+8
     { id: 65, name: '富甲一方', desc: '财源滚滚来', tier: 4, max: 99, junk: 'pie' },             // 画饼：实发+3
-    { id: 66, name: '豁出去', desc: '攻 +40%，寿命只剩 1', tier: 3, max: 99, junk: 'edge' },
-    { id: 67, name: '破釜沉舟', desc: '攻 +25%，寿命上限 -3', tier: 3, max: 99, junk: 'edge', capCut: 3 },
+    { id: 66, name: '豁出去', desc: '攻击 +40%，寿命只剩 1 条命', tier: 3, max: 99, junk: 'edge' },
+    { id: 67, name: '破釜沉舟', desc: '攻击 +25%，寿命上限 -3', tier: 3, max: 99, junk: 'edge', capCut: 3 },
     { id: 68, name: '借东风', desc: '移速 +30%，冷却 +30%', tier: 3, max: 99, junk: 'edge' },
     // ---- 反制系（v9.1 词缀妖控场压力的对策位） ----
     { id: 70, name: '净符', desc: '受控时长减半（叠2次减75%，最低25%）', tier: 0, max: 2 },
@@ -106,8 +114,8 @@ const Talents = {
     { id: 72, name: '破甲', desc: '高防妖的减伤对你失效', tier: 3, max: 1 },
     { id: 73, name: '虚弱符', desc: '命中的妖移速 -15%，叠3层', tier: 1, max: 1 },
     // ---- 动态系（每关随机激活一条未拥有天赋，本关有效） ----
-    { id: 74, name: '随缘', desc: '每关随机激活一条天赋（本关有效）', tier: 4, max: 1 },
-    { id: 75, name: '命硬', desc: '寿命上限 +3/层（邪修·仙二代限定）', tier: 6, max: 2, modes: ['lever', 'whale'],
+    { id: 74, name: '随缘', desc: '每关随机激活一条心法（白绿蓝里挑一，本关有效）', tier: 4, max: 1 },
+    { id: 75, name: '命硬', desc: '寿命上限 +3/层（邪修、仙二代限定）', tier: 6, max: 2, modes: ['lever', 'whale'],
       v: s => `寿命上限+${Math.round(3 * s)}` },   // 七彩首条：命是赌本，氪佬吃复活的肉盾盘
     // ---- 转职系天赋（branch 限定：一转后入池，系内三流派共用） ----
     { id: 42, name: '敕令', desc: '技能伤害 +20%',             tier: 3, max: 1, branch: 'fu' },
@@ -116,9 +124,96 @@ const Talents = {
     { id: 45, name: '养鬼', desc: '鬼仆伤害 +30%',             tier: 3, max: 1, branch: 'gui' },
     { id: 46, name: '尸变', desc: '鬼仆抗打 +60%',             tier: 4, max: 1, branch: 'gui' },
     { id: 47, name: '役鬼通神', desc: '鬼仆上限 +1',           tier: 5, max: 1, branch: 'gui' },
+    // ---- 心法体系批新卡（2026-12-11 拍板，批2 技能线 4 张 + 批3 扩线 3 张；id 无冲突，36-41/76-79 留白；红阶 0 张=「全池仅两张」不破）----
+    // 票权同池口径 ~10%（88/879.2，审读修正）：每 10 张真实卡 1 件新体系件，能感知不刷屏
+    { id: 80, name: '灵海', desc: '灵力上限提升',           tier: 3, max: 2,
+      vfix: n => `灵力上限+${12 * n}` },                   // 挂载点 Rogue.shenliCap：+12/层（选后总量+24）
+    { id: 81, name: '鲸吞', desc: '斩妖时生效',             tier: 2, max: 2,
+      vfix: n => `击杀回灵+${n}` },                        // 挂载点 Rogue.gainKill：击杀回灵+1/层（血祭减半照吃，口径顺）
+    { id: 82, name: '满溢', desc: '单次技能杀妖回得更多',    tier: 4, max: 1,
+      vfix: () => `技能杀妖回灵上限+5` },                  // 相对写法（2.1 裁决：写+5不写「提升至10」）；挂载点 room._skillSlLeft=Talents.skillKillCap
+    { id: 83, name: '符爆', desc: '撒火符可暴击（双倍伤害）', tier: 3, max: 1,
+      vfix: n => `技能暴击+${15 * n}%` },                  // 挂载点 room._skillDetonate _rollCrit：(S.crit||0)+0.15×count(83)；2026-12-11 拍板：技能线满配快侧超带 20→15
+    { id: 84, name: '凛冬', desc: '对减速或冻结的妖伤害+20%', tier: 3, max: 1 },   // 冰线体系件（挂 SYS.bing 计数；不带 cls=不入符系本命「见到即止」口径，那条线按拍板只到 36）——挂载点 room._dealDamage 新乘区（与寒髓 1.25 独立叠乘）
+    { id: 85, name: '雷枢', desc: '落雷伤害+50%',           tier: 2, max: 1 },   // 雷线体系件（挂 SYS.lei 计数，同上不带 cls）——挂载点 room._skillDetonate 五雷落雷 ×1.5
+    { id: 86, name: '香火情', desc: '透支利息改扣功德 - 100功德抵1条命', tier: 3, max: 1, modes: ['lever'] },   // 财·邪修（批3钩子b 唯一载体，招财觉醒不重复送=双门去一）；挂载点 room._debtInterest
   ],
   CLS_TAG: { taoist: '符' },
   FILLER: { id: 0, name: '香火缘', desc: '功德 +30', max: 99 },
+
+  // ---- 体系 SYS 总表（批1-6 合流版：两套 API 归一，同时供卡面缀/行囊计数/觉醒判定三处用，审读§1.6）----
+  // 计数口径=心法+功法+转职流派按「种类」合算（利刃×3=1件）；n=觉醒门槛（刃道单例外 4——11 件心法，N=3 会人人第 2-3 手觉醒；雷 2；余线 3，讨论稿 5.2 唯一被动清单）
+  // 线名只出现在觉醒弹窗/浮字/行囊置顶三处；卡面缀用 sys 单字（2.3 裁决：不用线名，「万法」与卡「万法归一」同族）；鬼线整批随批4 可砍不上表
+  SYS: {
+    huo: { sys: '火', name: '火道', awaken: '燎原', color: '#ff7043', n: 3,
+      tids: [31, 32, 34, 35], gongfa: ['guihuo'], branch: ['longhu'],
+      pass: '烧死的妖爆炸0.6倍攻（持焰灵0.9倍、范围更大）；延烧点燃不重置灼烧时长' },
+    bing: { sys: '冰', name: '冰道', awaken: '冰葬', color: '#6ab4f0', n: 3,
+      tids: [30, 36, 84], gongfa: ['hansui', 'bingpo', 'dizhen'], branch: ['beiming'],
+      pass: '冻结或定身中的妖被杀时碎裂：炸0.8倍攻，命中的妖减速60%持续1.5秒' },
+    lei: { sys: '雷', name: '雷道', awaken: '雷链', color: '#c8a2ff', n: 2,
+      tids: [33, 85], gongfa: ['lianzhu'], branch: ['tianshi'],
+      pass: '五雷落雷向最近的妖弹跳，弹跳伤害为落雷的60%，最多弹3跳' },
+    ren: { sys: '刃', name: '刃道', awaken: '剑意', color: '#e6eaf4', n: 4,
+      tids: [1, 2, 10, 19, 9, 23, 48, 50, 21, 72], gongfa: ['jianmang'], branch: [],
+      pass: '溅射、追击、剑芒互为触发源：被溅射过的妖本波追击率+50%，追击触发溅射，剑芒弹射目标同吃溅射标记' },
+    shu: { sys: '术', name: '术道', awaken: '法力洪流', color: '#ffd166', n: 3,
+      tids: [14, 18, 42, 43, 44, 80, 81, 82, 83], gongfa: ['jianxin', 'yushuang', 'sanwei'], branch: [],
+      pass: '技能杀妖回灵上限×2（乘当前值）；觉醒当场返还10灵力' },
+    dun: { sys: '盾', name: '盾道', awaken: '以盾为刃', color: '#7de89a', n: 3,
+      tids: [20, 11, 17, 49], gongfa: ['jinzhao', 'jiali', 'guixi'], branch: [],
+      pass: '护盾存在时技能伤害+20%；反伤改走伤害结算链（可暴击、可点燃）；盾破瞬间炸一圈（1倍攻）' },
+    cai: { sys: '财', name: '财道', awaken: '招财', color: '#ffe66d', n: 3,
+      tids: [15, 51, 22, 12, 7, 13, 86], gongfa: [], branch: [],
+      pass: '每波开始斩妖功德+60%，持续到本波首次挨打' },
+    ming: { sys: '命', name: '命道', awaken: '向死而生', color: '#ff6b81', n: 3,
+      tids: [3, 5, 53, 16, 75], gongfa: ['tuna', 'shixue', 'xueji'], branch: [],
+      pass: '寿命低于30%时伤害+25%、每波开始护盾+2' },
+  },
+  _sysMap: null, _gSysMap: null,
+  sysOf(id) {                                          // 卡 id → 线 key（卡面阶名缀用）
+    if (!this._sysMap) {
+      this._sysMap = {};
+      for (const k in this.SYS) for (const tid of this.SYS[k].tids) this._sysMap[tid] = k;
+    }
+    return this._sysMap[id] || null;
+  },
+  gongfaSys(key) {                                     // 功法 key → 线 key（功法名缀用）
+    if (!this._gSysMap) {
+      this._gSysMap = {};
+      for (const k in this.SYS) for (const g of this.SYS[k].gongfa) this._gSysMap[g] = k;
+    }
+    return this._gSysMap[key] || null;
+  },
+  sysCount(run, key) {                                 // 读数函数：种类合算（心法+功法+转职流派，利刃×3=1件）；随缘临时心法计入（count 口径）
+    const S = this.SYS[key];
+    if (!S || !run) return 0;
+    let n = 0;
+    for (const id of S.tids) if (this.count(run, id) > 0) n++;
+    for (const g of S.gongfa) if (Events.has(run, g)) n++;
+    for (const b of S.branch) if (run.branch1 === 'fu' && run.branch2 === b) n++;
+    return n;
+  },
+  // 帽阶梯（讨论稿 2.1 四态）：5（现底盘）→ +2（术道觉醒前台阶：持有术道系件即抬，5→7）→ +5（新卡满溢，相对写法）→ ×2（法力洪流觉醒，乘当前值）
+  // 帽本身永不废除（2026-12-09 用户拍防怪海永动闸）；取值点 room._skillDetonate（原 room.js:1466）
+  skillKillCap(run) {
+    const lit = this.sysCount(run, 'shu') >= 1;
+    const awake = !!(run._awakened && run._awakened.shu);
+    return (CONFIG.ROGUE.SKILL_KILL_SHENLI_CAP + (lit ? 2 : 0) + 5 * this.count(run, 82)) * (awake ? 2 : 1);
+  },
+  _sysCheck(run) {                                     // 觉醒判定挂 onPick 后（批2）：达标→置缓存+入队，房间台空时弹窗（台空消费在 room.update）
+    for (const k in this.SYS) {
+      const S = this.SYS[k];
+      if (!S.n) continue;                              // 门槛 0=只计数不成形（本表现无此线，留作开关）
+      if (run._awakened && run._awakened[k]) continue;
+      if (this.sysCount(run, k) >= S.n) {
+        run._awakened = run._awakened || {};
+        run._awakened[k] = true;
+        run._awakenQ = run._awakenQ || [];
+        run._awakenQ.push(k);                          // 局内一次性事件不落盘，每局重新养
+      }
+    }
+  },
 
   byId(id) { return this.DATA.find(t => t.id === id); },
 
@@ -137,13 +232,18 @@ const Talents = {
     return { ...t, tier: 1 + s, name: t.gnames[s], desc: t.gvals[s] };
   },
 
-  // ---- 卡面真数值：本层/终关实际收益（无 v 的天赋为定值，desc 即实值不骗人） ----
-  // 显示的是「选了这张之后」的总量（当前层数+1），和实际生效的 stack() 同一个公式——
+  // ---- 卡面真数值：本层/终关实际收益（无 v/vfix 的天赋为定值，desc 即实值不骗人） ----
+  // 显示的是「选了之后」的总量（当前层数+1），和实际生效的 stack() 同一个公式——
   // 原先只传每层倍率，利刃叠到第3层卡面仍写第1层的数，玩家会严重低估叠加价值（2026-12-02 实测）
-  cardText(t, run) {
-    if (!t.v || !run) return null;
+  // vfix（2026-12-10 拍板）：可叠定值卡的平级钩子，入参 n=选后总层数（与 v 的 count+1 同语义），不走深度曲线，
+  //   值=各自公式自贡献（荆棘不含铁蒺藜、贪狼不含装备命格乘区、稳手不含心魔誓言——词单14「仅天赋自贡献」）；
+  //   curMode=行囊查询的「当前层数」口径（卡面默认选后总量 count+1，行囊直接复用会系统性超报一层——2026-12-10 审读口径坑）
+  cardText(t, run, curMode) {
+    if (!run) return null;
+    if (t.vfix) return [t.vfix(this.count(run, t.id) + 1)];
+    if (!t.v) return null;
     const H = this.horizon(run);
-    const n = this.count(run, t.id) + 1;               // 拿后总层数：卡面说总量，不说增量
+    const n = this.count(run, t.id) + (curMode ? 0 : 1);   // 拿后总层数：卡面说总量，不说增量
     const cur = t.v(this.depth(t, run.layer || 1, H) * n);
     const fin = t.v(this.depth(t, H, H) * n);
     return cur === fin ? [cur] : [cur, fin];
@@ -179,7 +279,8 @@ const Talents = {
   // 三选一：按品阶加权抽（同次不重复；未达上限的已解锁天赋入池，职业本命/系天赋按限定过滤；不足用香火缘填充）
   // 档位开门（2026-12-02 用户令，命格同一把尺）：白绿蓝开局全有，紫/金/红打过关底妖王逐档解锁（Save.tierOpen）——
   //   原先查的是手写名单 BASE_TALENTS，名单写定后新加的 26 张心法（成长心法/破军/净符/铁骨…）一张都进不了池
-  // 垃圾稀释：第 2/3 张有 1/3 概率刷垃圾卡（明弱/画饼/双刃）——垃圾越多金卡越香，读狗三红越诱人
+  // 垃圾稀释：第 2/3 张有 1/3 概率刷垃圾卡（明弱/画饼/双刃）——垃圾越多金卡越香，读狗三红越诱人；
+  //   首手免垃圾（2026-12-10 拍板）：第一手是学习密度最高的一手，整手不掷垃圾（学而不厌的补抽第 4 卡同属首手、同免）
   draw3(run) {
     const pool = this.DATA.filter(t =>
       (t.junk || t.branch || Save.tierOpen(t.tier)) && this.count(run, t.id) < t.max &&   // 转职系天赋只认转职、不设档位门（转职本身就是要让人看见的奖励）
@@ -187,10 +288,12 @@ const Talents = {
       (!t.eliteOnly || run.layer >= CONFIG.diffOf(run).curve.eliteAt) &&
       (!t.modes || t.modes.includes(run.mode)) &&   // 模式限定天赋：七彩命硬只进读狗/氪佬池
       (!t.capCut || this.maxHp(run) > t.capCut));   // 上限不够扣不上桌（用户拍A 2026-11-27）：破釜沉舟-3在寿命上限≤3时=空代价，不进池（含垃圾稀释路径，同一pool）
+    const firstHand = !Object.keys(run.talents).length;   // 首手判据=一条心法都还没拿（首手内连升/学而不厌的后续 draw3 同判）
+    const fuFirst = !run.trial && firstHand && !Save.data.unlocks.fuFirstHandDone;   // 存档首局豁免窗口：本命硬保底保留现状一次（教学锚点最需要的地方），过后落盘置真走新规
     const picks = [];
     let guard = 0;
     while (picks.length < 3 && pool.length && guard++ < 12) {
-      if (picks.length > 0 && Math.random() < 0.33) {   // 垃圾稀释（首张保底位不出垃圾）
+      if (picks.length > 0 && !firstHand && Math.random() < 0.33) {   // 垃圾稀释（首张保底位不出垃圾；首手整手免——2026-12-10 拍板）
         const junk = pool.filter(t => t.junk);
         if (junk.length) { picks.push(U.pick(junk)); continue; }
       }
@@ -201,27 +304,68 @@ const Talents = {
       for (let i = 0; i < bag.length; i++) { x -= ws[i]; if (x <= 0) { idx = i; break; } }
       picks.push(bag.splice(idx, 1)[0]);
     }
-    // 刚解锁那一档掷定的心法（2026-12-02 用户「解锁都提示」）：下一局头一次心法三选一必出它。放在首张位——
-    // 垃圾稀释只碰第 2/3 张、本命线保底换的是末张，都碰不到它；试炼局不消耗这次保底
-    const ft = !run.trial && !Object.keys(run.talents).length ? this.byId(Save.data.unlocks.freshTalent) : null;
+    // 刚解锁那一档掷定的心法（2026-12-02 用户「解锁都提示」）：三选一必出它，放在首张位——
+    // 垃圾稀释只碰第 2/3 张、本命线保底换的是末张，都碰不到它；试炼局不消耗这次保底。
+    // 同局连破两档不再互相覆盖（2026-12-10 拍板⑪）：掷定全进 freshQ 队列，逐手逐张兑现（任一手都吃，每张都弹「已解锁新心法」）；
+    // 队列空了退回旧 freshTalent 单值字段且保持现状语义（只在首手兑，旧档兼容）；消费即清，语义与现状「清存档+置 _freshTalentShown」一致
+    const uq = Save.data.unlocks;
+    const qTop = (uq.freshQ && uq.freshQ.length) ? uq.freshQ[0] : 0;
+    const ftId = qTop || (firstHand ? uq.freshTalent : 0);
+    const ft = !run.trial && ftId ? this.byId(ftId) : null;
     if (ft && pool.includes(ft)) {
       const i = picks.indexOf(ft);
       if (i < 0) picks[0] = ft; else if (i > 0) { picks[i] = picks[0]; picks[0] = ft; }
-      Save.data.unlocks.freshTalent = 0; Save.saveUnlocks();   // 兑现过了才清
+      if (qTop) { uq.freshQ.shift(); if (!uq.freshQ.length) uq.freshTalent = 0; }   // 队尾吃空顺手清镜像字段，防旧字段二次兑现
+      else uq.freshTalent = 0;
+      Save.saveUnlocks();                                       // 兑现过了才清
       run._freshTalentShown = ft.id;                            // 弹窗据此报一句「已解锁新心法」（room.update 建弹窗时取走）
     }
-    // 开局保底本命线：本局第一手必含一条本职业本命线（构筑身份从第一手开始，不是第5层）
-    if (!Object.keys(run.talents).length && !picks.some(p => p.cls === run.cls)) {
+    // 开局保底本命线（2026-12-10 拍板改「见到即止」）：
+    //   首手只在存档首局豁免窗口内保留现状硬塞（教学锚点），freshTalent 在场的手让位（解锁必见到优先，拍板去重⑨）；
+    //   其余首手不硬塞；第二手起本局还没见过符系卡面（_fuSeen）才末槽补一条，见到即止（一局至多兑现一次）；
+    //   兜底：六符全满 cp 为空=落空不补偿（与现状保底语义一致）
+    let fuSlot = -1;                                            // 本命补抽占的槽位（防与转职保底互踩，见下）
+    if (firstHand) {
+      if (fuFirst && !ft && !picks.some(p => p.cls === run.cls)) {
+        const cp = this.DATA.filter(t => t.cls === run.cls &&
+          Save.tierOpen(t.tier) && this.count(run, t.id) < t.max);
+        if (cp.length) picks.length ? picks[picks.length - 1] = U.pick(cp) : picks.push(U.pick(cp));
+      }
+    } else if (!run._fuSeen && !picks.some(p => p.cls === run.cls)) {
       const cp = this.DATA.filter(t => t.cls === run.cls &&
         Save.tierOpen(t.tier) && this.count(run, t.id) < t.max);
-      if (cp.length) picks.length ? picks[picks.length - 1] = U.pick(cp) : picks.push(U.pick(cp));
+      if (cp.length) {
+        if (picks.length) { fuSlot = picks.length - 1; picks[fuSlot] = U.pick(cp); }
+        else { picks.push(U.pick(cp)); fuSlot = 0; }
+      }
     }
-    // 转职保底：转职后三选一必含一条本系天赋（有得选时）——转职要"看得见"
+    // 转职保底：转职后三选一必含一条本系天赋（有得选时）——转职要"看得见"。
+    //   落位互踩防护（2026-12-10 拍板⑩：转职保底本身不改案，只别踩坏本命保底）：默认末槽（现状语义）；
+    //   fu 补抽刚占的槽让位（退一位）；本命「见到即止」还没兑现的手（_fuSeen 未立）不把在场符卡刷掉；
+    //   都退无可退就追加一条（后面 FILLER 只补空位，不会覆盖）
     if (run.branch1 && !picks.some(p => p.branch === run.branch1)) {
       const bp = this.DATA.filter(t => t.branch === run.branch1 && this.count(run, t.id) < t.max);
-      if (bp.length) picks.length ? picks[picks.length - 1] = U.pick(bp) : picks.push(U.pick(bp));
+      if (bp.length) {
+        const cands = [];
+        if (picks.length) cands.push(picks.length - 1);
+        if (picks.length > 1) cands.push(picks.length - 2);
+        cands.push(picks.length);                     // 追加位
+        let slot = -2;
+        for (const s of cands) {
+          if (s === fuSlot) continue;                 // fu 刚落的槽：换位
+          if (s < picks.length && !run._fuSeen && picks[s].cls === run.cls) continue;   // 符卡在场且保底未兑现：别刷掉
+          slot = s; break;
+        }
+        if (slot >= 0 && slot < picks.length) picks[slot] = U.pick(bp);
+        else picks.push(U.pick(bp));
+      }
     }
     while (picks.length < 3) picks.push(this.FILLER);
+    // 「见到」口径=卡面曝光即算（2026-12-10 拍板⑬）：picks 里出现任一符系卡（id30-36：自然出现/freshTalent/本命补抽都算；36=凝气随批3 扩进口径，
+    // 否则「见到即止」对凝气失效=本命保底多空转——案甲§8 落地细节）就记已见，不要求选中
+    if (!run._fuSeen && picks.some(p => p.id >= 30 && p.id <= 36)) run._fuSeen = true;
+    // 存档首局豁免只此一次：首手组完即置真落盘，下一个存档局的首手起走「见到即止」新规
+    if (fuFirst) { Save.data.unlocks.fuFirstHandDone = 1; Save.saveUnlocks(); }
     return picks;
   },
 
@@ -243,8 +387,7 @@ const Talents = {
     if (this.count(run, 21) > 0 && run._slaughterT && performance.now() - run._slaughterT < 1500) m *= 1.15;   // 杀阵
     if (run._shenxingLayer === run.layer) m *= 1.2;              // 神行符：本关+20%，跨关自动失效
     m *= 1 - (Equip.stats(run).yaoSpeed || 0) / 100;             // 妖咒反噬：移速-%
-    if (this.count(run, 52)) m *= [1.03, 1.08, 1.14, 1.2, 1.28][this.gstage(run, 52)];   // 影足（成长）
-    if (Origins.has(run, 'jiyingG')) m *= [1.04, 1.08, 1.13, 1.19, 1.26][Origins.gstage(run, 'jiyingG')];   // 疾影（成长命格）：移速 +%
+    if (this.count(run, 52)) m *= [1.03, 1.08, 1.14, 1.2, 1.28][this.gstage(run, 52)];   // 影足（成长）——疾影已并入 Origins.speedMult，不再二次相乘（2026-12-10 修平方）
     if (this.count(run, 68)) m *= 1.3;                          // 借东风（双刃）
     return m;
   },
@@ -292,6 +435,7 @@ const Talents = {
     if (Origins.has(run, 'tiegu')) n += 1;                         // 命格·铁骨凡胎
     if (this.count(run, 11)) n += this.count(run, 11);             // 天赋·铁骨：+1层/层
     if (this.count(run, 17) > 0 && run.hp < this.maxHp(run) * 0.3) n += 2;   // 天赋·妖骨：寿命<30% +2层
+    if (run._awakened && run._awakened.ming && run.hp < this.maxHp(run) * 0.3) n += 2;   // 向死而生（命道觉醒，批3）：寿命<30% 每波开始护盾+2（阈值族对齐妖骨 30%）
     if (this.count(run, 49)) n += [1, 1, 2, 2, 3][this.gstage(run, 49)];     // 天赋·铁壁（成长）
     n += (Equip.stats(run).trWaveShield || 0);                     // 宝物·舍利子（2026-12-09 一物一效）
     return n;
@@ -314,6 +458,7 @@ const Talents = {
     if (id === 65) run.merit += 3;                    // 富甲一方（画饼：实发3）
     if (id === 66) run.hp = 1;                        // 押上全部（双刃）：梭哈到只剩1心
     if (id === 67) run.hp = Math.min(run.hp, this.maxHp(run));   // 破釜沉舟（双刃）：上限-3跟着掉命，不白送
+    this._sysCheck(run);                              // 觉醒判定挂 onPick 后（批2）：达标→置缓存+入队（房间台空时弹窗；卸卡不存在=无需撤销）
   },
   maxHp(run) {
     const eq = Equip.stats(run);
@@ -321,8 +466,7 @@ const Talents = {
     return Math.max(1, Math.round((CONFIG.ROGUE.MODES[run.mode].hearts + run.maxHpBonus + (this.count(run, 3) ? Math.max(1, Math.round(this.stack(run, 3))) : 0) + (Events.has(run, 'jingang') ? 2 : 0) + Origins.hpFlat(run) + (this.count(run, 53) ? this.gstage(run, 53) + 1 : 0) + 3 * this.stack(run, 75) - loanCut - 3 * this.count(run, 67)) * (1 - (eq.yaoMaxHpCut || 0) / 100)));   // v9.5：基础心=难度分化；强体+1心/层，金刚+2心，心火（成长）拿到手+1心、随波再+心（2026-12-02 用户定，原首阶+0），命硬+3心/层（七彩·读狗氪佬限定）；破釜沉舟-3（1心制下受伤+%是空代价，2026-11-27改真代价）；下限1；强体选过至少算 +1（2026-12-02 用户令修：凡间第1-2关选第一张，卡面写寿命+1、上限实际 10→10——乘出来的数不到半条被四舍五入吃掉；现在和卡面 cardText 同一个公式 Math.max(1, round(stack))）；eq.hpFlat 退役（12-04 用户拍「装备不能给寿命」，装备盾改耐久掉了不回）
   },
   atk(run) {
-    let a = heroAtk(run.cls, run.lv) * this.atkMult(run);
-    if (Origins.has(run, 'potongG')) a *= [1.03, 1.07, 1.12, 1.18, 1.28][Origins.gstage(run, 'potongG')];   // 破铜（成长命格）：攻击 +% 随蜕变放大
+    let a = heroAtk(run.cls, run.lv) * this.atkMult(run);   // 破铜已并入 Origins.atkMult（2026-12-10 修平方乘算：卡面+28%就是+28%，不再二次相乘）
     if (this.bloodRage(run) && run.hp < this.maxHp(run) * 0.5) a *= 1.15;
     a *= 1 + 0.25 * this.stack(run, 23);              // 破军（红）：基础值高，随深度衰减
     const md = CONFIG.ROGUE.MODES[run.mode];

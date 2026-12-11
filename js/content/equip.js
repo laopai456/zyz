@@ -20,7 +20,7 @@ const Equip = {
     cutPct:    { name: '护盾耐久', fmt: v => `护盾耐久 +${Equip.shieldLayers(v)}层` },   // 1心制下受伤-%是空词条，2026-11-27转护盾（键名留旧防存档迁移）；2026-12-04 每波回盾改耐久盾
     cdPct:     { name: '冷却', fmt: v => `技能冷却 -${v}%` },
     atkIntPct: { name: '攻速', fmt: v => `攻速 +${v}%` },
-    gainPct:   { name: '功德', fmt: v => `功德获取 +${v}%` },
+    gainPct:   { name: '功德', fmt: v => `击杀功德获取 +${v}%` },
     vamp:      { name: '借寿', fmt: v => `击杀借寿 +${v}` },
     ccRes:     { name: '抗性', fmt: v => `受控时长 -${v}%` },
     // 宝物谱四键（2026-12-09 一物一效）：卡面句沿用天赋卡现役措辞（每层+N灵力/受击反伤/每波回盾），不新造词
@@ -69,7 +69,7 @@ const Equip = {
     { curse: 'yaoMaxHpCut', bonus: 'atkPct',    cname: '虚弱', cfmt: v => `虚弱：寿命上限 -${v}%` },
     { curse: 'yaoSpeed',    bonus: 'atkIntPct', cname: '迟缓', cfmt: v => `迟缓：移速 -${v}%` },
     { curse: 'yaoCd',       bonus: 'atkPct',    cname: '硬直', cfmt: v => `硬直：技能冷却 +${v}%` },
-    { curse: 'yaoGain',     bonus: 'gainPct',   cname: '厄运', cfmt: v => `厄运：功德获取 -${v}%` },
+    { curse: 'yaoGain',     bonus: 'gainPct',   cname: '厄运', cfmt: v => `厄运：击杀功德获取 -${v}%` },
     { curse: 'yaoShenli',   bonus: 'vamp',      cname: '贪婪', cfmt: v => `贪婪：每杀灵力 -${v}` },
   ],
   // 命名素材
@@ -201,13 +201,13 @@ const Equip = {
       : (!cur || this.score(item) > this.score(cur));
     if (up) {
       this.putOn(r, item);
-      return `${text}拾获【${item.name}】并装备（${this.affixText(item)}）。`;
+      return `${text}捡到【${item.name}】并装备（${this.affixText(item)}）。`;
     }
     const m = 8 * (item.tier + 1);
     r.merit += m;
     if (item.tKey) (r._trSeen = r._trSeen || []).push(item.tKey);
     const sameT = isTr && cur && cur.tKey === item.tKey;
-    return `${text}拾获【${item.name}】，${sameT ? '身上已有这件宝物' : '同槽已有更强者'}，折作功德 +${m}。`;
+    return `${text}捡到【${item.name}】，${sameT ? '身上已有这件宝物' : '身上已经有更好的了'}，折成功德 +${m}。`;
   },
 
   // 读狗押局「加注抬阶」：品阶+1 重掷词条（槽位与名号不动；词条按新品阶同 roll 口径重掷，含妖咒掷取）

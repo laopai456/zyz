@@ -182,7 +182,16 @@ const CONFIG = {
     MOBS_PER_ROOM: [3, 5],   // (已废弃，被讨伐配额制取代，留作兼容)
     XP_PER_KILL: 8, MERIT_PER_KILL: 1, SHENLI_PER_KILL: 1, SHENLI_CAP: 20, SHENLI_CAP_PER_LV: 2,
     SKILL_SHENLI: 10,                     // 技能一次吃灵力（2026-12-03 用户定「一次10灵力」：手动长按=周身爆一圈必收，自动放也收；CD只管自动放的节奏，灵力不够=哑火）
-    SKILL_KILL_SHENLI_CAP: 5,             // 单次技能击杀回灵上限（2026-12-09 用户拍：防邪修怪海一波技能回满灵力无限连放）
+    SKILL_KILL_SHENLI_CAP: 5,             // 单次技能击杀回灵上限（2026-12-09 用户拍：防邪修怪海一波技能回满灵力无限连放）——帽阶梯四态见 Talents.skillKillCap
+    // ---- 心法体系批（2026-12-11 拍板落地）：邪修经济钩子常量 + 后期利息递增 ----
+    DEBT_INTEREST_BASE: 1,                // 透支利息：波 1-15 每波 1 条命（现状口径原样）
+    DEBT_INTEREST_LATE: 2,                // 波 16 起每波 2 条命（2026-12-11 用户拍：后期利息递增对冲两清——只动透支利息这一道，典当契/借据不动）
+    DEBT_INTEREST_LATE_WAVE: 16,
+    LEVER_PAYOFF_COST: 250,               // 功德两清：关6 起总台一次性档的功德价（≈剩余约 12 波利息的功德定价；此后每波透支利息不再扣，本局一次，重开新局重置）
+    FREE_INTEREST_KILLS: 15,              // 连杀免息（批3钩子a，lever 常驻全局判定）：开波 15 秒内杀满 15 只→当场冲销当波利息（免息按当波利息全额冲）
+    FREE_INTEREST_SECS: 15,
+    XIANGQING_RATE: 100,                  // 香火情（批3新卡86）：透支利息改扣功德，100功德抵1条命（功德不足照扣，默认自动）
+    JIUSHI_RATE: 0.05,                    // 九世好人（金命格，2026-12-11 用户拍「九世好人，攻击力等于功德」）：每100已赚功德攻击+5%（口径=CONFIG.meritEarned 与两清/香火情同款；直译「攻击=功德值」前期0攻不可玩，此系数为拍板换算）
     ELITE_WIN: { merit: 25, shenli: 3 },               // （缚妖阵已退役，字段留作兼容）
     ELITE_LOSE_PENALTY: 20,
     ELITE_TEACH: { bonusMerit: 45, bonusShenli: 3 },
@@ -211,9 +220,9 @@ const CONFIG = {
 
     // ---------------- 模式（选职业后选，妖物强度与收益各不同） ----------------
     MODES: {
-      normal: { name: '散修', mobMult: 1,  spawnMult: 1,   tag: '中等', hearts: 1,  desc: '飞升是一种智慧', deathLine: '你永远赚不到认知以外的钱' },
-      whale:  { name: '仙二代', mobMult: 3, spawnMult: 0.7, mobSpd: 0.75, fieldN: 5, tag: '简单', hearts: 10, waveFull: true, desc: '误闯仙家', note: '** 开局送三件宝物 - 行囊塞满丹符', deathLine: '无非氪得不够多罢了' },   // 每波重置满命（2026-11-30 用户拍）；fieldN=同屏下限显式化（2026-12-04 修「layer≤2压3」条款误伤后各模式都走自家字段）；note=选人卡注脚两颗星（2026-12-04 用户拍；开局三连抽=三件自动上身，无品阶保底所以不写「高级」；2026-12-06 用户拍「最省事」：三件里固定一件落在宝物槽，「宝物」页开局不空；2026-12-09 用户拍「写」：行囊塞满随 fillWhaleBag 上线补进卡面）
-      lever:  { name: '邪修', mobMult: 2, spawnMult: 2.1, quotaGrowth: 1.05, mobSpd: 1.4, atkIntMult: 0.6, fieldN: 16, capAdd: 12, xpMult: 0.35, tag: '地狱', rewardMult: 3, hearts: 20, empty: true, startMerit: -99999, atkMult: 2.5, desc: '老实修仙，很无趣吧？', note: '* 开局送高级宝物一件', deathLine: '天宫风好大，我好冷', deathLines: ['天宫风好大，我好冷', '不是修仙害了你，是这个乱世害了你啊。', '事到如今，最对不起的就是家人'], deathLinesSea: ['今天炼体，明天渡劫', '赢了位列仙班，输了地府上班'] },   // 三模式人设（2026-12-04 用户两拍：怪「移动快/血量少/讨伐多/蜂拥而至/攻击频次高」=风浪越大鱼越贵；2026-12-09 用户拍：xpMult 0.35 防怪海50级搬空牌库，前轻后重关1=10渐进到16+，借寿每波封顶2条）：怪速×1.4/血×2（刀补2.5×后≈0.8×等效）/配额2.1底×1.05^波/攻频×0.6咬得勤/20实心=血=赌桌唯一的钱（关末不回满）/欠债-99999进场且永远还不清/开局送高级宝物一件（固定宝物槽）/每波透支利息1条命
+      normal: { name: '散修', mobMult: 1,  spawnMult: 1,   tag: '中等', hearts: 1,  desc: '飞升是一种智慧', deathLine: '她说：你是个好人' },
+      whale:  { name: '仙二代', mobMult: 3, spawnMult: 0.7, mobSpd: 0.75, fieldN: 5, tag: '简单', hearts: 10, waveFull: true, desc: '误闯仙家', note: '** 开局送三件宝物 - 行囊塞满丹符', deathLine: '不过是些许风霜罢了' },   // 每波重置满命（2026-11-30 用户拍）；fieldN=同屏下限显式化（2026-12-04 修「layer≤2压3」条款误伤后各模式都走自家字段）；note=选人卡注脚两颗星（2026-12-04 用户拍；开局三连抽=三件自动上身，无品阶保底所以不写「高级」；2026-12-06 用户拍「最省事」：三件里固定一件落在宝物槽，「宝物」页开局不空；2026-12-09 用户拍「写」：行囊塞满随 fillWhaleBag 上线补进卡面）
+      lever:  { name: '邪修', mobMult: 2, spawnMult: 2.1, quotaGrowth: 1.05, mobSpd: 1.4, atkIntMult: 0.6, fieldN: 16, capAdd: 12, xpMult: 0.35, tag: '地狱', rewardMult: 3, hearts: 20, empty: true, startMerit: -99999, atkMult: 2.5, desc: '老实修仙，很枯燥吧？', note: '* 开局送高级宝物一件', deathLine: '天宫风好大，我好冷', deathLines: ['天宫风好大，我好冷', '不是修仙害了你，是这个乱世害了你啊。', '事到如今，最对不起的就是家人'], deathLinesSea: ['今天炼体，明天渡劫', '赢了位列仙班，输了地府上班'] },   // 三模式人设（2026-12-04 用户两拍：怪「移动快/血量少/讨伐多/蜂拥而至/攻击频次高」=风浪越大鱼越贵；2026-12-09 用户拍：xpMult 0.35 防怪海50级搬空牌库，前轻后重关1=10渐进到16+，借寿每波封顶2条）：怪速×1.4/血×2（刀补2.5×后≈0.8×等效）/配额2.1底×1.05^波/攻频×0.6咬得勤/20实心=血=赌桌唯一的钱（关末不回满）/欠债-99999进场且永远还不清/开局送高级宝物一件（固定宝物槽）/每波透支利息1条命
     },
     CONTRACTS: {                          // 读狗桌上的三份契（用户定：过第一关才弹三选一，签了这局不反悔；普通模式不碰）
       pawn:     { name: '典当契', meritGain: 200, itemTier: 2, waveHpCost: 1, desc: ['当场拿200功德，送一件上品宝物', '代价：每波开始还1条命（最后一条不收，借寿补得回来）'] },
@@ -252,14 +261,14 @@ const CONFIG = {
     // 仙二代专属十关名（2026-12-01 用户逐字拍定；）
     STAGE_NAMES_WHALE: {
       1: '懂不懂仙二代的含金量',
-      2: '我不吃龙肉',
+      2: '我避他锋芒？',
       3: '我想要，我得到',
       4: '渡劫只是见我的门槛',
       5: '重铸仙门荣光，我义不容辞',
       6: '我对修仙没有兴趣',
-      7: '你凭什么否定我家三百代人努力',
+      7: '我的起点，你的终点',
       8: '前途，很贵吗',
-      9: '我避他锋芒？',
+      9: '能走到这一步，很辛苦吧',
       10: '我能走到今天，全靠我自己',
     },
   },
@@ -277,19 +286,19 @@ const CONFIG = {
       fu:  { name: '符修', color: '#ffd166',
              desc: { taoist: '符纳火雷冰，二转择符道流派' } },
       gui: { name: '鬼仙', color: '#9be8d8',
-             desc: { taoist: '身后幽灵撕咬妖物（撒符退役）' } },
+             desc: { taoist: '身后幽灵帮你撕咬妖物' } },
     },
     // 二转流派（按系；fu 流派修饰符：mult=技能倍率加成 / crit=暴击率 / freeze=定身秒 / spread=灼杀蔓延）
     SCHOOLS: {
       fu: [
         { id: 'longhu',  name: '火符·龙虎', color: '#ff7043', desc: '符击点燃，灼杀蔓延火势', mult: 0, crit: 0, freeze: 0, spread: true },
         { id: 'tianshi', name: '雷符·天师', color: '#c8a2ff', desc: '落雷直伤+30%，暴击20%双倍', mult: 0.3, crit: 0.2, freeze: 0, spread: false },
-        { id: 'beiming', name: '冰符·北冥', color: '#6ab4f0', desc: '蓝符命中冰冻，冻住的挨打更痛（妖王减半）', mult: -0.2, crit: 0, freeze: 1.5, spread: false },
+        { id: 'beiming', name: '冰符·北冥', color: '#6ab4f0', desc: '冰符命中冰冻，更容易受到暴击伤害', mult: -0.2, crit: 0, freeze: 1.5, spread: false },
       ],
       gui: [
         { id: 'jiangshi', name: '僵尸道长', color: '#8fd18f', desc: '僵尸仆从越打越多', },
         { id: 'zhiren',   name: '纸匠', color: '#e8d9a0', desc: '定时产生自爆纸人', },
-        { id: 'yanggui',  name: '养鬼人', color: '#9be8d8', desc: '身后幽灵越养越大·攻高范围远', },
+        { id: 'yanggui',  name: '养鬼人', color: '#9be8d8', desc: '身后幽灵越大，战力越高', },
       ],
     },
     // 符修二转技能名（职业×流派）
@@ -329,6 +338,17 @@ CONFIG.stageTitle = function (layer, mode) {
 function heroMaxHp(lv) { return CONFIG.PLAYER.HEARTS; }   // 旧基准（5心）；v9.5 起局面心数走 MODES[].hearts（按难度分化）
 function heroAtk(cls, lv) { return CONFIG.CLASSES[cls].atkBase + 2 * (lv - 1); }
 function xpNeed(lv) { return lv === 1 ? 20 : 10 + 8 * (lv - 1); }   // 首级门槛=5杀：首房节拍「杀满5→开门→选心法」
+
+// 透支利息当波应扣量（只动透支这一道；2026-12-11 用户拍：后期利息递增对冲两清）——波 1-15 每波 1 条命，波 16 起每波 2 条
+CONFIG.debtInterest = function (wave) {
+  return (wave >= CONFIG.ROGUE.DEBT_INTEREST_LATE_WAVE ? CONFIG.ROGUE.DEBT_INTEREST_LATE : CONFIG.ROGUE.DEBT_INTEREST_BASE);
+};
+
+// 本局已赚功德=净功德减开局底盘（2026-12-11 集成修正：邪修 startMerit -99999「还不清」人设照旧上 HUD，但两清 250 / 香火情 100 这类「花功德」判定按已赚口径——净功德恒 -9.5 万会让两条功德钩子永远灰=死码）
+CONFIG.meritEarned = function (r) {
+  return r.merit - ((CONFIG.ROGUE.MODES[r.mode] || {}).startMerit || 0);
+};
+
 
 // 层曲线公式：按 run 的难度档取参（凡间平缓/墙在25-30 · 修罗原版节奏 · 地狱旧版指数墙）
 CONFIG.layerCfg = function (n, diffKey) {

@@ -54,6 +54,7 @@ const Sfx = {
       case 'hurt':    this.tone(200, 0.16, 'sawtooth', 0.07, 80); break;
       case 'levelup': [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.12, 'square', 0.06, 0, i * 0.09)); break;
       case 'chest':   [659, 830, 988].forEach((f, i) => this.tone(f, 0.1, 'square', 0.055, 0, i * 0.07)); break;
+      case 'talent':  this.tone(587, 0.09, 'triangle', 0.06); this.tone(880, 0.12, 'triangle', 0.055, 0, 0.09); break;   // 选卡确认（2026-12-10 拍板③新 case）：双音上行 D5→A5 五度，三角波+两音音程与 chest 三音上行错开，不与开宝箱混淆
       case 'summon':  this.tone(110, 0.3, 'sawtooth', 0.07, 55); this.noise(0.18, 0.05); break;
       case 'event':   this.tone(587, 0.1, 'triangle', 0.055, 740); break;
       case 'click':   this.tone(880, 0.04, 'square', 0.04); break;

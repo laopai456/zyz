@@ -26,7 +26,8 @@ const Origins = {
     { id: 'tiansha', name: '天煞孤星', tier: 3, desc: '攻击 +12%，寿命上限 -1', capCut: 1 },
     { id: 'buzhui',  name: '不堕轮回', tier: 3, desc: '每层开始回 15% 寿命' },
     // ---- 仙命（金） ----
-    { id: 'shashen', name: '煞气护体', tier: 4, desc: '击杀回复 +6 条命' },
+    { id: 'jiushi',  name: '九世好人', tier: 4, desc: '每100功德，攻击+5%' },   // 2026-12-11 用户拍「攻击力等于功德」：换算口径+5%/百（已赚口径=CONFIG.meritEarned，邪修负底盘不挡路；三模式通用；花功德即掉攻，钱包即武力）
+    { id: 'shashen', name: '煞气护体', tier: 4, desc: '击杀回6条命' },
     { id: 'gongde',  name: '功德金身', tier: 3, desc: '击杀功德获取 +20%' },
     { id: 'xianlin', name: '仙人指路', tier: 3, desc: '移速 +15%，技能冷却 -15%' },
     // ---- 禁忌命（红） ----
@@ -41,10 +42,10 @@ const Origins = {
       thresholds: [4, 10, 18, 26] },
     { id: 'weiya',   name: '威压', tier: 2, desc: '煞气压场：全场妖物移速 -10%' },
     { id: 'tianyan', name: '天眼通', tier: 0, desc: '每波清完，先知道下一波掉什么' },
-    { id: 'caixing', name: '财星照命', tier: 0, desc: '掉落偏财：补给和奇遇变多，空手变少' },
+    { id: 'caixing', name: '财星照命', tier: 0, desc: '掉落偏财：补给和奇遇变多，无事变少' },
     { id: 'huofu',   name: '祸福相依', tier: 2, desc: '遇上的事收益翻倍，但每波要多杀一只' },
     { id: 'pojun',   name: '破军星', tier: 3, desc: '攻击无视一切减伤：高防、精英硬化、妖盾全失效' },
-    { id: 'cangbao', name: '藏宝鼠', tier: 3, desc: '每口宝箱都有守宝妖看着，但打开永远是双份' },
+    { id: 'cangbao', name: '藏宝鼠', tier: 3, desc: '每口宝箱打开永远是双份' },
     { id: 'budexian', name: '不得闲', tier: 5, desc: '波波有事发生，就是每件事都打对折' },
     { id: 'sangdan', name: '丧胆', tier: 4, desc: '你被控的瞬间，控你的妖也被定身1秒' },
     // ---- 成长命格（绿起步，随波蜕变；越往后越慢：4/10/18/26 波四道坎，金→红最难破） ----
@@ -65,26 +66,26 @@ const Origins = {
       descs: ['移动速度 +4%', '移动速度 +8%', '移动速度 +13%', '移动速度 +19%', '移动速度 +26%'],
       thresholds: [4, 10, 18, 26] },
     // ---- v9.4 规则命格批：禁忌管「你要付什么代价」，金命管「世界给你什么方便」——条条挂活钩，鸡肋与苛刻自便 ----
-    { id: 'taozhai',    name: '禁忌·招灾', tier: 5, desc: '每波妖物都带词缀，功德获取 +40%' },
-    { id: 'xueqi',      name: '禁忌·卖命', tier: 5, desc: '闪身步无敌帧翻倍，闪身步冷却 +60%' },
+    { id: 'taozhai',    name: '禁忌·招灾', tier: 5, desc: '每波保底一只带词缀的妖，击杀功德获取 +40%' },
+    { id: 'xueqi',      name: '禁忌·卖命', tier: 5, desc: '闪身步无敌时间翻倍，闪身步冷却 +60%' },
     { id: 'yaoluan',    name: '禁忌·捅妖窝', tier: 5, desc: '精英出没翻倍，终关妖王血 -20%' },
     { id: 'sancai',     name: '禁忌·飞升', tier: 5, desc: '结算界面上继续深入，功德散一半；事件奇遇收益翻倍' },
     { id: 'kongshou',   name: '仙命·苦修', tier: 4, desc: '不再掉补给，击杀功德 +1' },
     { id: 'tanpiao',    name: '仙命·貔貅', tier: 4, desc: '行囊扩至六格；装满后再捡的道具折成功德，只 +5' },
     { id: 'guzhu',      name: '仙命·手痒', tier: 4, desc: '每波都能收手，但结算界面只有两件挑' },
-    { id: 'ximing',     name: '仙命·怕死', tier: 4, desc: '闪身步冷却 -40%，挨打后无敌帧减半' },
+    { id: 'ximing',     name: '仙命·怕死', tier: 4, desc: '闪身步冷却 -40%，挨打后无敌时间减半' },
     { id: 'huyufu',     name: '玉符随行', tier: 3, desc: '开局行囊自带一枚护身符' },
     { id: 'shunfeng',   name: '旗开得胜', tier: 3, desc: '每层第一波少杀 2 只，层末灵力 +1' },
     { id: 'shuangtiao', name: '挑花眼', tier: 4, desc: '收手挑宝变四选一' },
     { id: 'zhaocaijin', name: '开箱有喜', tier: 4, desc: '补给功德翻倍，附带装备品质更高' },
     { id: 'jubao',      name: '聚宝盆', tier: 3, desc: '奇遇功德翻倍' },
     { id: 'yaoxiang',   name: '药力浑厚', tier: 3, desc: '行囊里的回春丹多补 1 条命，金疮药效力 +50%' },
-    { id: 'sanjia',     name: '回头客', tier: 3, desc: '妖商心情好，买丹送一颗' },
+    { id: 'sanjia',     name: '回头客', tier: 3, desc: '妖商心情好，买丹再送一件道具' },
     { id: 'jianduo',    name: '长见识', tier: 3, desc: '每件事处理完，功德 +5' },
     { id: 'touzhu',     name: '灵台清明', tier: 3, desc: '每层开始灵力 +3' },
     { id: 'xueer',      name: '悟性过人', tier: 4, desc: '升级三选一变四选一' },
-    { id: 'shiyi',      name: '路上捡钱', tier: 3, desc: '空手也有拾获：无事波折功德 +8' },
-    { id: 'yingming',   name: '命硬', tier: 3, desc: '挨打后无敌更久（连招容错）' },
+    { id: 'shiyi',      name: '路上捡钱', tier: 3, desc: '碰上无事，也补 8 功德' },
+    { id: 'yingming',   name: '命硬', tier: 3, desc: '挨打后无敌更久' },
     { id: 'qinggong',   name: '轻功', tier: 3, desc: '闪身步滑得更远（+30%）' },
     { id: 'qianzhuang', name: '落袋为安', tier: 3, desc: '见好就收多带10%' },
     { id: 'yaotanmi',   name: '妖谭常客', tier: 3, desc: '怪谈更容易找上门' },
@@ -121,8 +122,10 @@ const Origins = {
 
   // ---- 修饰出口（Talents / room 各钩子从这里取；无命格时全是零影响） ----
   atkMult(r)    {
-    if (this.has(r, 'potongG')) return [1.03, 1.07, 1.12, 1.18, 1.28][this.gstage(r, 'potongG')];
-    return this.has(r, 'tiansha') ? 1.12 : this.has(r, 'duoshe') ? 1.25 : 1;
+    let m = this.has(r, 'potongG') ? [1.03, 1.07, 1.12, 1.18, 1.28][this.gstage(r, 'potongG')]
+      : this.has(r, 'tiansha') ? 1.12 : this.has(r, 'duoshe') ? 1.25 : 1;
+    if (this.has(r, 'jiushi')) m *= 1 + Math.max(0, CONFIG.meritEarned(r)) / 100 * CONFIG.JIUSHI_RATE;   // 九世好人（2026-12-11 用户拍）：攻击随已赚功德涨（实时跟钱包走：赚功德涨攻、花功德掉攻）
+    return m;
   },
   cutMult(r)    { return 1; },   // 受伤加减成退役（1心制下乘区恒空，2026-11-27 词条整批转护盾）；占位防旧引用
   speedMult(r)  {
@@ -131,7 +134,6 @@ const Origins = {
   },
   hpFlat(r)     { let n = 0; if (this.has(r, 'xuewang')) n += 1; if (this.has(r, 'nitian')) n += 2; if (this.has(r, 'tiansha')) n -= 1; if (this.has(r, 'duoshe')) n -= 2; return n; },   // 天煞-1/夺舍-2（1心制下受伤+%是空代价，2026-11-27改真代价）
   vamp(r)       {
-    if (this.has(r, 'xuejingG')) return [2, 4, 8, 14, 24][this.gstage(r, 'xuejingG')];
     return this.has(r, 'shashen') ? 6 : 0;
   },
   layerShenli(r){ return (this.has(r, 'jingli') ? 2 : 0) + (this.has(r, 'touzhu') ? 3 : 0); },
