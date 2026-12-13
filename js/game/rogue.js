@@ -11,8 +11,8 @@ const Rogue = {
       diff: diff || 'fanjian',                   // 难度档（凡间30/修罗60/地狱100，菜单选难度入口传入）
       mode,                                      // 模式（v8：普通/氪佬/网贷/杠杆）
       mobMult: CONFIG.ROGUE.MODES[mode].mobMult || 1,   // 妖物血量轴（仙二代3血厚/邪修4血薄×刀补2.5——2026-12-04 三模式人设）
-      mobSpd: CONFIG.ROGUE.MODES[mode].mobSpd || 1,     // 妖物移速轴（仙二代0.75慢/邪修1.4快/散修1正常——2026-12-04 用户拍三模式人设）
-      atkIntMult: CONFIG.ROGUE.MODES[mode].atkIntMult || 1,   // 妖物攻频轴（邪修×0.6咬得更勤——2026-12-04 用户拍「攻击频次高」）
+      mobSpd: CONFIG.ROGUE.MODES[mode].mobSpd || 1,     // 妖物移速轴（仙二代0.75慢/邪修1.4快/散修1正常——2026-12-04 用户拍三模式人设）（邪修前4关走 CONFIG.ROGUE.MODES.lever.ramp 逐关爬到这个值）
+      atkIntMult: CONFIG.ROGUE.MODES[mode].atkIntMult || 1,   // 妖物攻频轴（邪修×0.6咬得更勤——2026-12-04 用户拍「攻击频次高」）（邪修前4关走 ramp 逐关收到这个值）
       hp: CONFIG.ROGUE.MODES[mode].hearts, maxHpBonus: 0,   // 心数按难度分化；读狗20实心=血=赌桌唯一的钱（关末不回满）
       merit: CONFIG.ROGUE.MODES[mode].startMerit || 0, shenli: CONFIG.ROGUE.SKILL_SHENLI, contract: null,   // 开局送10灵力=进场就能放一发技能（2026-12-03 用户拍「开局送」），之后杀妖回；读狗欠债-99999进场（还不清）；契：过第1关三选一（典当契/借据/杠杆书）；底层规则：功德为负=透支=回血道具锁死；氪佬每帧钳制恒不为负
       origin: null,                              // 开局命格（天定抽取，不可选）
@@ -147,10 +147,12 @@ const Rogue = {
     }) : C.mobPool;
     const pool = allowed.length ? allowed : C.mobPool;
     const vCap = this.run && this.run.mode === 'normal' && layer <= 3 ? 3 : 99;   // 平民前三关变种限流（2026-12-03 用户拍「变种怪前三关最多每波出三个。血量太厚了影响平衡」——控量不控质：bz 档单价不动，超额的直接褪回本体皮）
+    const spShare = this.run ? CONFIG.layerRamp(CONFIG.ROGUE.MODES[this.run.mode], 'special', layer, null) : null;   // 邪修前两关特殊怪占比（2026-12-12「看着疯但能过」批）：spawnWave 原是池内等概率，关2 通用池「绿/红/自爆/分裂」一半是一口两条的特殊怪——散修一波杀四五只不显，邪修一波十五六只就是七八只；曲线给了 special 就按占比先分特殊/普通再各抽各的（没给=原样等概率，别的模式别的关零影响）
+    const spList = spShare != null ? pool.filter(v => CONFIG.ROGUE.MOBS[v] && CONFIG.ROGUE.MOBS[v].behavior) : null, nmList = spList ? pool.filter(v => !spList.includes(v)) : null;
     const list = [];
     let vN = 0;
     for (let i = 0; i < n; i++) {
-      const variant = U.pick(pool);
+      const variant = spList ? ((spList.length && Math.random() < spShare) ? U.pick(spList) : U.pick(nmList.length ? nmList : spList)) : U.pick(pool);
       const skin = this._skin(variant, vN >= vCap);
       if (skin && String(skin).endsWith('_d')) vN++;
       list.push({ variant, skin });
@@ -288,6 +290,7 @@ const Rogue = {
     if (r.hp <= 0 && Origins.has(r, 'tidie') && r._tidieLayer !== r.layer) { // 禁忌·替死：每层一次免死
       r._tidieLayer = r.layer;
       r.hp = Math.max(1, Math.round(Talents.maxHp(r) * 0.3));
+      this._tidieFired = true;                        // 房间侧读这面旗飘浮字（rogue 无房间引用，同 _absorbed 旗标先例；2026-12-11 试玩挂账：静默免死玩家不知被救过）
     }
     return r.hp <= 0;                                // true = 死亡
   },

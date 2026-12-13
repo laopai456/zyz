@@ -203,7 +203,8 @@ Object.assign(RoomScene.prototype, {
     const gate = M.gate;
     const canRedraw = !gate && !r.originRerolled && r.layer >= CONFIG.diffOf(r).redrawAt;
     const hasAllin = !gate && [5, 10, 20, 25].includes(r.wave);   // 翻倍邀局：DU狗非闸总台波出现（不挤闸波高度）
-    const payoffOn = !r._leverPayoff && r.layer >= 6;             // 功德两清（用户拍 2026-12-11）：关6 起总台亮一次性档（用后档位消失；重开新局重置）
+    const payoffOn = !r._leverPayoff && r.layer >= 6;             // 功德两清（用户拍 2026-12-11）：关6 起总台亮一次性档（用后档位消失；重开新局重置）——头一张能买的是波20 总台（关6=波16-18，波15 那张台还在关5）。
+    // 不提前到每个总台：2026-12-11 曾提前（当时怕玩家活不到关6），12-13 撤回——电池里假人在第 3 波总台 8/8 局就买得起，买了整局利息为零，邪修的透支成了开头交 250 功德了事；前 5 波免息已经管了前期
     const lock = !!M.cards;                           // 牌局进行中（含手货收尾）：台面其余按钮全部置灰
     const n = Math.min(1, M.opts.length);             // 单项选择台（2026-12-09 用户拍「只亮一件」）：台面只摆一件货，其余不上桌
     const expanded = !Save.tipSeen(TABLE_RULES) || !!M.showRules;   // 没读过规矩=整版亮着教一遍（点「收起」才记账，2026-12-09 修首帧闪收）；读过=默认收起

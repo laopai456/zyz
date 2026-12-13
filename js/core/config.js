@@ -221,7 +221,9 @@ const CONFIG = {
     MODES: {
       normal: { name: '散修', mobMult: 1,  spawnMult: 1,   tag: '中等', hearts: 1,  desc: '飞升是一种智慧', deathLine: '她说：你是个好人' },
       whale:  { name: '仙二代', mobMult: 3, spawnMult: 0.7, mobSpd: 0.75, fieldN: 5, tag: '简单', hearts: 10, waveFull: true, desc: '误闯仙家', note: '** 开局送三件宝物 - 行囊塞满丹符', deathLine: '不过是些许风霜罢了' },   // 每波重置满命（2026-11-30 用户拍）；fieldN=同屏下限显式化（2026-12-04 修「layer≤2压3」条款误伤后各模式都走自家字段）；note=选人卡注脚两颗星（2026-12-04 用户拍；开局三连抽=三件自动上身，无品阶保底所以不写「高级」；2026-12-06 用户拍「最省事」：三件里固定一件落在宝物槽，「宝物」页开局不空；2026-12-09 用户拍「写」：行囊塞满随 fillWhaleBag 上线补进卡面）
-      lever:  { name: '邪修', mobMult: 2, spawnMult: 2.1, quotaGrowth: 1.05, mobSpd: 1.4, atkIntMult: 0.6, fieldN: 16, capAdd: 12, xpMult: 0.35, tag: '地狱', rewardMult: 3, hearts: 20, empty: true, startMerit: -99999, atkMult: 2.5, desc: '老实修仙，很枯燥吧？', note: '* 开局送高级宝物一件', deathLine: '天宫风好大，我好冷', deathLines: ['天宫风好大，我好冷', '不是修仙害了你，是这个乱世害了你啊。', '事到如今，最对不起的就是家人'], deathLinesSea: ['今天炼体，明天渡劫', '赢了位列仙班，输了地府上班'] },   // 三模式人设（2026-12-04 用户两拍：怪「移动快/血量少/讨伐多/蜂拥而至/攻击频次高」=风浪越大鱼越贵；2026-12-09 用户拍：xpMult 0.35 防怪海50级搬空牌库，前轻后重关1=10渐进到16+，借寿每波封顶2条）：怪速×1.4/血×2（刀补2.5×后≈0.8×等效）/配额2.1底×1.05^波/攻频×0.6咬得勤/20实心=血=赌桌唯一的钱（关末不回满）/欠债-99999进场且永远还不清/开局送高级宝物一件（固定宝物槽）/每波透支利息1条命
+      lever:  { name: '邪修', mobMult: 2, spawnMult: 2.1, quotaGrowth: 1.05, mobSpd: 1.4, atkIntMult: 0.6, fieldN: 16, capAdd: 12, xpMult: 0.35, tag: '地狱', rewardMult: 3, hearts: 24, empty: true, startMerit: -99999, atkMult: 2.5,
+                ramp: { mobSpd: [0.75, 0.78, 1.0, 1.2, 1.4], atkInt: [3.0, 2.8, 1.6, 1.0, 0.6], tokens: [2, 2, 4, 6, 0], hp: [1.2, 1.2, 2], special: [0, 0.2, null] },   // 邪修逐关曲线（CONFIG.layerRamp 按关取，末位一直沿用）：mobSpd=怪速倍率（关1-2 红妖 54-56，慢过主角 75，会走位就甩得开）/atkInt=咬人间隔倍率（越大咬得越稀，头一口的迟疑同乘）/tokens=围攻上限（同时贴身咬的普通怪只数，其余围而不打；0=不限）/hp=怪血倍率（关1-2 脆：站桩两刀、动手一刀一个；关3起回到 ×2）/special=刷怪时特殊怪的占比（关2 通用池原本一半是一口两条的自爆/分裂，压到两成；null=照旧池内等概率）
+                desc: '老实修仙，很枯燥吧？', note: '* 开局送高级宝物一件', deathLine: '天宫风好大，我好冷', deathLines: ['天宫风好大，我好冷', '不是修仙害了你，是这个乱世害了你啊。', '事到如今，最对不起的就是家人'], deathLinesSea: ['今天炼体，明天渡劫', '赢了位列仙班，输了地府上班'] },   // 三模式人设（2026-12-04 用户两拍：怪「移动快/血量少/讨伐多/蜂拥而至/攻击频次高」=风浪越大鱼越贵；2026-12-09 用户拍：xpMult 0.35 防怪海50级搬空牌库，前轻后重关1=10渐进到16+，借寿每波封顶2条）；2026-12-12 用户令「1-2关看起来很难很疯狂，但能过，后面再拉难度」→ 拆开「看着疯」和「真咬人」：上面的 mobSpd/atkIntMult/fieldN/capAdd/spawnMult 改回 12-04 全量值（=第5关起的口径，末位沿用），前4关走 ramp：同屏怪照旧铺满、讨伐数不削（看着疯），怪慢过主角+咬得稀+围攻上限（打得过）；命池 20→24 实心、前5波透支免息沿用 12-11 批；血×2/配额1.05^波/利息递增/丹药锁死不动。注：spawnMult 只进讨伐配额公式，不管同屏数量（12-11 批把它当「蜂拥」削是标错了，已改回）
     },
     CONTRACTS: {                          // 读狗桌上的三份契（用户定：过第一关才弹三选一，签了这局不反悔；普通模式不碰）
       pawn:     { name: '典当契', meritGain: 200, itemTier: 2, waveHpCost: 1, desc: ['当场拿200功德，送一件上品宝物', '代价：每波开始还1条命（最后一条不收，借寿补得回来）'] },
@@ -422,6 +424,12 @@ CONFIG.layerCfg = function (n, diffKey) {
     eliteTeach: C.eliteTeach,                            // 教学缚妖阵层（凡间第2层，缺省无）
     behav: C.behav,                                      // 新行为解锁层 [炸弹分裂, 盾卫, 唤妖]（首秀保底用）
   };
+};
+
+// 逐关曲线取值（2026-12-12 邪修「前2关看着疯但能过」批）：md.ramp[key] = [关1, 关2, ...]，末位一直沿用；没配曲线的模式/键原样返回 fallback
+CONFIG.layerRamp = function (md, key, layer, fallback) {
+  const a = md && md.ramp && md.ramp[key];
+  return Array.isArray(a) && a.length ? a[Math.max(0, Math.min((layer || 1) - 1, a.length - 1))] : fallback;
 };
 
 // 消消乐（缚妖阵）难度公式预留：玩法后续设计，入口见 rogue/room 的 elite 占位房

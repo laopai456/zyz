@@ -500,7 +500,9 @@ const CONFIG = {
     MODES: {
       normal: { name: '散修', mobMult: 1,  spawnMult: 1,   tag: '中等', hearts: 1,  desc: '飞升是一种智慧', deathLine: '她说：你是个好人' },
       whale:  { name: '仙二代', mobMult: 3, spawnMult: 0.7, mobSpd: 0.75, fieldN: 5, tag: '简单', hearts: 10, waveFull: true, desc: '误闯仙家', note: '** 开局送三件宝物 - 行囊塞满丹符', deathLine: '不过是些许风霜罢了' },   // 每波重置满命（2026-11-30 用户拍）；fieldN=同屏下限显式化（2026-12-04 修「layer≤2压3」条款误伤后各模式都走自家字段）；note=选人卡注脚两颗星（2026-12-04 用户拍；开局三连抽=三件自动上身，无品阶保底所以不写「高级」；2026-12-06 用户拍「最省事」：三件里固定一件落在宝物槽，「宝物」页开局不空；2026-12-09 用户拍「写」：行囊塞满随 fillWhaleBag 上线补进卡面）
-      lever:  { name: '邪修', mobMult: 2, spawnMult: 2.1, quotaGrowth: 1.05, mobSpd: 1.4, atkIntMult: 0.6, fieldN: 16, capAdd: 12, xpMult: 0.35, tag: '地狱', rewardMult: 3, hearts: 20, empty: true, startMerit: -99999, atkMult: 2.5, desc: '老实修仙，很枯燥吧？', note: '* 开局送高级宝物一件', deathLine: '天宫风好大，我好冷', deathLines: ['天宫风好大，我好冷', '不是修仙害了你，是这个乱世害了你啊。', '事到如今，最对不起的就是家人'], deathLinesSea: ['今天炼体，明天渡劫', '赢了位列仙班，输了地府上班'] },   // 三模式人设（2026-12-04 用户两拍：怪「移动快/血量少/讨伐多/蜂拥而至/攻击频次高」=风浪越大鱼越贵；2026-12-09 用户拍：xpMult 0.35 防怪海50级搬空牌库，前轻后重关1=10渐进到16+，借寿每波封顶2条）：怪速×1.4/血×2（刀补2.5×后≈0.8×等效）/配额2.1底×1.05^波/攻频×0.6咬得勤/20实心=血=赌桌唯一的钱（关末不回满）/欠债-99999进场且永远还不清/开局送高级宝物一件（固定宝物槽）/每波透支利息1条命
+      lever:  { name: '邪修', mobMult: 2, spawnMult: 2.1, quotaGrowth: 1.05, mobSpd: 1.4, atkIntMult: 0.6, fieldN: 16, capAdd: 12, xpMult: 0.35, tag: '地狱', rewardMult: 3, hearts: 24, empty: true, startMerit: -99999, atkMult: 2.5,
+                ramp: { mobSpd: [0.75, 0.78, 1.0, 1.2, 1.4], atkInt: [3.0, 2.8, 1.6, 1.0, 0.6], tokens: [2, 2, 4, 6, 0], hp: [1.2, 1.2, 2], special: [0, 0.2, null] },   // 邪修逐关曲线（CONFIG.layerRamp 按关取，末位一直沿用）：mobSpd=怪速倍率（关1-2 红妖 54-56，慢过主角 75，会走位就甩得开）/atkInt=咬人间隔倍率（越大咬得越稀，头一口的迟疑同乘）/tokens=围攻上限（同时贴身咬的普通怪只数，其余围而不打；0=不限）/hp=怪血倍率（关1-2 脆：站桩两刀、动手一刀一个；关3起回到 ×2）/special=刷怪时特殊怪的占比（关2 通用池原本一半是一口两条的自爆/分裂，压到两成；null=照旧池内等概率）
+                desc: '老实修仙，很枯燥吧？', note: '* 开局送高级宝物一件', deathLine: '天宫风好大，我好冷', deathLines: ['天宫风好大，我好冷', '不是修仙害了你，是这个乱世害了你啊。', '事到如今，最对不起的就是家人'], deathLinesSea: ['今天炼体，明天渡劫', '赢了位列仙班，输了地府上班'] },   // 三模式人设（2026-12-04 用户两拍：怪「移动快/血量少/讨伐多/蜂拥而至/攻击频次高」=风浪越大鱼越贵；2026-12-09 用户拍：xpMult 0.35 防怪海50级搬空牌库，前轻后重关1=10渐进到16+，借寿每波封顶2条）；2026-12-12 用户令「1-2关看起来很难很疯狂，但能过，后面再拉难度」→ 拆开「看着疯」和「真咬人」：上面的 mobSpd/atkIntMult/fieldN/capAdd/spawnMult 改回 12-04 全量值（=第5关起的口径，末位沿用），前4关走 ramp：同屏怪照旧铺满、讨伐数不削（看着疯），怪慢过主角+咬得稀+围攻上限（打得过）；命池 20→24 实心、前5波透支免息沿用 12-11 批；血×2/配额1.05^波/利息递增/丹药锁死不动。注：spawnMult 只进讨伐配额公式，不管同屏数量（12-11 批把它当「蜂拥」削是标错了，已改回）
     },
     CONTRACTS: {                          // 读狗桌上的三份契（用户定：过第一关才弹三选一，签了这局不反悔；普通模式不碰）
       pawn:     { name: '典当契', meritGain: 200, itemTier: 2, waveHpCost: 1, desc: ['当场拿200功德，送一件上品宝物', '代价：每波开始还1条命（最后一条不收，借寿补得回来）'] },
@@ -701,6 +703,12 @@ CONFIG.layerCfg = function (n, diffKey) {
     eliteTeach: C.eliteTeach,                            // 教学缚妖阵层（凡间第2层，缺省无）
     behav: C.behav,                                      // 新行为解锁层 [炸弹分裂, 盾卫, 唤妖]（首秀保底用）
   };
+};
+
+// 逐关曲线取值（2026-12-12 邪修「前2关看着疯但能过」批）：md.ramp[key] = [关1, 关2, ...]，末位一直沿用；没配曲线的模式/键原样返回 fallback
+CONFIG.layerRamp = function (md, key, layer, fallback) {
+  const a = md && md.ramp && md.ramp[key];
+  return Array.isArray(a) && a.length ? a[Math.max(0, Math.min((layer || 1) - 1, a.length - 1))] : fallback;
 };
 
 // 消消乐（缚妖阵）难度公式预留：玩法后续设计，入口见 rogue/room 的 elite 占位房
@@ -4320,8 +4328,8 @@ const Rogue = {
       diff: diff || 'fanjian',                   // 难度档（凡间30/修罗60/地狱100，菜单选难度入口传入）
       mode,                                      // 模式（v8：普通/氪佬/网贷/杠杆）
       mobMult: CONFIG.ROGUE.MODES[mode].mobMult || 1,   // 妖物血量轴（仙二代3血厚/邪修4血薄×刀补2.5——2026-12-04 三模式人设）
-      mobSpd: CONFIG.ROGUE.MODES[mode].mobSpd || 1,     // 妖物移速轴（仙二代0.75慢/邪修1.4快/散修1正常——2026-12-04 用户拍三模式人设）
-      atkIntMult: CONFIG.ROGUE.MODES[mode].atkIntMult || 1,   // 妖物攻频轴（邪修×0.6咬得更勤——2026-12-04 用户拍「攻击频次高」）
+      mobSpd: CONFIG.ROGUE.MODES[mode].mobSpd || 1,     // 妖物移速轴（仙二代0.75慢/邪修1.4快/散修1正常——2026-12-04 用户拍三模式人设）（邪修前4关走 CONFIG.ROGUE.MODES.lever.ramp 逐关爬到这个值）
+      atkIntMult: CONFIG.ROGUE.MODES[mode].atkIntMult || 1,   // 妖物攻频轴（邪修×0.6咬得更勤——2026-12-04 用户拍「攻击频次高」）（邪修前4关走 ramp 逐关收到这个值）
       hp: CONFIG.ROGUE.MODES[mode].hearts, maxHpBonus: 0,   // 心数按难度分化；读狗20实心=血=赌桌唯一的钱（关末不回满）
       merit: CONFIG.ROGUE.MODES[mode].startMerit || 0, shenli: CONFIG.ROGUE.SKILL_SHENLI, contract: null,   // 开局送10灵力=进场就能放一发技能（2026-12-03 用户拍「开局送」），之后杀妖回；读狗欠债-99999进场（还不清）；契：过第1关三选一（典当契/借据/杠杆书）；底层规则：功德为负=透支=回血道具锁死；氪佬每帧钳制恒不为负
       origin: null,                              // 开局命格（天定抽取，不可选）
@@ -4456,10 +4464,12 @@ const Rogue = {
     }) : C.mobPool;
     const pool = allowed.length ? allowed : C.mobPool;
     const vCap = this.run && this.run.mode === 'normal' && layer <= 3 ? 3 : 99;   // 平民前三关变种限流（2026-12-03 用户拍「变种怪前三关最多每波出三个。血量太厚了影响平衡」——控量不控质：bz 档单价不动，超额的直接褪回本体皮）
+    const spShare = this.run ? CONFIG.layerRamp(CONFIG.ROGUE.MODES[this.run.mode], 'special', layer, null) : null;   // 邪修前两关特殊怪占比（2026-12-12「看着疯但能过」批）：spawnWave 原是池内等概率，关2 通用池「绿/红/自爆/分裂」一半是一口两条的特殊怪——散修一波杀四五只不显，邪修一波十五六只就是七八只；曲线给了 special 就按占比先分特殊/普通再各抽各的（没给=原样等概率，别的模式别的关零影响）
+    const spList = spShare != null ? pool.filter(v => CONFIG.ROGUE.MOBS[v] && CONFIG.ROGUE.MOBS[v].behavior) : null, nmList = spList ? pool.filter(v => !spList.includes(v)) : null;
     const list = [];
     let vN = 0;
     for (let i = 0; i < n; i++) {
-      const variant = U.pick(pool);
+      const variant = spList ? ((spList.length && Math.random() < spShare) ? U.pick(spList) : U.pick(nmList.length ? nmList : spList)) : U.pick(pool);
       const skin = this._skin(variant, vN >= vCap);
       if (skin && String(skin).endsWith('_d')) vN++;
       list.push({ variant, skin });
@@ -4597,6 +4607,7 @@ const Rogue = {
     if (r.hp <= 0 && Origins.has(r, 'tidie') && r._tidieLayer !== r.layer) { // 禁忌·替死：每层一次免死
       r._tidieLayer = r.layer;
       r.hp = Math.max(1, Math.round(Talents.maxHp(r) * 0.3));
+      this._tidieFired = true;                        // 房间侧读这面旗飘浮字（rogue 无房间引用，同 _absorbed 旗标先例；2026-12-11 试玩挂账：静默免死玩家不知被救过）
     }
     return r.hp <= 0;                                // true = 死亡
   },
@@ -5080,7 +5091,7 @@ class RoomScene {
           rr._ctrlHint = true;
           this.float('点击移动 - 拖曳闪身步 - 长按放技能 - 攻击全自动', '#9aa0b5', this.px, this.py - 62, 12);
         }
-        if ((rr.items || []).includes('huichun') && !rr._pillHint) {
+        if ((rr.items || []).includes('huichun') && rr.merit >= 0 && !rr._pillHint) {   // 透支（功德为负）回血丹锁死：这句教不了，不画饼（2026-12-11 试玩挂账；两清回正后下次进房照常教）
           rr._pillHint = true;
           this.float('行囊里有颗回春丹 - 开行囊吃了多一条命', '#7de89a', this.px, this.py - 44, 11);
         }
@@ -5119,15 +5130,17 @@ class RoomScene {
   _mobStats(variant, layer, opts = {}) {
     const base = CONFIG.ROGUE.MOBS[variant];
     const c = CONFIG.layerCfg(layer);
-    const mm = Rogue.run.mobMult || 1;                // 模式血量轴：仙二代3血厚/邪修4血薄（2026-12-04 三模式人设）
+    const mdK = CONFIG.ROGUE.MODES[Rogue.run.mode] || {};   // 邪修逐关曲线（2026-12-12）：怪血/怪速/咬人间隔按关取——前2关又脆又慢又稀、第3关起血回到 ×2、第5关起全量值；没配曲线的模式原样走 run 上的值
+    const mm = +CONFIG.layerRamp(mdK, 'hp', layer, Rogue.run.mobMult || 1) || 1;   // 模式血量轴：仙二代3血厚/邪修2（2026-12-04 三模式人设）；邪修前两关 ×1.2（站桩两刀、动手一刀一个），第3关回到 ×2
+    const spdM = +CONFIG.layerRamp(mdK, 'mobSpd', layer, Rogue.run.mobSpd || 1) || 1, biteM = +CONFIG.layerRamp(mdK, 'atkInt', layer, Rogue.run.atkIntMult || 1) || 1;
     const s = {
       variant, hp: Math.round(base.hp * c.hpMult * mm), maxHp: Math.round(base.hp * c.hpMult * mm),
-      atk: Math.round(base.atk * c.atkMult * mm), speed: (base.speed + c.speedAdd) * (Rogue.run.mobSpd || 1),   // 移速轴：仙二代0.75慢/邪修1.4快（2026-12-04 用户拍三模式人设）；妖王不吃这条（_spawnBoss 自建属性）
+      atk: Math.round(base.atk * c.atkMult * mm), speed: (base.speed + c.speedAdd) * spdM,   // 移速轴：仙二代0.75慢/邪修逐关爬到1.4快（2026-12-04 用户拍三模式人设）；妖王不吃这条（_spawnBoss 自建属性）
       scale: base.scale, drop: base.drop,
-      atkInt: base.atkInt * (Rogue.run.atkIntMult || 1), range: base.range,   // 攻频轴：邪修×0.6咬得勤（2026-12-04 用户拍「攻击频次高」）
+      atkInt: base.atkInt * biteM, range: base.range,   // 攻频轴：邪修逐关收到 ×0.6 咬得勤（2026-12-04 用户拍「攻击频次高」）
       ranged: base.ranged || null, shootT: 1,
       behavior: base.behavior || null,                  // 新行为：bomb自爆/split分裂/shielder盾卫/summoner唤妖
-      x: 0, y: 0, flash: 0, atkTimer: U.randInt(5, 15) / 10,
+      x: 0, y: 0, flash: 0, atkTimer: (U.randInt(5, 15) / 10) * Math.max(1, +CONFIG.layerRamp(mdK, 'hesi', layer, biteM) || 1),   // 头一口的迟疑：贴到跟前多久才敢第一次抬手。缺省跟咬人间隔同乘，只拉长不缩短（全量值 ×0.6 照旧不碰）；邪修前两关可单独给 hesi——治「两只同时上、第二只等完必定咬一口」
       wanderT: 0, tx: 0, ty: 0, home: null,
       aggroed: false, alertT: 0, flank: (Math.random() * 2 - 1) * 1.1,   // 围攻：侧翼角（弧度）
       miniboss: false, boss: false, affix: null,
@@ -5231,6 +5244,10 @@ class RoomScene {
     if (r && r.mode === 'lever' && r._intWaved !== r.wave) {
       r._intWaved = r.wave;
       if (r._leverPayoff) return;                     // 功德两清已结清：本局利息恒 0，什么都不做也不飘字
+      if (r.wave <= 5) {                              // 开荒免息（2026-12-11 难度调整）：前5波不收息——5条命缓冲正好覆盖前两个总台+契约，攒两清功德的窗口；第6波起利息恢复、波16递增不变；免息/香火情无息可冲自然空转（同两清批先例）
+        if (!r._openGraceShown) { r._openGraceShown = true; this.float('透支免息 - 第6波起每波1条命', '#9aa0b5', 180, this.mapY + 120, 12); }
+        return;
+      }
       const amt = CONFIG.debtInterest(r.wave);
       if (r.hp > 1) {
         const rate = CONFIG.ROGUE.XIANGQING_RATE;
@@ -6899,8 +6916,11 @@ class RoomScene {
         return;
       }
     }
+    // 有围攻上限的关，没轮到贴身的自爆妖停在一臂之外干等（约 60 像素）——照旧见 80 像素内有它就跑，就成了跟它互相干等、谁也不动手；这种关只躲点了火的（点火后 0.7 秒才炸，跑得开）。
+    // 玩家开不了托管，这段只管我的测试假人（2026-12-13）
+    const capOn = +CONFIG.layerRamp(CONFIG.ROGUE.MODES[Rogue.run && Rogue.run.mode], 'tokens', this.cfg.layer, 0) > 0;
     for (const t of this.mobs) {
-      if (t.hp > 0 && t.behavior === 'bomb' && U.dist(this.px, this.py, t.x, t.y) < 80) {
+      if (t.hp > 0 && t.behavior === 'bomb' && (capOn ? t.bombFuse != null : U.dist(this.px, this.py, t.x, t.y) < 80)) {
         const dx = this.px - t.x, dy = this.py - t.y, l = Math.hypot(dx, dy) || 1;
         const sp = CONFIG.PLAYER.SPEED * Talents.speedMult(Rogue.run) * dt;
         this._tryMove(dx / l * sp, dy / l * sp);
@@ -6935,6 +6955,14 @@ class RoomScene {
 
   _updateMobs(dt) {
     const r = Rogue.run;
+    // 围攻上限（2026-12-12 用户令「1-2关看起来很难很疯狂，但能过」）：邪修前4关同一时刻只有 tk 只普通怪贴身咬（离主角最近的 tk 只，定身中的不占名额——
+    // 免得冻住前排全场停工被钻空子），其余照常压上来但停在一臂之外围住；死一只/脱战一只，下一只自动顶上。不另记状态：每帧按距离现排，妖王/守关不占名额也不受限。
+    // 招式已经出了手的同样不占名额也不受限（2026-12-13 修）：点了火的自爆妖、起手中的冲撞妖做完为止——原先它们一出招丢了名额就停在半截
+    // （自爆妖带着火杵在外圈，引线不烧、等哪天轮到了才炸，那时预警字早没了）
+    const tk = +CONFIG.layerRamp(CONFIG.ROGUE.MODES[r.mode], 'tokens', this.cfg.layer, 0) || 0;
+    const biters = tk > 0 ? new Set(this.mobs
+      .filter(b => b.hp > 0 && !b.dead && b.aggroed && !b.boss && !b.miniboss && !b.frozen)
+      .map(b => ({ b, d: U.dist(b.x, b.y, this.px, this.py) })).sort((a, b) => a.d - b.d).slice(0, tk).map(o => o.b)) : null;
     const list = this.mobs.slice();                   // 快照遍历：连锁击杀（灼杀跳血→焰灵/鬼火爆）中途 filter 重赋值 this.mobs，索引遍历会踩空读尸（2026-12-11 邪修关7-8 崩溃根修）
     for (let i = list.length - 1; i >= 0; i--) {
       if (this._ended()) return;
@@ -7018,12 +7046,20 @@ class RoomScene {
       if (!m.aggroed && (m.boss || m.miniboss || d < 130)) { m.aggroed = true; m.alertT = 0.7; }   // 进仇恨圈：标记+惊叹
       else if (m.aggroed && !m.boss && !m.miniboss && !m._noDeaggro && d > 300) m.aggroed = false;   // 追丢脱战（被同化的怪永久仇恨不脱战）
       const aggro = m.aggroed && !still;
+      const biting = aggro && (!biters || m.boss || m.miniboss || biters.has(m) || m.bombFuse != null || m._chPh != null);   // 攻击手=围攻上限内的那几只（出招中的也算，见上）；上限外的已仇恨怪走下面的「围而不打」
       if (m.shieldT > 0) m.shieldT -= dt;               // 妖盾时长
       if (m._tiangu && this.mobs.some(b => b.beauty && b.hp > 0)) {   // 天狗绕主：永远围着女赢家转圈，不下场咬人（2026-12-09 用户拍「狗会一直围绕女boss身边」）
         const boss = this.mobs.find(b => b.beauty && b.hp > 0);
         m._orbA = (m._orbA == null ? Math.atan2(m.y - boss.y, m.x - boss.x) : m._orbA) + dt * 0.9;
         const tx = boss.x + Math.cos(m._orbA) * 62, ty = boss.y + Math.sin(m._orbA) * 62 * 0.6;
         this._movePoint(m, tx, ty, Math.min(m.speed * 2.4 * dt, U.dist(m.x, m.y, tx, ty)));
+      }
+      else if (aggro && !biting) {                      // 围而不打：合围到位后停在一臂之外（主角走开就跟上，追丢照旧脱战）
+        if (d > m.range + 36) {
+          const far = Math.min(1, d / 90);
+          const a = Math.atan2(this.py - m.y, this.px - m.x) + (m.flank || 0) * 0.9 * far;
+          m.x += Math.cos(a) * m.speed * cf * dt; m.y += Math.sin(a) * m.speed * cf * dt;
+        }
       }
       else if (m.boss && aggro) { this._updateBoss(m, dt, d); }
       else if (m.behavior === 'bomb' && aggro) this._updateBomb(m, dt, d);
@@ -7481,6 +7517,11 @@ class RoomScene {
       this.float(kn ? `${kn}打过来 - 盾挡${nHeart}条命` : `盾挡${nHeart}条命`, '#6ab4f0', this.px, this.py - 34);
       this.shake = 2;
     } else this.float(kn ? `-${nHeart - ab}条命 - ${kn}${ab > 0 ? ' - 盾挡' + ab + '条命' : ''}` : `-${nHeart - ab}条命${ab > 0 ? ' - 盾挡' + ab + '条命' : ''}`, '#ff6b81', this.px, this.py - 26);   // 凶手名上浮字（2026-12-03 老周第9轮「死亡瞬间看不出是谁碰死的」；地形机关无主照旧只报掉命；盾不够挡2条命的特殊怪一击=「-1条命 - 妖名 - 盾挡1条」）
+    if (Rogue._tidieFired) {                          // 禁忌·替死发动浮字：静默免死玩家不知被救过（2026-12-11 试玩挂账，hp 2→6 没人解释）
+      Rogue._tidieFired = false;
+      this.float('替死 - 阳寿未尽，免死一次', '#ffd166', this.px, this.py - 52, 13);
+      this._ringFx(this.px, this.py - 8, '#ffd166', 46, 0.6);
+    }
     if (src && src.buff && Rogue.run.hp > 0 && !this._ccFree()) {   // 词缀CC：减速（石化词缀已退役归石化妖；金身/净符/抗性/不坏金身层层减免，免控窗内直接无效）
       const A = CONFIG.ROGUE.MOB_AFFIX[src.buff];
       const rc = Rogue.run;
@@ -10544,7 +10585,8 @@ Object.assign(RoomScene.prototype, {
     const gate = M.gate;
     const canRedraw = !gate && !r.originRerolled && r.layer >= CONFIG.diffOf(r).redrawAt;
     const hasAllin = !gate && [5, 10, 20, 25].includes(r.wave);   // 翻倍邀局：DU狗非闸总台波出现（不挤闸波高度）
-    const payoffOn = !r._leverPayoff && r.layer >= 6;             // 功德两清（用户拍 2026-12-11）：关6 起总台亮一次性档（用后档位消失；重开新局重置）
+    const payoffOn = !r._leverPayoff && r.layer >= 6;             // 功德两清（用户拍 2026-12-11）：关6 起总台亮一次性档（用后档位消失；重开新局重置）——头一张能买的是波20 总台（关6=波16-18，波15 那张台还在关5）。
+    // 不提前到每个总台：2026-12-11 曾提前（当时怕玩家活不到关6），12-13 撤回——电池里假人在第 3 波总台 8/8 局就买得起，买了整局利息为零，邪修的透支成了开头交 250 功德了事；前 5 波免息已经管了前期
     const lock = !!M.cards;                           // 牌局进行中（含手货收尾）：台面其余按钮全部置灰
     const n = Math.min(1, M.opts.length);             // 单项选择台（2026-12-09 用户拍「只亮一件」）：台面只摆一件货，其余不上桌
     const expanded = !Save.tipSeen(TABLE_RULES) || !!M.showRules;   // 没读过规矩=整版亮着教一遍（点「收起」才记账，2026-12-09 修首帧闪收）；读过=默认收起
