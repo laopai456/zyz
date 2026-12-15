@@ -509,7 +509,7 @@ const CONFIG = {
       loan:     { name: '借据', meritGain: 400, itemTier: 3, maxHpNow: 5, maxHpPerLayer: 1, desc: ['当场拿400功德，送一件极品宝物', '代价：寿命上限立刻-5，每过一关再-1（上限没了吸不回来）'] },
       leverage: { name: '倍功书', itemTier: 2, meritMult: 1.5, keepHp: 10, desc: ['功德奖励再×1.5，送一件上品宝物', '代价：每关末手里得留够10条命，不够就渡劫失败出局'] },
     },
-    STONE: { chance: 0.75, delayMin: 2, delayMax: 4, warnT: 0.8, liveT: 6, pickR: 60, waitAfter: 2, min: 3, max: 6 },   // 天降奇石：每波75%掉一颗（预警0.8s→落地停6s→走近自动拾取），集满3~6颗（每轮重掷）灭杀技就绪，手点清屏+立绘切屏，清屏后停2秒再进下一波；pickR 26→60（2026-12-03 用户拍「走近奇石自动拾取」——26=必须踩上去，老周盲测两回6秒内没摸到，还把金圈当危险圈不敢近身）
+    STONE: { chance: 0.75, delayMin: 2, delayMax: 4, warnT: 0.8, liveT: 6, pickR: 60, waitAfter: 2, min: 3, max: 4 },   // 天降奇石：每波75%掉一颗（预警0.8s→落地停6s→走近自动拾取），集满3~4颗（每轮重掷；2026-12-15 用户拍「3-4颗就能发动」，原3~6——乱战里捡石头费劲，先保证必杀开得出去）灭杀技就绪，手点清屏+立绘切屏，清屏后停2秒再进下一波；pickR 26→60（2026-12-03 用户拍「走近奇石自动拾取」——26=必须踩上去，老周盲测两回6秒内没摸到，还把金圈当危险圈不敢近身）
     AD_GIFT: { merit: 120 },              // 新手礼包（直发，广告系统未实装）：功德+回春丹+护身符+妖物0.8倍+随机装备一件
     // ---------------- v9 十关机制表：每关教一种风险——难度来自机制不来自数值 ----------------
     // note=关机关提示（陨石/毒沼这类地形机关专用）；妖怪教学归首见弹窗一家=图鉴+机制，一句话提示退役（2026-12-01 用户拍）
@@ -2283,6 +2283,7 @@ const Origins = {
     // ---- 异命（紫） ----
     { id: 'tiansha', name: '天煞孤星', tier: 3, desc: '攻击 +12%，寿命上限 -1', capCut: 1 },
     { id: 'buzhui',  name: '不堕轮回', tier: 3, desc: '每层开始回 15% 寿命' },
+    { id: 'shilai',  name: '石来运转', tier: 3, desc: '奇石落地自动飞向你 - 掉在哪都一秒到手' },   // 2026-12-15 用户拍「自动吸取奇石」：12-15 高手机器人报告「乱战里奇石基本捡不到、必杀开不出去」——紫命=节奏型，把必杀的供给从看运气变成稳定送到手（名字「石来运转」是词单，待用户过目）
     // ---- 仙命（金） ----
     { id: 'jiushi',  name: '九世好人', tier: 4, desc: '每100功德，攻击+5%' },   // 2026-12-11 用户拍「攻击力等于功德」：换算口径+5%/百（已赚口径=CONFIG.meritEarned，邪修负底盘不挡路；三模式通用；花功德即掉攻，钱包即武力）
     { id: 'shashen', name: '煞气护体', tier: 4, desc: '击杀回6条命' },
@@ -4337,7 +4338,7 @@ const Rogue = {
       originRerolled: false,                     // 命格重玩：过20层一次机会
       wave: 1,                                   // 单图30波：当前波数（关=ceil(波/3)，第30波=终关妖王）
       stoneHave: 0,                              // 天降奇石：已收集数（每波随机掉，走过去摸）
-      stoneNeed: U.randInt(CONFIG.ROGUE.STONE.min, CONFIG.ROGUE.STONE.max),   // 本轮集满所需（3~6随机，清屏后重掷）
+      stoneNeed: U.randInt(CONFIG.ROGUE.STONE.min, CONFIG.ROGUE.STONE.max),   // 本轮集满所需（3~4随机，清屏后重掷；2026-12-15 用户拍「3-4颗就能发动」，原3~6）
       talents: {},
       gongfa: [], items: [], seenEvents: [],     // 功法 / 道具(3格) / 已见事件
       equip: {},                                 // 装备五槽 {weapon,armor,accessory,mask,treasure}
@@ -5713,7 +5714,7 @@ class RoomScene {
     // 战斗结束判定
     if (this.state === 'fight') {
       const C = CONFIG.layerCfg(this.cfg.layer);
-      // ---- 天降奇石（2026-11-25 用户拍板）：每波随机落一颗，走过去摸；集满3~6颗（每轮重掷）灭杀技就绪，手点清屏 ----
+      // ---- 天降奇石（2026-11-25 用户拍板）：每波随机落一颗，走过去摸；集满3~4颗（每轮重掷，2026-12-15 用户拍「3-4颗就能发动」）灭杀技就绪，手点清屏 ----
     if (this._wipeCutT > 0) this._wipeCutT -= dt;     // 必杀切屏走表挪出闸门（2026-12-10：原先挂在 !this.modal 里，弹窗一开就冻屏）
     if (this._wipeWait > 0) this._wipeWait -= dt;   // 清屏后的等待：金光驻留，缓一拍再进下一波
       if (!this.modal && this.waveMode && !this.bossWave) {
@@ -5736,6 +5737,13 @@ class RoomScene {
               this._flushTips('fight');
             }
           } else if (this.stone.phase === 'live') {
+            if (Origins.has(r1, 'shilai')) {   // 石来运转（紫命 2026-12-15 用户拍「自动吸取奇石」）：不用捡——落地就朝主角匀速飞，起飞时记下全程距离、按 0.6 秒飞完定速，掉在哪儿都一秒内到手（速度若按每帧剩余距离折算会越飞越慢，远处超时）；飞进摸拾圈(60)照常走下面的收集链（浮字/教学记账/集满横幅全不变）
+              if (this.stone._flyD == null) this.stone._flyD = U.dist(this.px, this.py, this.stone.x, this.stone.y) || 1;
+              const fd = U.dist(this.px, this.py, this.stone.x, this.stone.y) || 1;
+              const fly = Math.min(fd, (this.stone._flyD / 0.6) * dt);
+              this.stone.x += (this.px - this.stone.x) / fd * fly;
+              this.stone.y += (this.py - this.stone.y) / fd * fly;
+            }
             if (U.dist(this.px, this.py, this.stone.x, this.stone.y) < ST.pickR) {   // 走过去摸到=收集
               this.stone = null; this._stoneT = null;
               r1.stoneHave = (r1.stoneHave || 0) + 1;
@@ -7748,7 +7756,7 @@ class RoomScene {
     }
   }
 
-  // ---- 天降奇石·全屏灭杀技（2026-11-25 用户拍板）：集满3~6颗奇石手点引爆，立绘切屏+全场清杀+配额直接杀满，停一拍再进下一波 ----
+  // ---- 天降奇石·全屏灭杀技（2026-11-25 用户拍板）：集满3~4颗奇石手点引爆（2026-12-15 用户拍），立绘切屏+全场清杀+配额直接杀满，停一拍再进下一波 ----
   _castWipe() {
     const r = Rogue.run;
     if (this.modal || this.state !== 'fight' || this.bossWave) return;   // 终关妖王不吃这套；弹窗开着不响应
@@ -9182,7 +9190,7 @@ class RoomScene {
       const rw = Rogue.run, ready = this.state === 'fight' && !this.bossWave &&
         (rw.stoneHave || 0) >= (rw.stoneNeed || 999);
       const pulse = ready && Math.floor(performance.now() / 260) % 2 === 0;
-      UI.button(ctx, 272, 586, 80, 40, ready ? '必杀！' : `必杀技 ${rw.stoneHave || 0}/${rw.stoneNeed || 6}`, { id: 'ultBtn', enabled: ready, color: ready ? '#8a6a1f' : '#3a3f5c', size: ready ? 12 : 10, border: pulse ? '#ffe66d' : undefined });   // 灰钮脸上带奇石进度=点不动的理由（2026-12-03 老周第9轮：全程灰着不知道差多少）
+      UI.button(ctx, 272, 586, 80, 40, ready ? '必杀！' : `必杀技 ${rw.stoneHave || 0}/${rw.stoneNeed || 4}`, { id: 'ultBtn', enabled: ready, color: ready ? '#8a6a1f' : '#3a3f5c', size: ready ? 12 : 10, border: pulse ? '#ffe66d' : undefined });   // 灰钮脸上带奇石进度=点不动的理由（2026-12-03 老周第9轮：全程灰着不知道差多少）
     }
     ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#6f7590';
     ctx.fillText(this.state === 'clear' ? '点卡进下一关'

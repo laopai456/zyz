@@ -813,7 +813,7 @@ class RoomScene {
     // 战斗结束判定
     if (this.state === 'fight') {
       const C = CONFIG.layerCfg(this.cfg.layer);
-      // ---- 天降奇石（2026-11-25 用户拍板）：每波随机落一颗，走过去摸；集满3~6颗（每轮重掷）灭杀技就绪，手点清屏 ----
+      // ---- 天降奇石（2026-11-25 用户拍板）：每波随机落一颗，走过去摸；集满3~4颗（每轮重掷，2026-12-15 用户拍「3-4颗就能发动」）灭杀技就绪，手点清屏 ----
     if (this._wipeCutT > 0) this._wipeCutT -= dt;     // 必杀切屏走表挪出闸门（2026-12-10：原先挂在 !this.modal 里，弹窗一开就冻屏）
     if (this._wipeWait > 0) this._wipeWait -= dt;   // 清屏后的等待：金光驻留，缓一拍再进下一波
       if (!this.modal && this.waveMode && !this.bossWave) {
@@ -836,6 +836,13 @@ class RoomScene {
               this._flushTips('fight');
             }
           } else if (this.stone.phase === 'live') {
+            if (Origins.has(r1, 'shilai')) {   // 石来运转（紫命 2026-12-15 用户拍「自动吸取奇石」）：不用捡——落地就朝主角匀速飞，起飞时记下全程距离、按 0.6 秒飞完定速，掉在哪儿都一秒内到手（速度若按每帧剩余距离折算会越飞越慢，远处超时）；飞进摸拾圈(60)照常走下面的收集链（浮字/教学记账/集满横幅全不变）
+              if (this.stone._flyD == null) this.stone._flyD = U.dist(this.px, this.py, this.stone.x, this.stone.y) || 1;
+              const fd = U.dist(this.px, this.py, this.stone.x, this.stone.y) || 1;
+              const fly = Math.min(fd, (this.stone._flyD / 0.6) * dt);
+              this.stone.x += (this.px - this.stone.x) / fd * fly;
+              this.stone.y += (this.py - this.stone.y) / fd * fly;
+            }
             if (U.dist(this.px, this.py, this.stone.x, this.stone.y) < ST.pickR) {   // 走过去摸到=收集
               this.stone = null; this._stoneT = null;
               r1.stoneHave = (r1.stoneHave || 0) + 1;
@@ -2848,7 +2855,7 @@ class RoomScene {
     }
   }
 
-  // ---- 天降奇石·全屏灭杀技（2026-11-25 用户拍板）：集满3~6颗奇石手点引爆，立绘切屏+全场清杀+配额直接杀满，停一拍再进下一波 ----
+  // ---- 天降奇石·全屏灭杀技（2026-11-25 用户拍板）：集满3~4颗奇石手点引爆（2026-12-15 用户拍），立绘切屏+全场清杀+配额直接杀满，停一拍再进下一波 ----
   _castWipe() {
     const r = Rogue.run;
     if (this.modal || this.state !== 'fight' || this.bossWave) return;   // 终关妖王不吃这套；弹窗开着不响应
@@ -4282,7 +4289,7 @@ class RoomScene {
       const rw = Rogue.run, ready = this.state === 'fight' && !this.bossWave &&
         (rw.stoneHave || 0) >= (rw.stoneNeed || 999);
       const pulse = ready && Math.floor(performance.now() / 260) % 2 === 0;
-      UI.button(ctx, 272, 586, 80, 40, ready ? '必杀！' : `必杀技 ${rw.stoneHave || 0}/${rw.stoneNeed || 6}`, { id: 'ultBtn', enabled: ready, color: ready ? '#8a6a1f' : '#3a3f5c', size: ready ? 12 : 10, border: pulse ? '#ffe66d' : undefined });   // 灰钮脸上带奇石进度=点不动的理由（2026-12-03 老周第9轮：全程灰着不知道差多少）
+      UI.button(ctx, 272, 586, 80, 40, ready ? '必杀！' : `必杀技 ${rw.stoneHave || 0}/${rw.stoneNeed || 4}`, { id: 'ultBtn', enabled: ready, color: ready ? '#8a6a1f' : '#3a3f5c', size: ready ? 12 : 10, border: pulse ? '#ffe66d' : undefined });   // 灰钮脸上带奇石进度=点不动的理由（2026-12-03 老周第9轮：全程灰着不知道差多少）
     }
     ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#6f7590';
     ctx.fillText(this.state === 'clear' ? '点卡进下一关'

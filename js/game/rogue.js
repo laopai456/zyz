@@ -20,7 +20,7 @@ const Rogue = {
       originRerolled: false,                     // 命格重玩：过20层一次机会
       wave: 1,                                   // 单图30波：当前波数（关=ceil(波/3)，第30波=终关妖王）
       stoneHave: 0,                              // 天降奇石：已收集数（每波随机掉，走过去摸）
-      stoneNeed: U.randInt(CONFIG.ROGUE.STONE.min, CONFIG.ROGUE.STONE.max),   // 本轮集满所需（3~6随机，清屏后重掷）
+      stoneNeed: U.randInt(CONFIG.ROGUE.STONE.min, CONFIG.ROGUE.STONE.max),   // 本轮集满所需（3~4随机，清屏后重掷；2026-12-15 用户拍「3-4颗就能发动」，原3~6）
       talents: {},
       gongfa: [], items: [], seenEvents: [],     // 功法 / 道具(3格) / 已见事件
       equip: {},                                 // 装备五槽 {weapon,armor,accessory,mask,treasure}
