@@ -4886,7 +4886,7 @@ class RoomScene {
     } else if (M.kind === 'fuse') {                   // 七彩命格融合（彩蛋「普通人罢了」2026-12-11 用户拍）：大卡+动态霓虹流光边框+单钮
       const w = 320, h = 244, x = (W - w) / 2, y = 156;
       const r = Rogue.run;
-      const hue = (performance.now() / 12) % 360;
+      const hue = (performance.now() / 3) % 360;   // 流光转速：12→5→3（一圈1.08秒，2026-12-15 用户两连拍「命格卡加速」）
       UI.panel(ctx, x, y, w, h, { border: `hsl(${hue},85%,62%)`, corner: `hsl(${(hue + 60) % 360},85%,62%)`, color1: '#181c32' });
       ctx.textAlign = 'center';
       ctx.font = 'bold 17px "Microsoft YaHei", sans-serif'; ctx.fillStyle = `hsl(${hue},85%,68%)`;   // 行1：七彩命·命格融合（霓虹色随帧转）
@@ -5073,6 +5073,12 @@ class RoomScene {
         const tierLead = nm.length >= 2 && (Origins.TIERS[o.tier] || '').indexOf(nm[0]) === 0;
         ctx.font = 'bold 17px "Microsoft YaHei", sans-serif'; ctx.fillStyle = tc;   // 名字用自己的品阶色（2026-12-02 用户令）；阶词卡顶已有只画本名，压进卡宽（原样溢出卡框，2026-12-03 用户拍「字全在框外面不合适」）
         ctx.fillText(tierLead ? nm.slice(1).join('·') : o.name, x + w / 2, y + 54, 96);
+        {                                             // 类别标（同开局卡：可融合/可成长/即战力一词一类，2026-12-15 用户拍）
+          const cat = Origins.cat(o);
+          ctx.font = '10px "Microsoft YaHei", sans-serif';
+          ctx.fillStyle = cat === '可成长' ? '#ffd166' : cat === '可融合' ? '#e6eaf4' : '#6f7590';
+          ctx.fillText(cat, x + w / 2, y + 72);
+        }
         ctx.font = '12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#a8b3d8';
         let line = '', ln = 0;
         const vd = Origins.view(o, Rogue.run).desc || '';   // 成长命格无 desc 字段（descs 分阶）——按当前阶段取文案，修绘制崩溃
@@ -5084,6 +5090,9 @@ class RoomScene {
         if (o.note) {                                 // 命格注释（同开局卡：成长规则亮在卡上，2026-12-15 用户拍）
           ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffd166';
           UI.chunk(o.note, 10).forEach((t, i) => ctx.fillText(t, x + w / 2, y + 156 + i * 14));
+        } else if (Origins.cat(o) === '可融合') {      // 白卡融合进度 X/6（同开局卡，2026-12-15 用户拍「顶多加个1/6的提示」）
+          ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffd166';
+          ctx.fillText(Origins.fuseHint(Rogue.run), x + w / 2, y + 156);
         }
         ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#6f7590';
         ctx.fillText('轻触更替', x + w / 2, y + h - 12);
@@ -5392,7 +5401,7 @@ class RoomScene {
     }
     if (Origins.has(r, 'putongren')) {                 // 七彩·普通人罢了（2026-12-11 用户拍彩蛋）：霓虹流光——色相随时间转圈的动态彩虹罩
       const pal = [[255, 107, 129], [255, 209, 102], [125, 232, 154], [106, 180, 240], [200, 162, 255], [230, 234, 244]];
-      const k = (tN * 1.1) % pal.length, i0 = Math.floor(k), fr = k - i0;
+      const k = (tN * 0.55) % pal.length, i0 = Math.floor(k), fr = k - i0;   // 光罩转速减半 1.1→0.55（一圈5.5秒→10.9秒，2026-12-15 用户拍「再慢点，还是刺眼」）
       const c0 = pal[i0], c1 = pal[(i0 + 1) % pal.length];
       lin = this._lin([0, 1, 2].map(i => c0[i] + (c1[i] - c0[i]) * fr));
     }

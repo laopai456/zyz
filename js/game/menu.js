@@ -635,15 +635,20 @@ const MenuUI = {
       const tierLead = nm.length >= 2 && (Origins.TIERS[v.tier] || '').indexOf(nm[0]) === 0;
       ctx.font = 'bold 17px "Microsoft YaHei", sans-serif'; ctx.fillStyle = tc;   // 名字用自己的品阶色（2026-12-02 用户令）；阶词卡顶已有，名字只画「·」后的本名并压进卡宽（原整行19px溢出卡框三连撞，2026-12-03 用户拍「字全在框外面不合适」）
       ctx.fillText(tierLead ? nm.slice(1).join('·') : v.name, x + w / 2, y + 54, 96);
-      if (o.growth) {                                 // 成长命格：★蜕变徽标（起手弱，养到禁忌红）
-        ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffd166';
-        ctx.fillText('★ 随波蜕变', x + w / 2, y + 76);
+      {                                               // 类别标（2026-12-15 用户拍「可融合/可成长/即战力」一词一类，原样上卡；★随波蜕变徽标退役由「可成长」顶替）
+        const cat = Origins.cat(o);
+        ctx.font = '10px "Microsoft YaHei", sans-serif';
+        ctx.fillStyle = cat === '可成长' ? '#ffd166' : cat === '可融合' ? '#e6eaf4' : '#6f7590';
+        ctx.fillText(cat, x + w / 2, y + 76);
       }
       ctx.font = '12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#a8b3d8';
       UI.chunk(v.desc, 7).forEach((t, i) => ctx.fillText(t, x + w / 2, y + 94 + i * 18));   // 数字/英文一整块不拆（2026-12-07 用户拍「修」；原逐字硬切「开局功德 +8」「0」）
       if (o.note) {                                   // 命格注释：成长规则开局就亮在卡上（2026-12-15 用户拍「成长型命格一开始注释」）
         ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffd166';
         UI.chunk(o.note, 10).forEach((t, i) => ctx.fillText(t, x + w / 2, y + 170 + i * 14));
+      } else if (Origins.cat(o) === '可融合') {        // 白卡融合进度 X/6（2026-12-15 用户拍「顶多加个1/6的提示」）：跟当前关走，关6融出七彩
+        ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffd166';
+        ctx.fillText(Origins.fuseHint(Rogue.run), x + w / 2, y + 170);
       }
       ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#6f7590';
       ctx.fillText('轻触选定', x + w / 2, y + h - 12);

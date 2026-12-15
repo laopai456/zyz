@@ -560,8 +560,8 @@ const CONFIG = {
   DANGCHU_BITE: 5,                      // 丹固醇代价（类固醇副作用）：每嗑满5颗，寿命上限-1
   // ---- 七彩彩蛋「普通人罢了」（2026-12-11 用户拍）：全程白阶心法+白命格熬到关6层首融合，动态霓虹流光+可成长 ----
   PUTONG_LAYER: 6,                      // 融合触发层：关6层首（纯白熬到关6=考验彩心；邪修开局命格两红一金天然无法触发）
-  PUTONG_BASE: 3,                       // 每持有1张白阶心法，攻击+3%
-  PUTONG_STAGE: 1,                      // 每成长阶再+1%
+  PUTONG_BASE: 6,                       // 每持有1张白阶心法，攻击+6%（2026-12-15 用户拍「实际作用太弱了点」翻倍：3→6，改回=3）
+  PUTONG_STAGE: 2,                      // 每成长阶再+2%（同上翻倍：1→2，改回=1）
   PUTONG_GROWTH: [4, 10, 18, 26],       // 成长四道坎（同命格成长管线波数）
   // ---- 天打雷劈（红命格，2026-12-15 用户拍「天打雷劈+黑白骨架」；常数必须在顶层——JIUSHI 错位雷防复发） ----
   THUNDER_BASE: 4,                      // 每波雷数起步（卡面原话「每波天降4道天雷」）
@@ -2284,7 +2284,7 @@ const Origins = {
   XJ_KILLS: [8, 6, 5, 4, 3],                        // 血晶五阶：每杀X只护盾+1层（波末清空，2026-11-30 用户拍）
 
   DATA: [
-    // ---- 凡命（白） ----
+    // ---- 凡命（白）=融合饲料：卡下注释只画融合进度 X/6（2026-12-15 用户拍「顶多加个1/6的提示」选活进度；句子版「全程白阶心法-关6融合七彩命」被毙） ----
     { id: 'fuze',    name: '福缘深厚', tier: 0, desc: '开局功德 +80' },
     { id: 'jianbu',  name: '轻身健步', tier: 0, desc: '移动速度 +8%' },
     { id: 'yaodao',  name: '行囊阔绰', tier: 0, desc: '行囊扩至四格（能多存一件）' },
@@ -2299,7 +2299,7 @@ const Origins = {
     { id: 'buzhui',  name: '不堕轮回', tier: 3, desc: '每层开始回 15% 寿命' },
     { id: 'shilai',  name: '石来运转', tier: 3, desc: '奇石落地自动飞向你 - 掉在哪都一秒到手' },   // 2026-12-15 用户拍「自动吸取奇石」：12-15 高手机器人报告「乱战里奇石基本捡不到、必杀开不出去」——紫命=节奏型，把必杀的供给从看运气变成稳定送到手（名字「石来运转」是词单，待用户过目）
     // ---- 仙命（金） ----
-    { id: 'jiushi',  name: '九世好人', tier: 4, desc: '每100功德，攻击+5%' },   // 2026-12-11 用户拍「攻击力等于功德」：换算口径+5%/百（已赚口径=CONFIG.meritEarned，邪修负底盘不挡路；三模式通用；花功德即掉攻，钱包即武力）
+    { id: 'jiushi',  name: '九世好人', tier: 4, gmerit: true, desc: '每100功德，攻击+5%' },   // 2026-12-11 用户拍「攻击力等于功德」：换算口径+5%/百（已赚口径=CONFIG.meritEarned，邪修负底盘不挡路；三模式通用；花功德即掉攻，钱包即武力）；gmerit=功德成长标记→卡标「可成长」
     { id: 'shashen', name: '煞气护体', tier: 4, desc: '击杀回6条命' },
     { id: 'gongde',  name: '功德金身', tier: 3, desc: '击杀功德获取 +20%' },
     { id: 'xianlin', name: '仙人指路', tier: 3, desc: '移速 +15%，技能冷却 -15%' },
@@ -2374,16 +2374,24 @@ const Origins = {
     { id: 'duoyi',   name: '仙命·多一件', tier: 4, desc: '每波清完的结算界面，永远多摆一件宝物' },
     // ---- 12-15 奇石/嗑药梗批（2026-12-15 用户逐条拍：「红豆」「每次放必杀掉1条命」「丹固醇」） ----
     { id: 'hongdou', name: '红豆', tier: 5, desc: '必杀只需一颗奇石 - 每次放必杀掉1条命' },   // 一颗红豆放必杀，代价=折寿1条（最后一条不收，照典当契先例）；开局掷的3~4作废、重掷也恒1（choose/_castWipe 两处收口）
-    { id: 'dangchu', name: '丹固醇', tier: 5, desc: '吃任何道具永久+3%攻击 - 每嗑满5颗，寿命上限-1' },   // 行囊里吃进肚子的才数（被拒的透支锁丹不算）；+3%/颗挂 Origins.atkMult，扣上限挂 Talents.maxHp（DANGCHU_ATK/DANGCHU_BITE 顶层常数）
-    { id: 'tianglei', name: '天打雷劈', tier: 5, note: '每100功德，多一道雷', desc: '每波天降4道天雷 - 劈妖当场劈死，劈你掉1条命' },   // 2026-12-15 用户拍「天打雷劈+黑白骨架」：天雷不分敌我=红阶「你要付什么代价」；雷数跟已赚功德实时走（九世好人同款钱包张力，花功德雷变少）；吃实伤的妖闪黑白骨架豆丁（用户点名的卡通电击效果）；雷劈死的妖算配额不算斩妖=功德/经验/灵力/连杀全不结（THUNDER_* 顶层常数）
+    { id: 'dangchu', name: '丹固醇', tier: 5, gmerit: true, desc: '吃任何道具永久+3%攻击 - 每嗑满5颗，寿命上限-1' },   // 行囊里吃进肚子的才数（被拒的透支锁丹不算）；+3%/颗挂 Origins.atkMult，扣上限挂 Talents.maxHp（DANGCHU_ATK/DANGCHU_BITE 顶层常数）；gmerit=吃丹成长→卡标「可成长」（豁免「只和功德」：吃丹=健美梗本体，用户逐字拍过的机制）
+    { id: 'tianglei', name: '天打雷劈', tier: 5, gmerit: true, note: '每100功德，多一道雷', desc: '每波天降4道天雷 - 劈妖当场劈死，劈你掉1条命' },   // 2026-12-15 用户拍「天打雷劈+黑白骨架」：天雷不分敌我=红阶「你要付什么代价」；雷数跟已赚功德实时走（九世好人同款钱包张力，花功德雷变少）；吃实伤的妖闪黑白骨架豆丁（用户点名的卡通电击效果）；雷劈死的妖算配额不算斩妖=功德/经验/灵力/连杀全不结（THUNDER_* 顶层常数）；gmerit=功德成长→卡标「可成长」
     // ---- 七彩命（全游戏唯一，永不入抽卡池：纯白彩蛋融合专属——全程白阶心法+白命格熬到关6层首融合，2026-12-11 用户拍「普通人罢了·动态霓虹流光·可成长」）----
-    { id: 'putongren', name: '普通人罢了', tier: 6, desc: '每持有1张白阶心法，攻击+3%',
+    { id: 'putongren', name: '普通人罢了', tier: 6, gmerit: true, desc: '每持有1张白阶心法，攻击+6%',   // 卡面实时数走 CONFIG.PUTONG_BASE/STAGE（融合弹窗按当前阶算），desc 只对齐基准值（2026-12-15 用户拍翻倍 3→6）
       modes: ['normal', 'whale'] },   // 邪修开局命格两红一金=天然融不出，彩蛋归散修/仙二代
   ],
 
   byId(id) { return this.DATA.find(o => o.id === id); },
   has(r, id) { return !!r && (r.origin === id || r.origin2 === id); },
   unlocked(o) { return Save.tierOpen(o.tier); },
+  // 三类标（2026-12-15 用户拍「命格：可融合，可成长，或者即战力这样的区分提示」）：一词一类，原样上卡
+  cat(o) {
+    if (o.growth || o.gmerit) return '可成长';   // 五绿波数蜕变 + 功德/吃丹成长（九世/天雷/丹固醇/七彩）
+    if (o.tier === 0) return '可融合';           // 白命格=七彩饲料（普通人罢了纯白融合线）
+    return '即战力';                             // 选定立刻生效，恒定不成长
+  },
+  // 白卡融合进度（2026-12-15 用户拍「顶多加个1/6的提示」选活进度）：当前第几关/6，进关涨一格，关6层首融出七彩
+  fuseHint(r) { return '融合 ' + Math.min(6, Math.max(1, (r && r.layer) || 1)) + '/6'; },
 
   // 成长命格：当前阶段（0=绿 … 4=红），由已过波数对阈值数出来
   gstage(r, id) {
@@ -9809,7 +9817,7 @@ class RoomScene {
     } else if (M.kind === 'fuse') {                   // 七彩命格融合（彩蛋「普通人罢了」2026-12-11 用户拍）：大卡+动态霓虹流光边框+单钮
       const w = 320, h = 244, x = (W - w) / 2, y = 156;
       const r = Rogue.run;
-      const hue = (performance.now() / 12) % 360;
+      const hue = (performance.now() / 3) % 360;   // 流光转速：12→5→3（一圈1.08秒，2026-12-15 用户两连拍「命格卡加速」）
       UI.panel(ctx, x, y, w, h, { border: `hsl(${hue},85%,62%)`, corner: `hsl(${(hue + 60) % 360},85%,62%)`, color1: '#181c32' });
       ctx.textAlign = 'center';
       ctx.font = 'bold 17px "Microsoft YaHei", sans-serif'; ctx.fillStyle = `hsl(${hue},85%,68%)`;   // 行1：七彩命·命格融合（霓虹色随帧转）
@@ -9996,6 +10004,12 @@ class RoomScene {
         const tierLead = nm.length >= 2 && (Origins.TIERS[o.tier] || '').indexOf(nm[0]) === 0;
         ctx.font = 'bold 17px "Microsoft YaHei", sans-serif'; ctx.fillStyle = tc;   // 名字用自己的品阶色（2026-12-02 用户令）；阶词卡顶已有只画本名，压进卡宽（原样溢出卡框，2026-12-03 用户拍「字全在框外面不合适」）
         ctx.fillText(tierLead ? nm.slice(1).join('·') : o.name, x + w / 2, y + 54, 96);
+        {                                             // 类别标（同开局卡：可融合/可成长/即战力一词一类，2026-12-15 用户拍）
+          const cat = Origins.cat(o);
+          ctx.font = '10px "Microsoft YaHei", sans-serif';
+          ctx.fillStyle = cat === '可成长' ? '#ffd166' : cat === '可融合' ? '#e6eaf4' : '#6f7590';
+          ctx.fillText(cat, x + w / 2, y + 72);
+        }
         ctx.font = '12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#a8b3d8';
         let line = '', ln = 0;
         const vd = Origins.view(o, Rogue.run).desc || '';   // 成长命格无 desc 字段（descs 分阶）——按当前阶段取文案，修绘制崩溃
@@ -10007,6 +10021,9 @@ class RoomScene {
         if (o.note) {                                 // 命格注释（同开局卡：成长规则亮在卡上，2026-12-15 用户拍）
           ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffd166';
           UI.chunk(o.note, 10).forEach((t, i) => ctx.fillText(t, x + w / 2, y + 156 + i * 14));
+        } else if (Origins.cat(o) === '可融合') {      // 白卡融合进度 X/6（同开局卡，2026-12-15 用户拍「顶多加个1/6的提示」）
+          ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffd166';
+          ctx.fillText(Origins.fuseHint(Rogue.run), x + w / 2, y + 156);
         }
         ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#6f7590';
         ctx.fillText('轻触更替', x + w / 2, y + h - 12);
@@ -10315,7 +10332,7 @@ class RoomScene {
     }
     if (Origins.has(r, 'putongren')) {                 // 七彩·普通人罢了（2026-12-11 用户拍彩蛋）：霓虹流光——色相随时间转圈的动态彩虹罩
       const pal = [[255, 107, 129], [255, 209, 102], [125, 232, 154], [106, 180, 240], [200, 162, 255], [230, 234, 244]];
-      const k = (tN * 1.1) % pal.length, i0 = Math.floor(k), fr = k - i0;
+      const k = (tN * 0.55) % pal.length, i0 = Math.floor(k), fr = k - i0;   // 光罩转速减半 1.1→0.55（一圈5.5秒→10.9秒，2026-12-15 用户拍「再慢点，还是刺眼」）
       const c0 = pal[i0], c1 = pal[(i0 + 1) % pal.length];
       lin = this._lin([0, 1, 2].map(i => c0[i] + (c1[i] - c0[i]) * fr));
     }
@@ -11838,15 +11855,20 @@ const MenuUI = {
       const tierLead = nm.length >= 2 && (Origins.TIERS[v.tier] || '').indexOf(nm[0]) === 0;
       ctx.font = 'bold 17px "Microsoft YaHei", sans-serif'; ctx.fillStyle = tc;   // 名字用自己的品阶色（2026-12-02 用户令）；阶词卡顶已有，名字只画「·」后的本名并压进卡宽（原整行19px溢出卡框三连撞，2026-12-03 用户拍「字全在框外面不合适」）
       ctx.fillText(tierLead ? nm.slice(1).join('·') : v.name, x + w / 2, y + 54, 96);
-      if (o.growth) {                                 // 成长命格：★蜕变徽标（起手弱，养到禁忌红）
-        ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffd166';
-        ctx.fillText('★ 随波蜕变', x + w / 2, y + 76);
+      {                                               // 类别标（2026-12-15 用户拍「可融合/可成长/即战力」一词一类，原样上卡；★随波蜕变徽标退役由「可成长」顶替）
+        const cat = Origins.cat(o);
+        ctx.font = '10px "Microsoft YaHei", sans-serif';
+        ctx.fillStyle = cat === '可成长' ? '#ffd166' : cat === '可融合' ? '#e6eaf4' : '#6f7590';
+        ctx.fillText(cat, x + w / 2, y + 76);
       }
       ctx.font = '12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#a8b3d8';
       UI.chunk(v.desc, 7).forEach((t, i) => ctx.fillText(t, x + w / 2, y + 94 + i * 18));   // 数字/英文一整块不拆（2026-12-07 用户拍「修」；原逐字硬切「开局功德 +8」「0」）
       if (o.note) {                                   // 命格注释：成长规则开局就亮在卡上（2026-12-15 用户拍「成长型命格一开始注释」）
         ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffd166';
         UI.chunk(o.note, 10).forEach((t, i) => ctx.fillText(t, x + w / 2, y + 170 + i * 14));
+      } else if (Origins.cat(o) === '可融合') {        // 白卡融合进度 X/6（2026-12-15 用户拍「顶多加个1/6的提示」）：跟当前关走，关6融出七彩
+        ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffd166';
+        ctx.fillText(Origins.fuseHint(Rogue.run), x + w / 2, y + 170);
       }
       ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#6f7590';
       ctx.fillText('轻触选定', x + w / 2, y + h - 12);
