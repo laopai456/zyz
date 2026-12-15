@@ -641,6 +641,10 @@ const MenuUI = {
       }
       ctx.font = '12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#a8b3d8';
       UI.chunk(v.desc, 7).forEach((t, i) => ctx.fillText(t, x + w / 2, y + 94 + i * 18));   // 数字/英文一整块不拆（2026-12-07 用户拍「修」；原逐字硬切「开局功德 +8」「0」）
+      if (o.note) {                                   // 命格注释：成长规则开局就亮在卡上（2026-12-15 用户拍「成长型命格一开始注释」）
+        ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffd166';
+        UI.chunk(o.note, 10).forEach((t, i) => ctx.fillText(t, x + w / 2, y + 170 + i * 14));
+      }
       ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#6f7590';
       ctx.fillText('轻触选定', x + w / 2, y + h - 12);
     });

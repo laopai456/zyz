@@ -60,7 +60,9 @@ class RoomScene {
     this.hurtFx = 0;                                  // 受伤红晕强度 0~1
     this.parts = [];                                  // 粒子/光环/剑痕特效
     this.zones = [];                                  // 符修燃灯符阵（地面灼烧区）
-    this.hazards = [];                                // v9 关卡机制：陨石/毒沼预警圈
+    this.hazards = [];                                // v9 关卡机制：陨石/毒沼预警圈（+天打雷劈的紫圈）
+    this._skulls = [];                                // 天打雷劈：黑白骨架豆丁闪烁记录（被劈死的妖出场后在这闪完再散）
+    this._thdT = 3; this._thdWaveSeen = null; this._thdTidaoShown = false;   // 天打雷劈：出雷表/波号记账（新波=3秒宽限重上膛）/替天行道每波首只
     this._rotPuddles = [];                            // 腐烂妖尸沼（4秒踩=2心/0.5s，2026-12-04 用户拍「都算」）
     this._infectedN = 0;                              // 感染妖同化计数（每房上限3）
     this._hookT = 0; this._hookBX = null; this._hookBY = null;   // 勾魂：站桩计时/基准点
@@ -659,6 +661,7 @@ class RoomScene {
       for (let i = this.hazards.length - 1; i >= 0; i--) {
         if (this._ended()) return;
         const h = this.hazards[i];
+        if (h.kind === 'thunder') continue;           // 天雷走自己那张表（下面 tianglei 块），陨石/毒沼别把它当毒沼收了
         h.t += dt;
         if (h.kind === 'meteor') {
           if (h.t >= h.tele) {                            // 落点结算：圈内=1心
@@ -679,6 +682,44 @@ class RoomScene {
             if (this._ended()) return;
           }
         }
+      }
+    }
+
+    // ---- 天打雷劈：黑白骨架豆丁散场（被劈死的妖出场后在这闪两三下再冒紫火星；不挂战斗态闸=必杀清屏等待期也不冻结演出） ----
+    if (this._skulls.length) {
+      for (let i = this._skulls.length - 1; i >= 0; i--) {
+        const s = this._skulls[i];
+        s.t -= dt;
+        if (s.t <= 0) {
+          if (s.dead) { this._spark(s.x, s.y - 14, '#c8a2ff', 12, 70); Sfx.play('die'); }
+          this._skulls.splice(i, 1);
+        }
+      }
+    }
+    // ---- 天打雷劈（2026-12-15 用户拍「天打雷劈+黑白骨架」）：紫圈预警→落雷。普通小妖当场毙命=算配额不算斩妖（功德/经验/灵力/连杀全不结，天道收走）；
+    //      特殊/精英/妖王吃6%最大寿命（波内3口帽）；劈你走地形1条。独立于 stageHazard 走表——妖王房 stageHazard 为 null 照劈（借天杀王是设计内）。 ----
+    if (this.state === 'fight' && !(this._wipeWait > 0) && Origins.has(Rogue.run, 'tianglei')) {
+      if (this._thdWaveSeen !== Rogue.run.wave) {       // 新一波：宽限重上膛 + 替天行道每波首只 + 波内吃雷口数清零
+        this._thdWaveSeen = Rogue.run.wave;
+        this._thdT = CONFIG.THUNDER_GRACE;
+        this._thdTidaoShown = false;
+        for (const m of this.mobs) m._thdHits = 0;
+      }
+      this._thdT -= dt;
+      if (this._thdT <= 0) {
+        this._thdT = CONFIG.THUNDER_INT * (0.85 + Math.random() * 0.3);   // 抖动=陨石机关同款
+        const R2 = CONFIG.ROOM;
+        const tx = U.randInt(40, R2.COLS * R2.TILE - 40);
+        const ty = U.randInt(this.mapY + 60, this.mapY + this.MH - 40);
+        this.hazards.push({ x: tx, y: ty, r: CONFIG.THUNDER_R, tele: CONFIG.THUNDER_TELE, t: 0, kind: 'thunder' });
+        if (!Rogue.run._thdTaught) { Rogue.run._thdTaught = true; this.float('天雷 - 紫圈别站', '#c8a2ff', this.px, this.py - 60, 12); }   // 每局第一道预警时教一次（一行一条一个信息）
+      }
+      for (let i = this.hazards.length - 1; i >= 0; i--) {
+        const h = this.hazards[i];
+        if (h.kind !== 'thunder') continue;
+        h.t += dt;
+        if (h.t >= h.tele) { this._thunderStrike(h); this.hazards.splice(i, 1); }
+        if (this._ended()) return;
       }
     }
 
@@ -2078,6 +2119,7 @@ class RoomScene {
       if (m.hp <= 0) { this._killMob(m); continue; }   // 兜底：漏结算的死亡也走击杀出口（静默移除会让守关妖房永不结算）
       if (m.flash > 0) m.flash = Math.max(0, m.flash - dt * 3);
       if (m._eleTint) { m._eleTint.t -= dt; if (m._eleTint.t <= 0) m._eleTint = null; }   // 命中色染短标：到点褪色（火冰毒有常驻状态各染各色）
+      if (m._skullT > 0) m._skullT = Math.max(0, m._skullT - dt);   // 天打雷劈：吃雷没死的闪骨架，闪完弹回本体
       if (m.poison) {                                   // 蚀骨蛊：蚀毒每秒跳血，跳完自然死（死亡照走击杀出口）
         m.poison.t -= dt;
         if (!(m.beauty && this._tianguAlive() > 0)) m.hp -= m.poison.dps * dt;   // 天狗护主期间连毒都免（2026-12-09 用户拍）
@@ -2729,8 +2771,81 @@ class RoomScene {
     if (died) { Sfx.play('lose'); this.state = 'dead'; Main.onRunDeath(); }
   }
 
+  // ---- 天打雷劈（2026-12-15 用户拍）：落点结算。演出全复用现成件——天师落雷的分叉闪电 _thunderFx + 冲击光斑 + 紫白环 + 震屏。 ----
+  _thunderStrike(h) {
+    this._thunderFx({ x: h.x, y: h.y });
+    this._fireFx(h.x, h.y, Math.round(h.r * 1.4), 20);
+    this._ringFx(h.x, h.y, '#c8a2ff', h.r * 2.4, 0.4);
+    this.shake = Math.max(this.shake, 5);
+    if (U.dist(this.px, this.py, h.x, h.y) <= h.r + 10) this._hurtPlayer(1, { name: '遭雷劈了' });   // 地形口径1条（_isSpecialSrc 不认无名对象=普通怪1条），浮字跟凶手名系统走
+    for (const m of this.mobs.slice()) {
+      if (m.dead || m.hp <= 0) continue;
+      if (U.dist(m.x, m.y, h.x, h.y) > h.r + 14) continue;
+      const special = m.boss || m.miniboss || m.elite || m.behavior || m.variant === 'purple' || m.variant === 'infect';   // 特殊类口径同 _isSpecialSrc（红名behavior/妖王/水鱼/感染体）+精英/守关
+      if (m._thunderKill) m._thunderKill = false;     // 上口雷的标记用完就撤：这口吃不吃账重新判
+      if (!special) {                                 // 普通小妖（绿红金）：当场毙命——算配额不算斩妖
+        this._skulls.push({ x: m.x, y: m.y, scale: m.scale, crown: m.boss, t: CONFIG.THUNDER_SKULL_T, dead: true });   // 黑白骨架：出场后闪两三下再散
+        m._thunderKill = true;
+        this._killMob(m);
+      } else {
+        if ((m._thdHits || 0) >= CONFIG.THUNDER_BITE_CAP) continue;   // 波内3口帽：只过电不掉血不闪骨架=画面诚实（雷海磨不死王，最后一刀留玩家）
+        m._thdHits = (m._thdHits || 0) + 1;
+        m.hp -= Math.max(1, Math.round(m.maxHp * CONFIG.THUNDER_PCT));   // 直扣不走 _dealDamage：雷不吃玩家的攻击词条（破军/虚弱符/蚀毒/凛冬都不认雷=不算你斩的）
+        m.flash = 1;
+        if (m.hp <= 0) {                              // 被雷磨死的：同样算配额不算斩妖（妖王除外=过关流程照走，遗宝照掉）
+          this._skulls.push({ x: m.x, y: m.y, scale: m.scale, crown: m.boss, t: CONFIG.THUNDER_SKULL_T, dead: true });
+          m._thunderKill = true;
+          this._killMob(m);
+        } else m._skullT = CONFIG.THUNDER_SKULL_T;    // 吃雷没死：本体↔骨架闪完弹回
+      }
+    }
+  }
+
+  _killMobByThunder(m) {                              // 天雷收账：算配额不算斩妖——不走 gainKill（功德/经验/灵力/连杀免息/血晶/妖口夺食全不结=天道收走）；分裂/腐烂/诅咒不触发（必杀清屏同款）
+    m.dead = true;                                    // 进门先落殡：同 _killMob 口径，防连锁碰尸
+    this.mobs = this.mobs.filter(t => t !== m);
+    if (this.quota) this.roomKills++;                 // 讨伐配额：天雷杀的也开门
+    this.mobsLeft = this.mobs.length;
+    if (!this._thdTidaoShown) { this._thdTidaoShown = true; this.float('替天行道', '#c8a2ff', m.x, m.y - 44, 12); }   // 每波首只飘一次（不糊屏）
+  }
+
+  _skullPhaseOn(e) {                                  // 骨架闪烁节拍：亮60ms/灭50ms/亮60ms/灭30ms/亮50ms≈0.25s（卡通电抽搐）
+    return e < 0.06 || (e >= 0.11 && e < 0.17) || e >= 0.20;
+  }
+
+  _drawSkullDoudou(ctx, x, y, scale, crown, elapsed) {   // 黑白骨架豆丁：白骨+黑描黑眼窝，粗线条像素风（程序画，零新素材；实机不行再走AI管线出一枚骨架图兜底）
+    const u = scale, jx = Math.sin(elapsed * 90) * 1.5 * scale;   // 闪烁期±1.5px抽搐抖动
+    const BONE = '#f4f4f8', INK = '#141420';
+    ctx.save();
+    ctx.translate(x + jx, y);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.5, 1.5 * u); ctx.fillStyle = BONE;
+    const bone = (x1, y1, x2, y2) => { ctx.beginPath(); ctx.moveTo(x1 * u, y1 * u); ctx.lineTo(x2 * u, y2 * u); ctx.stroke(); };
+    bone(-3, -14, -5, -1); bone(3, -14, 5, -1);       // 腿
+    ctx.beginPath(); ctx.ellipse(0, -15 * u, 5 * u, 2.6 * u, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();   // 骨盆
+    bone(0, -17, 0, -30);                             // 脊柱
+    bone(-6, -19, 6, -19); bone(-7, -22.5, 7, -22.5); bone(-6, -26, 6, -26);   // 肋骨三横
+    bone(-8, -29, 8, -29);                            // 锁骨
+    bone(-8, -29, -11, -20); bone(8, -29, 11, -20);   // 两臂
+    ctx.beginPath(); ctx.arc(0, -37 * u, 6.5 * u, 0, Math.PI * 2); ctx.fill(); ctx.stroke();   // 头骨
+    ctx.fillStyle = INK;
+    ctx.beginPath(); ctx.arc(-2.6 * u, -37.5 * u, 1.8 * u, 0, Math.PI * 2); ctx.fill();        // 黑眼窝
+    ctx.beginPath(); ctx.arc(2.6 * u, -37.5 * u, 1.8 * u, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = INK;
+    bone(-3, -31, 3, -31);                            // 牙关
+    if (crown) {                                      // 妖王的骨架也戴冠：王到死都是王
+      ctx.fillStyle = '#ffd166'; ctx.strokeStyle = '#8a6a1c';
+      ctx.beginPath();
+      ctx.moveTo(-4 * u, -43 * u); ctx.lineTo(-2 * u, -46.5 * u); ctx.lineTo(0, -43.5 * u);
+      ctx.lineTo(2 * u, -46.5 * u); ctx.lineTo(4 * u, -43 * u);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   _killMob(m, opts) {
     if (m.dead) return;                               // 幂等守卫：一只妖一生只结一次账（2026-12-11 根修「落雷砸尸体重计 gainKill」；重入直接哑火）
+    if (m._thunderKill && !m.boss) { this._killMobByThunder(m); return; }   // 天雷收账：算配额不算斩妖（妖王除外=过关流程照走，遗宝照掉）
     m.dead = true;                                    // 进门先落殡：此后一切连锁爆炸/跳血都算碰尸（死亡碎裂粒子/浮字/音效照走本回合结算，演出不破）
     const r = Rogue.run;
     this._hitstop(m.boss ? 0.09 : 0.045);             // 顿帧：击杀定格
@@ -3757,7 +3872,9 @@ class RoomScene {
       ctx.beginPath(); ctx.ellipse(0, 0, 6, 20, 0, 0, Math.PI * 2); ctx.fill();
       ctx.restore(); ctx.restore();
       }
-      Pixel.drawSprite(ctx, spr, m.x, m.y, m.scale, m.flash, squash, this.px < m.x);
+      const skullOn = m._skullT > 0 && this._skullPhaseOn(CONFIG.THUNDER_SKULL_T - m._skullT);   // 天打雷劈：黑白骨架闪烁帧（亮帧换骨架画，暗帧露本体=本体↔骨架交替）
+      if (skullOn) this._drawSkullDoudou(ctx, m.x, m.y, m.scale, m.boss, CONFIG.THUNDER_SKULL_T - m._skullT);
+      else Pixel.drawSprite(ctx, spr, m.x, m.y, m.scale, m.flash, squash, this.px < m.x);
       if (m.beauty && this._tianguAlive() > 0) {        // 天狗护主金环：狗没清光=免伤肉眼可见（2026-12-09 用户拍）
         const t = performance.now() / 300;
         ctx.strokeStyle = `rgba(255,209,102,${(0.5 + 0.25 * Math.sin(t)).toFixed(3)})`; ctx.lineWidth = 2.5;
@@ -3772,7 +3889,7 @@ class RoomScene {
         if (m.chill || m.frozen) tints.push('#6ab4f0');
         if (m.poison) tints.push('#7de89a');
         if (m._eleTint) tints.push(m._eleTint.c);
-        if (tints.length) {
+        if (tints.length && !skullOn) {               // 骨架闪烁帧不叠染色剪影（会把本体精灵盖回骨架上）
           const flip = this.px < m.x;
           const pulse = 0.55 + Math.sin(performance.now() / 220) * 0.1;   // 呼吸明暗：活的染色不是死贴纸
           const a = tints.length > 1 ? 0.4 : pulse;
@@ -3883,6 +4000,10 @@ class RoomScene {
         ctx.font = 'bold 11px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'center';
         ctx.fillStyle = '#ff9f6b'; ctx.fillText('守关妖', m.x, barY - 5);
       }
+    }
+    for (const s of this._skulls) {                   // 天打雷劈：被劈死的妖出场后，骨架在原地闪两三下再散（死体不在 mobs 里，单独走一层）
+      const el = CONFIG.THUNDER_SKULL_T - s.t;
+      if (this._skullPhaseOn(el)) this._drawSkullDoudou(ctx, s.x, s.y, s.scale, s.crown, el);
     }
     // 鬼仆（鬼仙系随行：幽青环+血条）
     for (const n of this.minions) {
@@ -4366,6 +4487,22 @@ class RoomScene {
           ctx.beginPath(); ctx.arc(h.x, h.y, rr, 0, Math.PI * 2); ctx.fill();
           ctx.strokeStyle = 'rgba(255,107,129,0.28)'; ctx.lineWidth = 6;   // 极淡粗描当呼吸边，无硬虚线
           ctx.beginPath(); ctx.arc(h.x, h.y, rr, 0, Math.PI * 2); ctx.stroke();
+        } else if (h.kind === 'thunder') {            // 天打雷劈预警：紫白收拢圈（雷系色相=五雷紫染家族，跟陨石橙红一眼分清）
+          const R2 = h.r + 10;
+          const rr = R2 * (1.3 - 0.3 * p);
+          const g = ctx.createRadialGradient(h.x, h.y, rr * 0.15, h.x, h.y, rr);
+          g.addColorStop(0, 'rgba(200,162,255,0.22)');
+          g.addColorStop(0.6, 'rgba(200,162,255,0.11)');
+          g.addColorStop(1, 'rgba(200,162,255,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(h.x, h.y, rr, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(200,162,255,0.30)'; ctx.lineWidth = 6;   // 呼吸边=陨石同款结构
+          ctx.beginPath(); ctx.arc(h.x, h.y, rr, 0, Math.PI * 2); ctx.stroke();
+          if (h.t >= h.tele - 0.3 && Math.floor(h.t * 20) % 2 === 0) {   // 末0.3秒闪两下小雷叉：要落了
+            ctx.strokeStyle = '#f0e6ff'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(h.x - 7, h.y - 10); ctx.lineTo(h.x + 6, h.y + 8); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(h.x + 6, h.y - 10); ctx.lineTo(h.x - 7, h.y + 8); ctx.stroke();
+          }
         } else {
           ctx.strokeStyle = '#7de89a';
           ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
@@ -4870,6 +5007,10 @@ class RoomScene {
           if (line.length >= 7) { ctx.fillText(line, x + w / 2, y + 88 + ln * 18); line = ''; ln++; }
         }
         if (line) ctx.fillText(line, x + w / 2, y + 88 + ln * 18);
+        if (o.note) {                                 // 命格注释（同开局卡：成长规则亮在卡上，2026-12-15 用户拍）
+          ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffd166';
+          UI.chunk(o.note, 10).forEach((t, i) => ctx.fillText(t, x + w / 2, y + 156 + i * 14));
+        }
         ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#6f7590';
         ctx.fillText('轻触更替', x + w / 2, y + h - 12);
       });

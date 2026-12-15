@@ -103,6 +103,7 @@ const Origins = {
     // ---- 12-15 奇石/嗑药梗批（2026-12-15 用户逐条拍：「红豆」「每次放必杀掉1条命」「丹固醇」） ----
     { id: 'hongdou', name: '红豆', tier: 5, desc: '必杀只需一颗奇石 - 每次放必杀掉1条命' },   // 一颗红豆放必杀，代价=折寿1条（最后一条不收，照典当契先例）；开局掷的3~4作废、重掷也恒1（choose/_castWipe 两处收口）
     { id: 'dangchu', name: '丹固醇', tier: 5, desc: '吃任何道具永久+3%攻击 - 每嗑满5颗，寿命上限-1' },   // 行囊里吃进肚子的才数（被拒的透支锁丹不算）；+3%/颗挂 Origins.atkMult，扣上限挂 Talents.maxHp（DANGCHU_ATK/DANGCHU_BITE 顶层常数）
+    { id: 'tianglei', name: '天打雷劈', tier: 5, note: '每100功德，多一道雷', desc: '每波天降4道天雷 - 劈妖当场劈死，劈你掉1条命' },   // 2026-12-15 用户拍「天打雷劈+黑白骨架」：天雷不分敌我=红阶「你要付什么代价」；雷数跟已赚功德实时走（九世好人同款钱包张力，花功德雷变少）；吃实伤的妖闪黑白骨架豆丁（用户点名的卡通电击效果）；雷劈死的妖算配额不算斩妖=功德/经验/灵力/连杀全不结（THUNDER_* 顶层常数）
     // ---- 七彩命（全游戏唯一，永不入抽卡池：纯白彩蛋融合专属——全程白阶心法+白命格熬到关6层首融合，2026-12-11 用户拍「普通人罢了·动态霓虹流光·可成长」）----
     { id: 'putongren', name: '普通人罢了', tier: 6, desc: '每持有1张白阶心法，攻击+3%',
       modes: ['normal', 'whale'] },   // 邪修开局命格两红一金=天然融不出，彩蛋归散修/仙二代
@@ -164,6 +165,7 @@ const Origins = {
     return g;
   },
   bagCap(r)     { return this.has(r, 'tanpiao') ? 6 : this.has(r, 'yaodao') ? 4 : 3; },
+  thunderCount(r) { return CONFIG.THUNDER_BASE + Math.min(CONFIG.THUNDER_CAP, Math.floor(Math.max(0, CONFIG.meritEarned(r)) / CONFIG.THUNDER_PER_MERIT)); },   // 天打雷劈：每波雷数（已赚口径实时跟钱包=九世好人同款；赚功德雷变多、花功德雷变少）
 
   // 层开始钩子（不堕轮回回血），由 Rogue._enterLayer 调
   onLayerStart(r) {
