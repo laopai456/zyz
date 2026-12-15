@@ -479,7 +479,8 @@ const Talents = {
   maxHp(run) {
     const eq = Equip.stats(run);
     const loanCut = run.contract === 'loan' ? CONFIG.ROGUE.CONTRACTS.loan.maxHpNow + Math.max(0, run.layer - 2) * CONFIG.ROGUE.CONTRACTS.loan.maxHpPerLayer : 0;   // 借据：签时-5上限，进第N关再-(N-2)（用户定：上限没了借寿借不回来）
-    return Math.max(1, Math.round((CONFIG.ROGUE.MODES[run.mode].hearts + run.maxHpBonus + (this.count(run, 3) ? Math.max(1, Math.round(this.stack(run, 3))) : 0) + (Events.has(run, 'jingang') ? 2 : 0) + Origins.hpFlat(run) + (this.count(run, 53) ? this.gstage(run, 53) + 1 : 0) + 3 * this.stack(run, 75) - loanCut - 3 * this.count(run, 67)) * (1 - (eq.yaoMaxHpCut || 0) / 100)));   // v9.5：基础心=难度分化；强体+1心/层，金刚+2心，心火（成长）拿到手+1心、随波再+心（2026-12-02 用户定，原首阶+0），命硬+3心/层（七彩·读狗氪佬限定）；破釜沉舟-3（1心制下受伤+%是空代价，2026-11-27改真代价）；下限1；强体选过至少算 +1（2026-12-02 用户令修：凡间第1-2关选第一张，卡面写寿命+1、上限实际 10→10——乘出来的数不到半条被四舍五入吃掉；现在和卡面 cardText 同一个公式 Math.max(1, round(stack))）；eq.hpFlat 退役（12-04 用户拍「装备不能给寿命」，装备盾改耐久掉了不回）
+    const dangchuCut = Math.floor((run._dangchu || 0) / CONFIG.DANGCHU_BITE);   // 丹固醇：每嗑满5颗上限-1（类固醇副作用，2026-12-15 用户拍）
+    return Math.max(1, Math.round((CONFIG.ROGUE.MODES[run.mode].hearts + run.maxHpBonus + (this.count(run, 3) ? Math.max(1, Math.round(this.stack(run, 3))) : 0) + (Events.has(run, 'jingang') ? 2 : 0) + Origins.hpFlat(run) + (this.count(run, 53) ? this.gstage(run, 53) + 1 : 0) + 3 * this.stack(run, 75) - loanCut - dangchuCut - 3 * this.count(run, 67)) * (1 - (eq.yaoMaxHpCut || 0) / 100)));   // v9.5：基础心=难度分化；强体+1心/层，金刚+2心，心火（成长）拿到手+1心、随波再+心（2026-12-02 用户定，原首阶+0），命硬+3心/层（七彩·读狗氪佬限定）；破釜沉舟-3（1心制下受伤+%是空代价，2026-11-27改真代价）；下限1；强体选过至少算 +1（2026-12-02 用户令修：凡间第1-2关选第一张，卡面写寿命+1、上限实际 10→10——乘出来的数不到半条被四舍五入吃掉；现在和卡面 cardText 同一个公式 Math.max(1, round(stack))）；eq.hpFlat 退役（12-04 用户拍「装备不能给寿命」，装备盾改耐久掉了不回）
   },
   atk(run) {
     let a = heroAtk(run.cls, run.lv) * this.atkMult(run);   // 破铜已并入 Origins.atkMult（2026-12-10 修平方乘算：卡面+28%就是+28%，不再二次相乘）

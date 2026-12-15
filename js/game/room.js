@@ -2861,7 +2861,7 @@ class RoomScene {
     if (this.modal || this.state !== 'fight' || this.bossWave) return;   // 终关妖王不吃这套；弹窗开着不响应
     if ((r.stoneHave || 0) < (r.stoneNeed || 999)) return;
     r.stoneHave = 0;
-    r.stoneNeed = U.randInt(CONFIG.ROGUE.STONE.min, CONFIG.ROGUE.STONE.max);   // 下一轮所需重掷（数量不定）
+    r.stoneNeed = Origins.has(r, 'hongdou') ? 1 : U.randInt(CONFIG.ROGUE.STONE.min, CONFIG.ROGUE.STONE.max);   // 下一轮所需重掷（数量不定；红豆恒1，2026-12-15 用户拍「一颗奇石就能发动」）
     this._wipeCutT = 2.00;                            // 仙人立绘切屏（2026-12-10 用户令：仙人抚我顶，结发授长生；时长跟技能切屏一样=2.00s：0.16s 快进 + 1.52s 稳停 + 0.32s 淡出）
     Sfx.play('levelup');
     this._wipeWait = CONFIG.ROGUE.STONE.waitAfter;    // 清屏后等待，再刷下一波
@@ -2872,6 +2872,10 @@ class RoomScene {
     this.bullets.length = 0; this._rotPuddles.length = 0; this.hazards.length = 0;   // 一并清掉场上弹幕/尸沼/毒沼/预警圈与勾魂，防清屏等待期被残留伤害打死
     this._hookT = 0; this._hookBX = null;
     this.float('清 屏 ！', '#ffd166', 180, this.mapY + 150, 20);
+    if (Origins.has(r, 'hongdou') && r.hp > 1) {      // 红豆代价：放必杀折寿1条（最后一条不收，照典当契「最后一条不收」先例；2026-12-15 用户拍）
+      r.hp -= 1;
+      this.float('-1条命 - 红豆', '#ff6b81', 180, this.mapY + 180, 13);
+    }
   }
 
   _wipeArt(cls, suffix) {                             // 切屏立绘：优先二转/一转专属立绘 → 本模式对应切屏图(_atk/_land) → 正式横图 ultImgs → 像素立绘兜底
@@ -3315,6 +3319,13 @@ class RoomScene {
         const n0 = r.items.length;
         text = Events.use(r, id);
         refused = !!text && r.items.length === n0;   // 有回话却没消耗=被拒（功德为负，回血道具锁死）
+      }
+      if (text && !refused && Origins.has(r, 'dangchu')) {   // 丹固醇（2026-12-15 用户拍健美梗）：吃进肚子的才数——行囊用掉一颗记一颗，被拒的不算；每嗑满5颗上限-1（扣减在 Talents.maxHp），报句跟在丹药回话后面
+        r._dangchu = (r._dangchu || 0) + 1;
+        if (r._dangchu % CONFIG.DANGCHU_BITE === 0) {
+          text += ` 丹固醇 - 嗑满${CONFIG.DANGCHU_BITE}颗，寿命上限-1`;
+          r.hp = Math.min(r.hp, Talents.maxHp(r));   // 上限缩了当前命跟着钳（破釜沉舟 onPick 先例，2026-12-15 实测 25/24 的悬空补的）
+        }
       }
       if (text) {
         this._bagUseLock = performance.now() + 350;

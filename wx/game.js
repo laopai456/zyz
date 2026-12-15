@@ -555,6 +555,8 @@ const CONFIG = {
 
   // ---------------- 命格攻击系数（顶层！命格侧代码读 CONFIG.X——JIUSHI 曾错放 ROGUE 块内致真实页面读 undefined=NaN，f7a3cfd 带出的雷 2026-12-11 修） ----------------
   JIUSHI_RATE: 0.05,                    // 九世好人（金命格，2026-12-11 用户拍「九世好人，攻击力等于功德」）：每100已赚功德攻击+5%（口径=CONFIG.meritEarned 与两清/香火情同款）
+  DANGCHU_ATK: 0.03,                    // 丹固醇（红命格，2026-12-15 用户拍健美梗「不断嗑药增加属性」）：每嗑一颗道具永久+3%攻击，可叠加
+  DANGCHU_BITE: 5,                      // 丹固醇代价（类固醇副作用）：每嗑满5颗，寿命上限-1
   // ---- 七彩彩蛋「普通人罢了」（2026-12-11 用户拍）：全程白阶心法+白命格熬到关6层首融合，动态霓虹流光+可成长 ----
   PUTONG_LAYER: 6,                      // 融合触发层：关6层首（纯白熬到关6=考验彩心；邪修开局命格两红一金天然无法触发）
   PUTONG_BASE: 3,                       // 每持有1张白阶心法，攻击+3%
@@ -2358,6 +2360,9 @@ const Origins = {
     { id: 'yiya',    name: '禁忌·以牙还牙', tier: 5, desc: '挨打的瞬间反震一圈：身边小妖跟着挨一刀，杀一片' },
     { id: 'duoshi',  name: '仙命·妖口夺食', tier: 4, desc: '带词缀的妖，死了必掉一颗奇石' },
     { id: 'duoyi',   name: '仙命·多一件', tier: 4, desc: '每波清完的结算界面，永远多摆一件宝物' },
+    // ---- 12-15 奇石/嗑药梗批（2026-12-15 用户逐条拍：「红豆」「每次放必杀掉1条命」「丹固醇」） ----
+    { id: 'hongdou', name: '红豆', tier: 5, desc: '必杀只需一颗奇石 - 每次放必杀掉1条命' },   // 一颗红豆放必杀，代价=折寿1条（最后一条不收，照典当契先例）；开局掷的3~4作废、重掷也恒1（choose/_castWipe 两处收口）
+    { id: 'dangchu', name: '丹固醇', tier: 5, desc: '吃任何道具永久+3%攻击 - 每嗑满5颗，寿命上限-1' },   // 行囊里吃进肚子的才数（被拒的透支锁丹不算）；+3%/颗挂 Origins.atkMult，扣上限挂 Talents.maxHp（DANGCHU_ATK/DANGCHU_BITE 顶层常数）
     // ---- 七彩命（全游戏唯一，永不入抽卡池：纯白彩蛋融合专属——全程白阶心法+白命格熬到关6层首融合，2026-12-11 用户拍「普通人罢了·动态霓虹流光·可成长」）----
     { id: 'putongren', name: '普通人罢了', tier: 6, desc: '每持有1张白阶心法，攻击+3%',
       modes: ['normal', 'whale'] },   // 邪修开局命格两红一金=天然融不出，彩蛋归散修/仙二代
@@ -2387,6 +2392,7 @@ const Origins = {
     let m = this.has(r, 'potongG') ? [1.03, 1.07, 1.12, 1.18, 1.28][this.gstage(r, 'potongG')]
       : this.has(r, 'tiansha') ? 1.12 : this.has(r, 'duoshe') ? 1.25 : 1;
     if (this.has(r, 'jiushi')) m *= 1 + Math.max(0, CONFIG.meritEarned(r)) / 100 * CONFIG.JIUSHI_RATE;   // 九世好人（2026-12-11 用户拍）：攻击随已赚功德涨（实时跟钱包走：赚功德涨攻、花功德掉攻）
+    if (this.has(r, 'dangchu')) m *= 1 + (r._dangchu || 0) * CONFIG.DANGCHU_ATK;   // 丹固醇（2026-12-15 用户拍健美梗）：嗑下的每一颗都长在身上
     if (this.has(r, 'putongren')) {                // 七彩·普通人罢了（2026-12-11 用户拍彩蛋）：白即是力——每张白阶心法攻击+（3%+成长阶1%），白卡越多越强
       let wn = 0;
       for (const id in (r.talents || {})) { const t = Talents.byId(+id); if (t && t.tier === 0) wn += 1; }
@@ -2472,6 +2478,7 @@ const Origins = {
     r._pureWhite = this.byId(id).tier === 0;     // 纯白彩蛋口径（2026-12-11）：开局命格白=纯白在册；重抽命格走这里自动重算
     if (id === 'fuze') r.merit += 80;
     if (id === 'nitian') r.merit += 200;
+    if (id === 'hongdou') r.stoneNeed = 1;       // 红豆：开局掷的3~4作废，必杀只需一颗（重掷口径在 room._castWipe 同步）
     r.hp = Talents.maxHp(r);                     // 天命落定满血开局（读狗20实心拍板：空心设定退役——旧 empty→0心 是漏改的残留）
     if (!(r.items || []).includes('huichun')) {    // 师门赠丹：序章给一次濒死自救（何时用=玩家的决策）
       r.items = r.items || [];
@@ -3036,7 +3043,8 @@ const Talents = {
   maxHp(run) {
     const eq = Equip.stats(run);
     const loanCut = run.contract === 'loan' ? CONFIG.ROGUE.CONTRACTS.loan.maxHpNow + Math.max(0, run.layer - 2) * CONFIG.ROGUE.CONTRACTS.loan.maxHpPerLayer : 0;   // 借据：签时-5上限，进第N关再-(N-2)（用户定：上限没了借寿借不回来）
-    return Math.max(1, Math.round((CONFIG.ROGUE.MODES[run.mode].hearts + run.maxHpBonus + (this.count(run, 3) ? Math.max(1, Math.round(this.stack(run, 3))) : 0) + (Events.has(run, 'jingang') ? 2 : 0) + Origins.hpFlat(run) + (this.count(run, 53) ? this.gstage(run, 53) + 1 : 0) + 3 * this.stack(run, 75) - loanCut - 3 * this.count(run, 67)) * (1 - (eq.yaoMaxHpCut || 0) / 100)));   // v9.5：基础心=难度分化；强体+1心/层，金刚+2心，心火（成长）拿到手+1心、随波再+心（2026-12-02 用户定，原首阶+0），命硬+3心/层（七彩·读狗氪佬限定）；破釜沉舟-3（1心制下受伤+%是空代价，2026-11-27改真代价）；下限1；强体选过至少算 +1（2026-12-02 用户令修：凡间第1-2关选第一张，卡面写寿命+1、上限实际 10→10——乘出来的数不到半条被四舍五入吃掉；现在和卡面 cardText 同一个公式 Math.max(1, round(stack))）；eq.hpFlat 退役（12-04 用户拍「装备不能给寿命」，装备盾改耐久掉了不回）
+    const dangchuCut = Math.floor((run._dangchu || 0) / CONFIG.DANGCHU_BITE);   // 丹固醇：每嗑满5颗上限-1（类固醇副作用，2026-12-15 用户拍）
+    return Math.max(1, Math.round((CONFIG.ROGUE.MODES[run.mode].hearts + run.maxHpBonus + (this.count(run, 3) ? Math.max(1, Math.round(this.stack(run, 3))) : 0) + (Events.has(run, 'jingang') ? 2 : 0) + Origins.hpFlat(run) + (this.count(run, 53) ? this.gstage(run, 53) + 1 : 0) + 3 * this.stack(run, 75) - loanCut - dangchuCut - 3 * this.count(run, 67)) * (1 - (eq.yaoMaxHpCut || 0) / 100)));   // v9.5：基础心=难度分化；强体+1心/层，金刚+2心，心火（成长）拿到手+1心、随波再+心（2026-12-02 用户定，原首阶+0），命硬+3心/层（七彩·读狗氪佬限定）；破釜沉舟-3（1心制下受伤+%是空代价，2026-11-27改真代价）；下限1；强体选过至少算 +1（2026-12-02 用户令修：凡间第1-2关选第一张，卡面写寿命+1、上限实际 10→10——乘出来的数不到半条被四舍五入吃掉；现在和卡面 cardText 同一个公式 Math.max(1, round(stack))）；eq.hpFlat 退役（12-04 用户拍「装备不能给寿命」，装备盾改耐久掉了不回）
   },
   atk(run) {
     let a = heroAtk(run.cls, run.lv) * this.atkMult(run);   // 破铜已并入 Origins.atkMult（2026-12-10 修平方乘算：卡面+28%就是+28%，不再二次相乘）
@@ -7762,7 +7770,7 @@ class RoomScene {
     if (this.modal || this.state !== 'fight' || this.bossWave) return;   // 终关妖王不吃这套；弹窗开着不响应
     if ((r.stoneHave || 0) < (r.stoneNeed || 999)) return;
     r.stoneHave = 0;
-    r.stoneNeed = U.randInt(CONFIG.ROGUE.STONE.min, CONFIG.ROGUE.STONE.max);   // 下一轮所需重掷（数量不定）
+    r.stoneNeed = Origins.has(r, 'hongdou') ? 1 : U.randInt(CONFIG.ROGUE.STONE.min, CONFIG.ROGUE.STONE.max);   // 下一轮所需重掷（数量不定；红豆恒1，2026-12-15 用户拍「一颗奇石就能发动」）
     this._wipeCutT = 2.00;                            // 仙人立绘切屏（2026-12-10 用户令：仙人抚我顶，结发授长生；时长跟技能切屏一样=2.00s：0.16s 快进 + 1.52s 稳停 + 0.32s 淡出）
     Sfx.play('levelup');
     this._wipeWait = CONFIG.ROGUE.STONE.waitAfter;    // 清屏后等待，再刷下一波
@@ -7773,6 +7781,10 @@ class RoomScene {
     this.bullets.length = 0; this._rotPuddles.length = 0; this.hazards.length = 0;   // 一并清掉场上弹幕/尸沼/毒沼/预警圈与勾魂，防清屏等待期被残留伤害打死
     this._hookT = 0; this._hookBX = null;
     this.float('清 屏 ！', '#ffd166', 180, this.mapY + 150, 20);
+    if (Origins.has(r, 'hongdou') && r.hp > 1) {      // 红豆代价：放必杀折寿1条（最后一条不收，照典当契「最后一条不收」先例；2026-12-15 用户拍）
+      r.hp -= 1;
+      this.float('-1条命 - 红豆', '#ff6b81', 180, this.mapY + 180, 13);
+    }
   }
 
   _wipeArt(cls, suffix) {                             // 切屏立绘：优先二转/一转专属立绘 → 本模式对应切屏图(_atk/_land) → 正式横图 ultImgs → 像素立绘兜底
@@ -8216,6 +8228,13 @@ class RoomScene {
         const n0 = r.items.length;
         text = Events.use(r, id);
         refused = !!text && r.items.length === n0;   // 有回话却没消耗=被拒（功德为负，回血道具锁死）
+      }
+      if (text && !refused && Origins.has(r, 'dangchu')) {   // 丹固醇（2026-12-15 用户拍健美梗）：吃进肚子的才数——行囊用掉一颗记一颗，被拒的不算；每嗑满5颗上限-1（扣减在 Talents.maxHp），报句跟在丹药回话后面
+        r._dangchu = (r._dangchu || 0) + 1;
+        if (r._dangchu % CONFIG.DANGCHU_BITE === 0) {
+          text += ` 丹固醇 - 嗑满${CONFIG.DANGCHU_BITE}颗，寿命上限-1`;
+          r.hp = Math.min(r.hp, Talents.maxHp(r));   // 上限缩了当前命跟着钳（破釜沉舟 onPick 先例，2026-12-15 实测 25/24 的悬空补的）
+        }
       }
       if (text) {
         this._bagUseLock = performance.now() + 350;
