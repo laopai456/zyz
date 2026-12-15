@@ -572,7 +572,7 @@ const CONFIG = {
   THUNDER_R: 32,                        // 伤害半径（陨石34/30取中；圈内+10都算中，同陨石口径）
   THUNDER_PCT: 0.06,                    // 特殊/精英/妖王每口=6%最大寿命（刮骨2%/口同族口径）
   THUNDER_BITE_CAP: 3,                  // 波内每只最多吃3口（封顶18%：雷海磨不死王，最后一刀留玩家）
-  THUNDER_SKULL_T: 0.25,                // 黑白骨架闪烁时长（亮灭亮灭亮≈卡通电抽搐）
+  THUNDER_SKULL_T: 0.4,                 // 黑白骨架闪烁时长（亮80/灭60/亮100/灭60/亮80ms；初版0.25秒用户实测看不清，加长）
 
   // ---------------- 攻击形式九件（2026-12-11 拍板，全邪修专属 modes:['lever']；数值=初稿，全程可调） ----------------
   // 全是条件型被动（命中/低血/贴身才触发），无自动决策；斩杀入财道 tids、罡风入命道 tids，余七件独立不进任何 SYS 线。
@@ -4984,6 +4984,7 @@ class RoomScene {
     this.zones = [];                                  // 符修燃灯符阵（地面灼烧区）
     this.hazards = [];                                // v9 关卡机制：陨石/毒沼预警圈（+天打雷劈的紫圈）
     this._skulls = [];                                // 天打雷劈：黑白骨架豆丁闪烁记录（被劈死的妖出场后在这闪完再散）
+    this._bolts = [];                                 // 天打雷劈：粗雷记录（三层描边分叉闪电，屏幕顶劈到落点）
     this._thdT = 3; this._thdWaveSeen = null; this._thdTidaoShown = false;   // 天打雷劈：出雷表/波号记账（新波=3秒宽限重上膛）/替天行道每波首只
     this._rotPuddles = [];                            // 腐烂妖尸沼（4秒踩=2心/0.5s，2026-12-04 用户拍「都算」）
     this._infectedN = 0;                              // 感染妖同化计数（每房上限3）
@@ -5616,6 +5617,13 @@ class RoomScene {
           if (s.dead) { this._spark(s.x, s.y - 14, '#c8a2ff', 12, 70); Sfx.play('die'); }
           this._skulls.splice(i, 1);
         }
+      }
+    }
+    if (this._bolts.length) {                         // 粗雷走表：0.34秒抖闪后散
+      for (let i = this._bolts.length - 1; i >= 0; i--) {
+        const b = this._bolts[i];
+        b.t += dt;
+        if (b.t >= b.dur) this._bolts.splice(i, 1);
       }
     }
     // ---- 天打雷劈（2026-12-15 用户拍「天打雷劈+黑白骨架」）：紫圈预警→落雷。普通小妖当场毙命=算配额不算斩妖（功德/经验/灵力/连杀全不结，天道收走）；
@@ -7693,12 +7701,11 @@ class RoomScene {
     if (died) { Sfx.play('lose'); this.state = 'dead'; Main.onRunDeath(); }
   }
 
-  // ---- 天打雷劈（2026-12-15 用户拍）：落点结算。演出全复用现成件——天师落雷的分叉闪电 _thunderFx + 冲击光斑 + 紫白环 + 震屏。 ----
+  // ---- 天打雷劈（2026-12-15 用户拍）：落点结算。粗雷专用件 _thunderBolt（用户拍「雷太细形状也不像」重画），不再借火光——橙色火球不像雷。 ----
   _thunderStrike(h) {
-    this._thunderFx({ x: h.x, y: h.y });
-    this._fireFx(h.x, h.y, Math.round(h.r * 1.4), 20);
+    this._thunderBolt(h.x, h.y);
+    this._spark(h.x, h.y - 14, '#e8d9ff', 14, 80);    // 落点白紫火星
     this._ringFx(h.x, h.y, '#c8a2ff', h.r * 2.4, 0.4);
-    this.shake = Math.max(this.shake, 5);
     if (U.dist(this.px, this.py, h.x, h.y) <= h.r + 10) this._hurtPlayer(1, { name: '遭雷劈了' });   // 地形口径1条（_isSpecialSrc 不认无名对象=普通怪1条），浮字跟凶手名系统走
     for (const m of this.mobs.slice()) {
       if (m.dead || m.hp <= 0) continue;
@@ -7731,17 +7738,47 @@ class RoomScene {
     if (!this._thdTidaoShown) { this._thdTidaoShown = true; this.float('替天行道', '#c8a2ff', m.x, m.y - 44, 12); }   // 每波首只飘一次（不糊屏）
   }
 
-  _skullPhaseOn(e) {                                  // 骨架闪烁节拍：亮60ms/灭50ms/亮60ms/灭30ms/亮50ms≈0.25s（卡通电抽搐）
-    return e < 0.06 || (e >= 0.11 && e < 0.17) || e >= 0.20;
+  _thunderBolt(x, y) {                                // 天打雷劈专用粗雷（2026-12-15 用户给真实闪电参照图重画）：锥形通道上粗下细+高频锯齿+多分叉错峰放电+紫晕白心——不是一根折线
+    const top = this.mapY - 30;
+    const main = [[x + U.randInt(-30, 30), top]];     // 主通道：14段左右交替锯齿，越靠落点越收拢
+    const n = 14;
+    for (let i = 1; i <= n; i++) {
+      const t = i / n;
+      const nx = i === n ? x : main[i - 1][0] + (i % 2 ? 1 : -1) * U.randInt(7, 22) * (1 - t * 0.45);
+      const ny = top + (y - top) * t;
+      main.push([nx, ny]);
+    }
+    const branches = [];                              // 分叉：自身也是小锯齿，错峰出现=放电噼啪感
+    for (let i = 3; i < n - 1; i++) {
+      if (Math.random() < 0.35) continue;
+      const [jx, jy] = main[i];
+      const dir = Math.random() < 0.5 ? -1 : 1;
+      let px = jx, py = jy;
+      const segs = [];
+      const steps = 3 + U.randInt(0, 3);
+      for (let k = 0; k < steps; k++) {
+        const nx = px + dir * U.randInt(5, 16) + U.randInt(-4, 4);
+        const ny = py + U.randInt(7, 19);
+        segs.push([px, py, nx, ny]);
+        px = nx; py = ny;
+      }
+      branches.push({ segs, delay: Math.random() * 0.1 });
+    }
+    this._bolts.push({ main, branches, x, y, t: 0, dur: 0.36 });
+    this.shake = Math.max(this.shake, 6);
+  }
+
+  _skullPhaseOn(e) {                                  // 骨架闪烁节拍：亮80/灭60/亮100/灭60/亮80ms≈0.4s（用户实测看不清，加长闪烁）
+    return e < 0.08 || (e >= 0.14 && e < 0.24) || e >= 0.30;
   }
 
   _drawSkullDoudou(ctx, x, y, scale, crown, elapsed) {   // 黑白骨架豆丁：白骨+黑描黑眼窝，粗线条像素风（程序画，零新素材；实机不行再走AI管线出一枚骨架图兜底）
-    const u = scale, jx = Math.sin(elapsed * 90) * 1.5 * scale;   // 闪烁期±1.5px抽搐抖动
+    const u = scale * 1.15, jx = Math.sin(elapsed * 90) * 1.5 * scale;   // 闪烁期±1.5px抽搐抖动；骨架放大一号（用户实测看不清）
     const BONE = '#f4f4f8', INK = '#141420';
     ctx.save();
     ctx.translate(x + jx, y);
     ctx.lineCap = 'round';
-    ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.5, 1.5 * u); ctx.fillStyle = BONE;
+    ctx.strokeStyle = INK; ctx.lineWidth = Math.max(2.2, 2.2 * u); ctx.fillStyle = BONE;
     const bone = (x1, y1, x2, y2) => { ctx.beginPath(); ctx.moveTo(x1 * u, y1 * u); ctx.lineTo(x2 * u, y2 * u); ctx.stroke(); };
     bone(-3, -14, -5, -1); bone(3, -14, 5, -1);       // 腿
     ctx.beginPath(); ctx.ellipse(0, -15 * u, 5 * u, 2.6 * u, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();   // 骨盆
@@ -8923,10 +8960,6 @@ class RoomScene {
         ctx.fillStyle = '#ff9f6b'; ctx.fillText('守关妖', m.x, barY - 5);
       }
     }
-    for (const s of this._skulls) {                   // 天打雷劈：被劈死的妖出场后，骨架在原地闪两三下再散（死体不在 mobs 里，单独走一层）
-      const el = CONFIG.THUNDER_SKULL_T - s.t;
-      if (this._skullPhaseOn(el)) this._drawSkullDoudou(ctx, s.x, s.y, s.scale, s.crown, el);
-    }
     // 鬼仆（鬼仙系随行：幽青环+血条）
     for (const n of this.minions) {
       ctx.fillStyle = 'rgba(0,0,0,0.3)';
@@ -9161,6 +9194,41 @@ class RoomScene {
       }
     }
     ctx.globalAlpha = 1;
+    // ---- 天打雷劈顶层演出：粗雷+黑白骨架压在爆炸特效上面（骨架画在妖物层会被火光盖住——用户实测「骨骼没看到」，挪到最上层） ----
+    for (const b of this._bolts) {
+      const a = 1 - b.t / b.dur, flick = Math.floor(b.t * 48) % 2 === 0 ? 1 : 0.5;   // 电流抖闪（高频半亮）
+      ctx.save();
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      for (let i = 1; i < b.main.length; i++) {         // 主通道逐段三描：紫晕/淡紫身/白心，顶粗底细（参考图锥形）
+        const t = i / (b.main.length - 1), k = 1.05 - t * 0.55;
+        for (const [w, c, al] of [[16 * k, '#9e78ff', 0.3 * a], [6.5 * k, '#cdb6ff', 0.85 * a * flick], [2.6 * k, '#f4ecff', a * flick]]) {
+          ctx.strokeStyle = c; ctx.globalAlpha = al; ctx.lineWidth = w;
+          ctx.beginPath();
+          ctx.moveTo(b.main[i - 1][0], b.main[i - 1][1]);
+          ctx.lineTo(b.main[i][0], b.main[i][1]);
+          ctx.stroke();
+        }
+      }
+      for (const br of b.branches) {                    // 分叉错峰放电：双描细通道
+        if (b.t < br.delay) continue;
+        for (const [w, c, al] of [[4, '#cdb6ff', 0.6 * a], [1.8, '#f4ecff', a * flick]]) {
+          ctx.strokeStyle = c; ctx.globalAlpha = al; ctx.lineWidth = w;
+          ctx.beginPath();
+          for (const s of br.segs) { ctx.moveTo(s[0], s[1]); ctx.lineTo(s[2], s[3]); }
+          ctx.stroke();
+        }
+      }
+      if (b.t < 0.12) {                                 // 落点白心闪
+        ctx.globalAlpha = (1 - b.t / 0.12) * 0.9;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(b.x, b.y, 15 + (1 - b.t / 0.12) * 10, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore(); ctx.globalAlpha = 1;
+    }
+    for (const s of this._skulls) {                   // 黑白骨架在最上层闪（死体不在 mobs 里，单独走一层）
+      const el = CONFIG.THUNDER_SKULL_T - s.t;
+      if (this._skullPhaseOn(el)) this._drawSkullDoudou(ctx, s.x, s.y, s.scale, s.crown, el);
+    }
     if (this._hookT > 0) {                              // 勾魂圈：站着不动的倒计时（满圈=掉1条命）
       const p = Math.min(1, this._hookT / 1.5);
       ctx.strokeStyle = p > 0.66 ? '#ff6b81' : '#c8a2ff'; ctx.lineWidth = 3;
