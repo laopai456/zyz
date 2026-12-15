@@ -44,7 +44,7 @@ Object.assign(RoomScene.prototype, {
         this.float(`你的牌大 - 【${c.item.name}】到手`, '#ffd166', 180, this.mapY + 120, 13);
       } else {
         M.opts.splice(c.idx, 1);                      // 该件从台面消失（退回庄家）
-        const pen = Math.max(10, Math.ceil(Math.abs(r.merit) * 0.2));   // 本波功德-20%：照现有波间口径折算（贷夫收息同式）
+        const pen = Math.max(10, Math.ceil(Math.max(0, CONFIG.meritEarned(r)) * 0.2));   // 已赚功德-20%（至少10）：规矩句写的「功德再扣20%」是玩家对自己已赚的20%——原先用|r.merit|×0.2，邪修-99999底盘下输了猜一把=当场扣约2万功德（12-15 高手机器人试玩前核实代码时发现，散修/仙二代 meritEarned=merit 行为不变）
         r.merit -= pen;
         Sfx.play('lose');
         this.float('输了 - 宝物退回，白扣1条命', '#ff6b81', 180, this.mapY + 120, 12);
