@@ -234,17 +234,18 @@ const CONFIG = {
     AD_GIFT: { merit: 120 },              // 新手礼包（直发，广告系统未实装）：功德+回春丹+护身符+妖物0.8倍+随机装备一件
     // ---------------- v9 十关机制表：每关教一种风险——难度来自机制不来自数值 ----------------
     // note=关机关提示（陨石/毒沼这类地形机关专用）；妖怪教学归首见弹窗一家=图鉴+机制，一句话提示退役（2026-12-01 用户拍）
+    // 关名退役（2026-12-15 用户拍「开局宣言不要了，关名用副标题，原来的关名也扔了」）：旧关名（试手气/开门红…）与开局宣言同日退役，邪修横幅只亮 tag 一句
     STAGES: {
-      1:  { name: '试手气', tag: '修仙，简单', force: ['green', 'red'] },   // 第 1 关先不出自爆妖（2026-12-09 用户拍：给散修起手熟悉走位/闪身步/长按技能；自爆妖按 behav[0]=2 从第 2 关进池并走首秀保底）
-      2:  { name: '开门红', tag: '赢才是最恐怖的', note: '陨石雨 - 地上先出圈后掉石，请躲避', hazard: { kind: 'meteor', int: 1.4, tele: 0.9, r: 34 } },
-      3:  { name: '手气不好', tag: '你就是怕我好起来', force: ['freezer', 'green', 'red'] },
-      4:  { name: '输红眼', tag: '张张嘴，摇摇头', force: ['charger', 'red', 'green'] },
-      6:  { name: '套牢', tag: '你只是怕了', note: '毒沼 - 地上发绿光的别踩', hazard: { kind: 'poison', int: 2.4, tele: 1.0, r: 46, dur: 6 } },
-      5:  { name: '翻本', tag: '仙代危机', force: ['infect', 'green', 'red', 'purple'] },
-      7:  { name: '借了', tag: '听君一席话，多打十年工', force: ['stone', 'split', 'green'] },
-      8:  { name: '孤注一掷', tag: '有靠山就没问题', force: ['hook', 'summoner', 'shielder', 'green'] },
-      9:  { name: '最后一舞', tag: '赢了成仙，输了成精', note: '陨石又来了 - 地上烂泥滩别踩', hazard: { kind: 'meteor', int: 1.8, tele: 0.9, r: 30 }, force: ['freezer', 'rot', 'red'] },
-      10: { name: '我不是斗帝，谁是？' },                 // 关名收尾=DU神梗（用户拍；小写du按DU代字规归一大写）
+      1:  { tag: '这次不一样，大的要来了', force: ['green', 'red'] },   // 关1新句（2026-12-15 用户逐字拍）；第 1 关先不出自爆妖（2026-12-09 用户拍：给散修起手熟悉走位/闪身步/长按技能；自爆妖按 behav[0]=2 从第 2 关进池并走首秀保底）
+      2:  { tag: '赢才是最恐怖的', note: '陨石雨 - 地上先出圈后掉石，请躲避', hazard: { kind: 'meteor', int: 1.4, tele: 0.9, r: 34 } },
+      3:  { tag: '你就是怕我好起来', force: ['freezer', 'green', 'red'] },
+      4:  { tag: '张张嘴，摇摇头', force: ['charger', 'red', 'green'] },
+      6:  { tag: '你只是怕了', note: '毒沼 - 地上发绿光的别踩', hazard: { kind: 'poison', int: 2.4, tele: 1.0, r: 46, dur: 6 } },
+      5:  { tag: '仙代危机', force: ['infect', 'green', 'red', 'purple'] },
+      7:  { tag: '听君一席话，多打十年工', force: ['stone', 'split', 'green'] },
+      8:  { tag: '有靠山就没问题', force: ['hook', 'summoner', 'shielder', 'green'] },
+      9:  { tag: '赢了成仙，输了成精', note: '陨石又来了 - 地上烂泥滩别踩', hazard: { kind: 'meteor', int: 1.8, tele: 0.9, r: 30 }, force: ['freezer', 'rot', 'red'] },
+      10: { tag: '我不是斗帝，谁是？' },                 // 终关收尾梗从旧关名平移（关名退役时保住这一句；不要就说一声撤）
     },
     // 散仙专属十关名（2026-12-01 用户逐字拍定；）
     STAGE_NAMES_NORMAL: {
@@ -261,7 +262,7 @@ const CONFIG = {
     },
     // 仙二代专属十关名（2026-12-01 用户逐字拍定；）
     STAGE_NAMES_WHALE: {
-      1: '懂不懂仙二代的含金量',
+      1: '我们不一样',
       2: '我避他锋芒？',
       3: '我想要，我得到',
       4: '渡劫只是见我的门槛',
@@ -368,7 +369,7 @@ const CONFIG = {
   GEM_COLORS: ['#e74c3c', '#2f80c9', '#2ecc71', '#f1c40f', '#c957e6'],   // 蓝压深/紫提亮拉开色差（每色另有独立纹样兜底）
 };
 
-// 关名统一入口：平民走穷鬼十关，氪佬走有钱十关，DU狗走 STAGES 原赌博梗
+// 关名统一入口：散修/仙二代各走专属十关名表；邪修只亮副题一句（2026-12-15 用户拍「关名用副标题，原来的关名也扔了」：tag 挪进 name 槽，横幅/结算两个口自动跟着变）
 CONFIG.stageTitle = function (layer, mode) {
   const md = mode || (typeof Rogue !== 'undefined' && Rogue.run && Rogue.run.mode);
   if (md === 'normal' || md === 'whale') {
@@ -377,7 +378,7 @@ CONFIG.stageTitle = function (layer, mode) {
     if (nm) return { name: nm, tag: '' };
   }
   const stg = CONFIG.ROGUE.STAGES && CONFIG.ROGUE.STAGES[layer];
-  return stg && stg.name ? { name: stg.name, tag: stg.tag || '' } : null;
+  return stg && stg.tag ? { name: stg.tag, tag: '' } : null;
 };
 
 // 派生数值：maxHP / 当前ATK / 升级需求

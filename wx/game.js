@@ -513,17 +513,18 @@ const CONFIG = {
     AD_GIFT: { merit: 120 },              // 新手礼包（直发，广告系统未实装）：功德+回春丹+护身符+妖物0.8倍+随机装备一件
     // ---------------- v9 十关机制表：每关教一种风险——难度来自机制不来自数值 ----------------
     // note=关机关提示（陨石/毒沼这类地形机关专用）；妖怪教学归首见弹窗一家=图鉴+机制，一句话提示退役（2026-12-01 用户拍）
+    // 关名退役（2026-12-15 用户拍「开局宣言不要了，关名用副标题，原来的关名也扔了」）：旧关名（试手气/开门红…）与开局宣言同日退役，邪修横幅只亮 tag 一句
     STAGES: {
-      1:  { name: '试手气', tag: '修仙，简单', force: ['green', 'red'] },   // 第 1 关先不出自爆妖（2026-12-09 用户拍：给散修起手熟悉走位/闪身步/长按技能；自爆妖按 behav[0]=2 从第 2 关进池并走首秀保底）
-      2:  { name: '开门红', tag: '赢才是最恐怖的', note: '陨石雨 - 地上先出圈后掉石，请躲避', hazard: { kind: 'meteor', int: 1.4, tele: 0.9, r: 34 } },
-      3:  { name: '手气不好', tag: '你就是怕我好起来', force: ['freezer', 'green', 'red'] },
-      4:  { name: '输红眼', tag: '张张嘴，摇摇头', force: ['charger', 'red', 'green'] },
-      6:  { name: '套牢', tag: '你只是怕了', note: '毒沼 - 地上发绿光的别踩', hazard: { kind: 'poison', int: 2.4, tele: 1.0, r: 46, dur: 6 } },
-      5:  { name: '翻本', tag: '仙代危机', force: ['infect', 'green', 'red', 'purple'] },
-      7:  { name: '借了', tag: '听君一席话，多打十年工', force: ['stone', 'split', 'green'] },
-      8:  { name: '孤注一掷', tag: '有靠山就没问题', force: ['hook', 'summoner', 'shielder', 'green'] },
-      9:  { name: '最后一舞', tag: '赢了成仙，输了成精', note: '陨石又来了 - 地上烂泥滩别踩', hazard: { kind: 'meteor', int: 1.8, tele: 0.9, r: 30 }, force: ['freezer', 'rot', 'red'] },
-      10: { name: '我不是斗帝，谁是？' },                 // 关名收尾=DU神梗（用户拍；小写du按DU代字规归一大写）
+      1:  { tag: '这次不一样，大的要来了', force: ['green', 'red'] },   // 关1新句（2026-12-15 用户逐字拍）；第 1 关先不出自爆妖（2026-12-09 用户拍：给散修起手熟悉走位/闪身步/长按技能；自爆妖按 behav[0]=2 从第 2 关进池并走首秀保底）
+      2:  { tag: '赢才是最恐怖的', note: '陨石雨 - 地上先出圈后掉石，请躲避', hazard: { kind: 'meteor', int: 1.4, tele: 0.9, r: 34 } },
+      3:  { tag: '你就是怕我好起来', force: ['freezer', 'green', 'red'] },
+      4:  { tag: '张张嘴，摇摇头', force: ['charger', 'red', 'green'] },
+      6:  { tag: '你只是怕了', note: '毒沼 - 地上发绿光的别踩', hazard: { kind: 'poison', int: 2.4, tele: 1.0, r: 46, dur: 6 } },
+      5:  { tag: '仙代危机', force: ['infect', 'green', 'red', 'purple'] },
+      7:  { tag: '听君一席话，多打十年工', force: ['stone', 'split', 'green'] },
+      8:  { tag: '有靠山就没问题', force: ['hook', 'summoner', 'shielder', 'green'] },
+      9:  { tag: '赢了成仙，输了成精', note: '陨石又来了 - 地上烂泥滩别踩', hazard: { kind: 'meteor', int: 1.8, tele: 0.9, r: 30 }, force: ['freezer', 'rot', 'red'] },
+      10: { tag: '我不是斗帝，谁是？' },                 // 终关收尾梗从旧关名平移（关名退役时保住这一句；不要就说一声撤）
     },
     // 散仙专属十关名（2026-12-01 用户逐字拍定；）
     STAGE_NAMES_NORMAL: {
@@ -540,7 +541,7 @@ const CONFIG = {
     },
     // 仙二代专属十关名（2026-12-01 用户逐字拍定；）
     STAGE_NAMES_WHALE: {
-      1: '懂不懂仙二代的含金量',
+      1: '我们不一样',
       2: '我避他锋芒？',
       3: '我想要，我得到',
       4: '渡劫只是见我的门槛',
@@ -647,7 +648,7 @@ const CONFIG = {
   GEM_COLORS: ['#e74c3c', '#2f80c9', '#2ecc71', '#f1c40f', '#c957e6'],   // 蓝压深/紫提亮拉开色差（每色另有独立纹样兜底）
 };
 
-// 关名统一入口：平民走穷鬼十关，氪佬走有钱十关，DU狗走 STAGES 原赌博梗
+// 关名统一入口：散修/仙二代各走专属十关名表；邪修只亮副题一句（2026-12-15 用户拍「关名用副标题，原来的关名也扔了」：tag 挪进 name 槽，横幅/结算两个口自动跟着变）
 CONFIG.stageTitle = function (layer, mode) {
   const md = mode || (typeof Rogue !== 'undefined' && Rogue.run && Rogue.run.mode);
   if (md === 'normal' || md === 'whale') {
@@ -656,7 +657,7 @@ CONFIG.stageTitle = function (layer, mode) {
     if (nm) return { name: nm, tag: '' };
   }
   const stg = CONFIG.ROGUE.STAGES && CONFIG.ROGUE.STAGES[layer];
-  return stg && stg.name ? { name: stg.name, tag: stg.tag || '' } : null;
+  return stg && stg.tag ? { name: stg.tag, tag: '' } : null;
 };
 
 // 派生数值：maxHP / 当前ATK / 升级需求
@@ -4974,6 +4975,7 @@ class RoomScene {
     this.modal = null;                                // {kind, ...}
     this._debutQueue = [];                            // 新妖首见弹窗队列（同波多个新妖排着讲）
     this.banner = null;                               // 顶部横幅文字（限时）
+    this._bannerQ = [];                               // 横幅排队（2026-12-15）：关名亮着时后到的通知排队，不顶掉
     this.stone = null;                                // 天降奇石实体（{phase:'warn'|'live', x, y, t}）
     this._stoneT = null; this._stoneWave = null;      // 本波落石倒计时 / 已掷的波号（每波只掷一次）
     this._wipeWait = 0; this._wipeCutT = 0; this._skillCutT = 0;   // 清屏后等待 / 立绘切屏剩余时长 / 技能立绘切屏剩余时长
@@ -5085,8 +5087,8 @@ class RoomScene {
       this._tagEliteList(cfg.mobs || []);
       this._tagBuffList(cfg.mobs || [], true);        // 词缀妖：每波保底1只本关新词缀（首秀）
       this._buffTagged = true;
-      if (Rogue.run._carried) {                       // 上局收手挑的宝已自动上身：报个到
-        this.banner = { text: '上局宝物已装备', t: 2.5 };
+      if (Rogue.run._carried) {                       // 上局收手挑的宝已自动上身：报个到（排队亮，不顶关名——2026-12-15 前它会直接盖掉关1关名）
+        this.queueBanner({ text: '上局宝物已装备', t: 2.5 });
         Rogue.run._carried = false;
       }
       // 先摆好馈赠台/三契弹窗，再刷怪：首波新妖若触发首见则排进 _debutQueue，等馈赠/三契关完按顺序弹出，不再被直接覆盖吞掉
@@ -5505,6 +5507,7 @@ class RoomScene {
     }
     if (this.hitstop > 0) { this.hitstop -= dt; return; }   // 顿帧：世界定格（打击感），一切表现一并暂停
     if (this.banner && !this.modal) { this.banner.t -= dt; if (this.banner.t <= 0) this.banner = null; }   // 弹窗定格期间不消耗横幅倒计时，关掉弹窗后完整亮出关名
+    if (!this.banner && !this.modal && this._bannerQ && this._bannerQ.length) this.banner = this._bannerQ.shift();   // 队首上屏：关名亮完才轮到排队的到账通知
     if (this.bossIntro > 0) this.bossIntro -= dt;
     {   // 十关换景：关号变了起一轮压黑换幕（0.45s压黑→最黑那刻换图→0.45s揭黑；2026-12-03 用户拍「借妖王黑幕机件做渐变」）
       if (this._bgShown == null) this._bgShown = this.stage;                        // 进房首帧直接亮本关景，不起幕
@@ -7235,6 +7238,10 @@ class RoomScene {
   }
 
   // 自爆妖：高速逼近，贴身点火0.7秒后爆炸（预警闪烁，躲开即无伤）
+  queueBanner(b) {                                    // 横幅排队：横幅位只有一个，排队等当前的亮完（2026-12-15 关名不被顶）
+    (this._bannerQ = this._bannerQ || []).push(b);
+  }
+
   _stageInit(layer) {                                 // v9 每关机制：预警天降/专属怪池/开场喊话
     const stg = CONFIG.ROGUE.STAGES && CONFIG.ROGUE.STAGES[layer];
     this.stageHazard = (stg && stg.hazard) || null;
@@ -12587,7 +12594,6 @@ const Main = {
   // ---- Run 流转 ----
   launchRun(cls, diff, mode, ad) {
     this._lastMode = mode;                         // 结算谢幕演出（走路回家/升天/苦海/坠楼）取本局人物用
-    this._modeCried = false;                       // 新局重置开局宣言标记：第二局起照常亮模式宣言与新手礼包横幅
     Rogue.startRun(cls, diff, mode);
     const r = Rogue.run;
     if (ad) {                                      // 新手礼包直发（2026-11-25 用户令：广告系统未实装不演戏）：功德+丹符+妖物0.8倍+随机装备一件
@@ -12701,15 +12707,8 @@ const Main = {
       this.room._bgShown = prev._bgShown != null ? prev._bgShown : prev.stage;   // 换景幕跨房接续：新房先亮旧景，关号变了 update 起压黑换幕（跨关重建房间也走渐变）
     }
     this.scene = 'room';
-    if (cfg.layer === 1 && !this._modeCried) {     // 模式开局宣言（首房喊一遍，规则先亮牌）
-      this._modeCried = true;
-      const cry = {
-        whale: '氪是一种智慧 - 无限复活已到账',
-        loan: '贷款修仙 - 升仙的钱我来出',
-        lever: '给我一个灵根，我能独断万古',
-      }[Rogue.run.mode];
-      if (cry) this.room.banner = { text: cry, t: 2.5 };
-      else if (Rogue.run.adGift) this.room.banner = { text: `新手礼包已到账 - ${Rogue.run._adGiftItem || '装备'}已装备 - 妖物0.8倍`, t: 3 };
+    if (cfg.layer === 1 && Rogue.run.adGift) {     // 新手礼包到账通知（2026-12-15 开局宣言退役用户拍「开局宣言不要了」：首房横幅只亮关名，到账通知排队跟在关名后面，不再顶掉）
+      this.room.queueBanner({ text: `新手礼包已到账 - ${Rogue.run._adGiftItem || '装备'}已装备 - 妖物0.8倍`, t: 3 });
     }
   },
 

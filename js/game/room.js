@@ -52,6 +52,7 @@ class RoomScene {
     this.modal = null;                                // {kind, ...}
     this._debutQueue = [];                            // 新妖首见弹窗队列（同波多个新妖排着讲）
     this.banner = null;                               // 顶部横幅文字（限时）
+    this._bannerQ = [];                               // 横幅排队（2026-12-15）：关名亮着时后到的通知排队，不顶掉
     this.stone = null;                                // 天降奇石实体（{phase:'warn'|'live', x, y, t}）
     this._stoneT = null; this._stoneWave = null;      // 本波落石倒计时 / 已掷的波号（每波只掷一次）
     this._wipeWait = 0; this._wipeCutT = 0; this._skillCutT = 0;   // 清屏后等待 / 立绘切屏剩余时长 / 技能立绘切屏剩余时长
@@ -163,8 +164,8 @@ class RoomScene {
       this._tagEliteList(cfg.mobs || []);
       this._tagBuffList(cfg.mobs || [], true);        // 词缀妖：每波保底1只本关新词缀（首秀）
       this._buffTagged = true;
-      if (Rogue.run._carried) {                       // 上局收手挑的宝已自动上身：报个到
-        this.banner = { text: '上局宝物已装备', t: 2.5 };
+      if (Rogue.run._carried) {                       // 上局收手挑的宝已自动上身：报个到（排队亮，不顶关名——2026-12-15 前它会直接盖掉关1关名）
+        this.queueBanner({ text: '上局宝物已装备', t: 2.5 });
         Rogue.run._carried = false;
       }
       // 先摆好馈赠台/三契弹窗，再刷怪：首波新妖若触发首见则排进 _debutQueue，等馈赠/三契关完按顺序弹出，不再被直接覆盖吞掉
@@ -583,6 +584,7 @@ class RoomScene {
     }
     if (this.hitstop > 0) { this.hitstop -= dt; return; }   // 顿帧：世界定格（打击感），一切表现一并暂停
     if (this.banner && !this.modal) { this.banner.t -= dt; if (this.banner.t <= 0) this.banner = null; }   // 弹窗定格期间不消耗横幅倒计时，关掉弹窗后完整亮出关名
+    if (!this.banner && !this.modal && this._bannerQ && this._bannerQ.length) this.banner = this._bannerQ.shift();   // 队首上屏：关名亮完才轮到排队的到账通知
     if (this.bossIntro > 0) this.bossIntro -= dt;
     {   // 十关换景：关号变了起一轮压黑换幕（0.45s压黑→最黑那刻换图→0.45s揭黑；2026-12-03 用户拍「借妖王黑幕机件做渐变」）
       if (this._bgShown == null) this._bgShown = this.stage;                        // 进房首帧直接亮本关景，不起幕
@@ -2313,6 +2315,10 @@ class RoomScene {
   }
 
   // 自爆妖：高速逼近，贴身点火0.7秒后爆炸（预警闪烁，躲开即无伤）
+  queueBanner(b) {                                    // 横幅排队：横幅位只有一个，排队等当前的亮完（2026-12-15 关名不被顶）
+    (this._bannerQ = this._bannerQ || []).push(b);
+  }
+
   _stageInit(layer) {                                 // v9 每关机制：预警天降/专属怪池/开场喊话
     const stg = CONFIG.ROGUE.STAGES && CONFIG.ROGUE.STAGES[layer];
     this.stageHazard = (stg && stg.hazard) || null;

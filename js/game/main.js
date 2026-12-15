@@ -228,7 +228,6 @@ const Main = {
   // ---- Run 流转 ----
   launchRun(cls, diff, mode, ad) {
     this._lastMode = mode;                         // 结算谢幕演出（走路回家/升天/苦海/坠楼）取本局人物用
-    this._modeCried = false;                       // 新局重置开局宣言标记：第二局起照常亮模式宣言与新手礼包横幅
     Rogue.startRun(cls, diff, mode);
     const r = Rogue.run;
     if (ad) {                                      // 新手礼包直发（2026-11-25 用户令：广告系统未实装不演戏）：功德+丹符+妖物0.8倍+随机装备一件
@@ -342,15 +341,8 @@ const Main = {
       this.room._bgShown = prev._bgShown != null ? prev._bgShown : prev.stage;   // 换景幕跨房接续：新房先亮旧景，关号变了 update 起压黑换幕（跨关重建房间也走渐变）
     }
     this.scene = 'room';
-    if (cfg.layer === 1 && !this._modeCried) {     // 模式开局宣言（首房喊一遍，规则先亮牌）
-      this._modeCried = true;
-      const cry = {
-        whale: '氪是一种智慧 - 无限复活已到账',
-        loan: '贷款修仙 - 升仙的钱我来出',
-        lever: '给我一个灵根，我能独断万古',
-      }[Rogue.run.mode];
-      if (cry) this.room.banner = { text: cry, t: 2.5 };
-      else if (Rogue.run.adGift) this.room.banner = { text: `新手礼包已到账 - ${Rogue.run._adGiftItem || '装备'}已装备 - 妖物0.8倍`, t: 3 };
+    if (cfg.layer === 1 && Rogue.run.adGift) {     // 新手礼包到账通知（2026-12-15 开局宣言退役用户拍「开局宣言不要了」：首房横幅只亮关名，到账通知排队跟在关名后面，不再顶掉）
+      this.room.queueBanner({ text: `新手礼包已到账 - ${Rogue.run._adGiftItem || '装备'}已装备 - 妖物0.8倍`, t: 3 });
     }
   },
 
