@@ -577,8 +577,8 @@ const CONFIG = {
 
   // ---- 蝴蝶效应（金命格，2026-12-16 用户亲出「杀一只同类全灭+该类本局绝迹」；常数顶层——JIUSHI 错位雷防复发位） ----
   BUTTERFLY_QUOTA: 2,                   // 连锁死每只算2只讨伐配额（用户拍「讨伐数X2统计」=防绝迹后配额凑不齐）
-  BUTTERFLY_GAP: 0.16,                  // 白蝴蝶逐只起飞间隔秒
-  BUTTERFLY_FLIGHT: 0.3,                // 每只蝴蝶飞行时长秒（12-16 用户反馈「没看到战斗效果」从0.22放慢，连锁1~2只全程<0.6秒不拖节奏）
+  BUTTERFLY_GAP: 0.2,                   // 白蝴蝶逐只起飞间隔秒
+  BUTTERFLY_FLIGHT: 0.45,               // 每只蝴蝶飞行时长秒（12-16 用户两连拍反馈从0.22两度放慢：眼睛要能跟着蝴蝶走；连锁1~2只全程<0.9秒不拖节奏）
 
   // ---------------- 攻击形式九件（2026-12-11 拍板，全邪修专属 modes:['lever']；数值=初稿，全程可调） ----------------
   // 全是条件型被动（命中/低血/贴身才触发），无自动决策；斩杀入财道 tids、罡风入命道 tids，余七件独立不进任何 SYS 线。
@@ -7800,8 +7800,8 @@ class RoomScene {
     this.mobs = this.mobs.filter(t => t !== m);
     if (this.quota) this.roomKills += CONFIG.BUTTERFLY_QUOTA;   // 讨伐数X2统计（用户拍：防绝迹后配额凑不齐）
     this.mobsLeft = this.mobs.length;
-    this._spark(m.x, m.y - 14, '#f4ecff', 14, 70);
-    this._ringFx(m.x, m.y - 14, '#f4ecff', 26, 0.35);   // 落地白环：连锁死看得见（2026-12-16 用户反馈「没看到战斗效果」=太小太快，放大放慢）
+    this._spark(m.x, m.y - 14, '#f4ecff', 16, 75);
+    this._ringFx(m.x, m.y - 14, '#f4ecff', 34, 0.4);    // 落地白环：连锁死看得见（12-16 用户反馈放大放慢）
     Sfx.play('die');
     if (!this._hudieShown) { this._hudieShown = true; this.float('蝴蝶效应', '#f4ecff', m.x, m.y - 44, 12); }   // 每波首只飘一次（不糊屏）
   }
@@ -9298,21 +9298,28 @@ class RoomScene {
       const el = CONFIG.THUNDER_SKULL_T - s.t;
       if (this._skullPhaseOn(el)) this._drawSkullDoudou(ctx, s.x, s.y, s.scale, s.crown, el);
     }
-    for (const b of this._hudieFx) {                  // 蝴蝶效应顶层演出：白蝴蝶飞落（程序画，零新素材；拱弧线+高频扇翅，落点即碎；12-16 用户反馈「没看到」=放大 1.5 倍放慢到 0.3 秒）
+    for (const b of this._hudieFx) {                  // 蝴蝶效应顶层演出：白蝴蝶飞落（程序画，零新素材；拱弧线+高频扇翅，落点即碎；12-16 用户两连拍「没看到」「这个嘛？」=放大到小妖身位+柔光晕+放慢 0.45 秒）
       if (b.t < 0) continue;
       const p = Math.min(1, b.t / b.dur);
       const bx = b.x0 + (b.x1 - b.x0) * p, by = b.y0 + (b.y1 - b.y0) * p - Math.sin(p * Math.PI) * 16;
-      const flap = Math.sin(performance.now() / 38 + b.x0) > 0 ? 1 : 0.45;   // 扇翅两帧
+      const flap = Math.sin(performance.now() / 30 + b.x0) > 0 ? 1 : 0.6;    // 扇翅两帧（收翅不瘦成细片，保持蝶形）
       ctx.save();
       ctx.translate(bx, by);
+      {   // 柔光晕垫底：深色地面上的白蝴蝶一眼可辨
+        const g = ctx.createRadialGradient(0, -3, 2, 0, -3, 17);
+        g.addColorStop(0, 'rgba(244,236,255,0.5)');
+        g.addColorStop(1, 'rgba(244,236,255,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(0, -3, 17, 0, Math.PI * 2); ctx.fill();
+      }
       ctx.fillStyle = '#f4ecff';
       for (const s2 of [-1, 1]) {
         ctx.beginPath();
-        ctx.ellipse(s2 * 4.8, -2.5, 4.8 * flap + 0.9, 3.2, s2 * 0.5, 0, Math.PI * 2);
+        ctx.ellipse(s2 * 8.5, -4, 8.5 * flap + 1.4, 5.6, s2 * 0.5, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.fillStyle = '#c9c2e8';
-      ctx.fillRect(-1, -4, 2, 9);
+      ctx.fillStyle = '#b9aee0';
+      ctx.fillRect(-1.6, -8, 3.2, 14);
       ctx.restore();
     }
     if (this._hookT > 0) {                              // 勾魂圈：站着不动的倒计时（满圈=掉1条命）
