@@ -2848,7 +2848,7 @@ class RoomScene {
     if (this._hudieWaveSeen !== r.wave) { this._hudieWaveSeen = r.wave; this._hudieShown = false; }   // 新一波：浮字重上膛
     if (!r._hudieTaught) { r._hudieTaught = true; this.float('蝴蝶效应 - 斩一只，同类全灭', '#9fd8ff', this.px, this.py - 60, 12); }   // 每局第一次触发教一次（一行一条一个信息）
     let i = 0;
-    for (const t of this.mobs) {                      // 场上同类逐只上蝴蝶（错峰起飞，落到即碎）
+    for (const t of this.mobs) {                      // 场上同类逐只上蝴蝶（错峰起飞，落到即碎）；尸点飞出=因果链看得见（2026-12-16 用户在「从天而降」和这版之间拍回 B：像追踪弹的误读正是「你的斩击引发连锁」的故事本身）
       if (t === m || t.dead || t.variant !== v) continue;
       if (t.boss || t.miniboss || t.elite || t.affix || t.buff) continue;
       this._hudieFx.push({ x0: m.x, y0: m.y - 20, x1: t.x, y1: t.y - 20, t: -i * CONFIG.BUTTERFLY_GAP, dur: CONFIG.BUTTERFLY_FLIGHT, target: t });
