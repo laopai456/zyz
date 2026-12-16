@@ -9301,7 +9301,8 @@ class RoomScene {
     for (const b of this._hudieFx) {                  // 蝴蝶效应顶层演出：夜光蓝蝶飞落（2026-12-16 用户给发光蓝蝶参照图重画：前大后小两对翅+蓝芯白尖+恒定辉光，收拢薄翼光不灭；程序画零新素材）
       if (b.t < 0) continue;
       const p = Math.min(1, b.t / b.dur);
-      const bx = b.x0 + (b.x1 - b.x0) * p, by = b.y0 + (b.y1 - b.y0) * p - Math.sin(p * Math.PI) * 16;
+      const bx = b.x0 + (b.x1 - b.x0) * p + Math.sin(p * 9 + b.x0) * 5;                    // 扑棱左右小幅摆：真蝶飘忽感（2026-12-16 用户问「不规则还是直线」=直线改飘忽，纯表现层落点判定照旧）
+      const by = b.y0 + (b.y1 - b.y0) * p - Math.sin(p * Math.PI) * 16 + Math.cos(p * 7 + b.x0) * 3;
       const wf = 0.3 + 0.7 * Math.abs(Math.sin(performance.now() / 26 + b.x0));   // 翅面开合系数：展开↔薄翼连续摆（参考图收拢帧薄成一线但光晕恒在）
       ctx.save();
       ctx.translate(bx, by);
