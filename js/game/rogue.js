@@ -141,10 +141,11 @@ const Rogue = {
   // 生成一批妖物（波次刷怪共用）：变体按层池抽；精英由房间定额指派（防随机掉包感）
   spawnWave(layer, n, modes) {
     const C = CONFIG.layerCfg(layer);
-    const allowed = modes ? C.mobPool.filter(v => {                 // 场上特殊模式≤4家（用户令）：模式集外的特殊怪不出
+    const ext = (this.run && this.run._hudieExtinct) || [];         // 蝴蝶效应绝迹名单：灭绝的类不再刷出（本局，2026-12-16 用户拍）
+    const allowed = (modes ? C.mobPool.filter(v => {                 // 场上特殊模式≤4家（用户令）：模式集外的特殊怪不出
       const b = CONFIG.ROGUE.MOBS[v] && CONFIG.ROGUE.MOBS[v].behavior;
       return !b || modes.indexOf(v) >= 0;
-    }) : C.mobPool;
+    }) : C.mobPool).filter(v => ext.indexOf(v) < 0);
     const pool = allowed.length ? allowed : C.mobPool;
     const vCap = this.run && this.run.mode === 'normal' && layer <= 3 ? 3 : 99;   // 平民前三关变种限流（2026-12-03 用户拍「变种怪前三关最多每波出三个。血量太厚了影响平衡」——控量不控质：bz 档单价不动，超额的直接褪回本体皮）
     const spShare = this.run ? CONFIG.layerRamp(CONFIG.ROGUE.MODES[this.run.mode], 'special', layer, null) : null;   // 邪修前两关特殊怪占比（2026-12-12「看着疯但能过」批）：spawnWave 原是池内等概率，关2 通用池「绿/红/自爆/分裂」一半是一口两条的特殊怪——散修一波杀四五只不显，邪修一波十五六只就是七八只；曲线给了 special 就按占比先分特殊/普通再各抽各的（没给=原样等概率，别的模式别的关零影响）

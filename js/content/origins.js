@@ -13,99 +13,100 @@ const Origins = {
 
   DATA: [
     // ---- 凡命（白）=融合饲料：卡下注释只画融合进度 X/6（2026-12-15 用户拍「顶多加个1/6的提示」选活进度；句子版「全程白阶心法-关6融合七彩命」被毙） ----
-    { id: 'fuze',    name: '福缘深厚', tier: 0, desc: '开局功德 +80' },
-    { id: 'jianbu',  name: '轻身健步', tier: 0, desc: '移动速度 +8%' },
-    { id: 'yaodao',  name: '行囊阔绰', tier: 0, desc: '行囊扩至四格（能多存一件）' },
+    { id: 'fuze',    name: '恭喜发财', tier: 0, desc: '开局功德 +80' },
+    { id: 'jianbu',  name: '像风一样', tier: 0, desc: '移动速度 +8%' },
+    { id: 'yaodao',  name: '你的背包', tier: 0, desc: '行囊扩至四格' },
     // ---- 灵命（绿） ----
-    { id: 'xuewang', name: '气血旺盛', tier: 1, desc: '寿命上限 +1' },
-    { id: 'jingli',  name: '精神饱满', tier: 1, desc: '每层开始 +2 灵力' },
+    { id: 'xuewang', name: '身体健康', tier: 1, desc: '寿命上限 +1' },
+    { id: 'jingli',  name: '面具', tier: 1, desc: '每层开始 +2 灵力' },
     // ---- 玄命（蓝） ----
-    { id: 'tiegu',   name: '铁骨凡胎', tier: 2, desc: '每波开始，护盾+1层' },
-    { id: 'jianzhong', name: '剑冢悟剑', tier: 2, desc: '技能冷却 -10%' },
+    { id: 'tiegu',   name: '难念的经', tier: 2, desc: '每波开始，护盾+1层' },
+    { id: 'jianzhong', name: '踏山河', tier: 2, desc: '技能冷却 -10%' },
     // ---- 异命（紫） ----
-    { id: 'tiansha', name: '天煞孤星', tier: 3, desc: '攻击 +12%，寿命上限 -1', capCut: 1 },
-    { id: 'buzhui',  name: '不堕轮回', tier: 3, desc: '每层开始回 15% 寿命' },
-    { id: 'shilai',  name: '石来运转', tier: 3, desc: '奇石落地自动飞向你 - 掉在哪都一秒到手' },   // 2026-12-15 用户拍「自动吸取奇石」：12-15 高手机器人报告「乱战里奇石基本捡不到、必杀开不出去」——紫命=节奏型，把必杀的供给从看运气变成稳定送到手（名字「石来运转」是词单，待用户过目）
+    { id: 'tiansha', name: '孤独患者', tier: 3, desc: '攻击 +12%，寿命上限 -1', capCut: 1 },
+    { id: 'buzhui',  name: '年轮', tier: 3, desc: '每层开始回 15% 寿命' },
+    { id: 'shilai',  name: '魔鬼邂逅', tier: 3, desc: '奇石自动飞向你' },   // 2026-12-15 用户拍「自动吸取奇石」：12-15 高手机器人报告「乱战里奇石基本捡不到、必杀开不出去」——紫命=节奏型，把必杀的供给从看运气变成稳定送到手（名字「石来运转」是词单，待用户过目）；12-15 压简 3行→1行
     // ---- 仙命（金） ----
-    { id: 'jiushi',  name: '九世好人', tier: 4, gmerit: true, desc: '每100功德，攻击+5%' },   // 2026-12-11 用户拍「攻击力等于功德」：换算口径+5%/百（已赚口径=CONFIG.meritEarned，邪修负底盘不挡路；三模式通用；花功德即掉攻，钱包即武力）；gmerit=功德成长标记→卡标「可成长」
-    { id: 'shashen', name: '煞气护体', tier: 4, desc: '击杀回6条命' },
-    { id: 'gongde',  name: '功德金身', tier: 3, desc: '击杀功德获取 +20%' },
-    { id: 'xianlin', name: '仙人指路', tier: 3, desc: '移速 +15%，技能冷却 -15%' },
+    { id: 'jiushi',  name: '刀剑如梦', tier: 4, gmerit: true, desc: '每100功德，攻击+5%' },   // 2026-12-11 用户拍「攻击力等于功德」：换算口径+5%/百（已赚口径=CONFIG.meritEarned，邪修负底盘不挡路；三模式通用；花功德即掉攻，钱包即武力）；gmerit=功德成长标记→卡标「可成长」
+    { id: 'shashen', name: '我没那种命', tier: 4, desc: '击杀回6条命' },
+    { id: 'gongde',  name: '乱世巨星', tier: 3, desc: '击杀功德获取 +20%' },
+    { id: 'xianlin', name: '借过一下', tier: 3, desc: '移速 +15%，技能冷却 -15%' },
+    { id: 'hudie', name: '蝴蝶效应', tier: 4, desc: '杀一只，同类全灭 - 这类妖本局绝迹' },   // 2026-12-16 用户亲出整张卡（名字+金色+机制）：杀一只→场上同 variant 全灭（含异色皮）+该类本局绝迹（spawnWave 摘除）；连锁死算2只讨伐不结账（天雷收账口径+用户拍「讨伐数X2统计」）；硬保底=本房可刷类只剩这类时不连锁不绝迹（关1池[绿,红]连灭两样=断粮软锁）；圈外=妖王/守关/精英/突变/召唤物；雷劈不算亲手斩；BUTTERFLY_* 顶层常数
     // ---- 禁忌命（红） ----
-    { id: 'tidie',   name: '禁忌·替死', tier: 5, desc: '致命伤免死回 30% 的寿命（每层一次）' },
-    { id: 'duoshe',  name: '夺舍重修', tier: 5, desc: '攻击 +25%，寿命上限 -2', capCut: 2 },
-    { id: 'nitian',  name: '逆天改命', tier: 5, desc: '寿命上限 +2，开局功德 +200' },
-    { id: 'buhua',   name: '不坏金身', tier: 4, desc: '受控时长减半，每中一次控回 1 灵力' },
+    { id: 'tidie',   name: '禁忌·向天再借五百年', tier: 5, desc: '每层免死，回 30% 寿命' },
+    { id: 'duoshe',  name: '男儿当自强', tier: 5, desc: '攻击 +25%，寿命上限 -2', capCut: 2 },
+    { id: 'nitian',  name: '沧海一声笑', tier: 5, desc: '寿命上限 +2，开局功德 +200' },
+    { id: 'buhua',   name: '铁血丹心', tier: 4, desc: '受控时长减半，每中一次控回 1 灵力' },
     // ---- v9.1 反制/遭遇流批（命格管「你会遇到什么」，天赋管「遇到之后榨多少」） ----
     { id: 'shigu',   name: '蚀骨蛊', tier: 1, growth: true,
       names: ['蚀骨蛊', '蚀髓蛊', '蚀魂蛊', '万蛊图', '禁忌·万蛊'],
       descs: ['命中附蚀毒：每秒掉血 2', '命中附蚀毒：每秒掉血 4', '命中附蚀毒：每秒掉血 8', '命中附蚀毒：每秒掉血 14', '命中附蚀毒：每秒掉血 24'],
       thresholds: [4, 10, 18, 26] },
-    { id: 'weiya',   name: '威压', tier: 2, desc: '煞气压场：全场妖物移速 -10%' },
-    { id: 'tianyan', name: '天眼通', tier: 0, desc: '每波清完，先知道下一波掉什么' },
-    { id: 'caixing', name: '财星照命', tier: 0, desc: '掉落偏财：补给和奇遇变多，无事变少' },
-    { id: 'huofu',   name: '祸福相依', tier: 2, desc: '遇上的事收益翻倍，但每波要多杀一只' },
-    { id: 'pojun',   name: '破军星', tier: 3, desc: '攻击无视一切减伤：高防、精英硬化、妖盾全失效' },
-    { id: 'cangbao', name: '藏宝鼠', tier: 3, desc: '每口宝箱打开永远是双份' },
-    { id: 'budexian', name: '不得闲', tier: 5, desc: '波波有事发生，就是每件事都打对折' },
-    { id: 'sangdan', name: '丧胆', tier: 4, desc: '你被控的瞬间，控你的妖也被定身1秒' },
+    { id: 'weiya',   name: '剑魂', tier: 2, desc: '煞气压场：全场妖物移速 -10%' },
+    { id: 'tianyan', name: '明年今日', tier: 0, desc: '每波清完，先知道下一波掉什么' },
+    { id: 'caixing', name: '天外来物', tier: 0, desc: '补给和奇遇变多，无事变少' },
+    { id: 'huofu',   name: '爱拼才会赢', tier: 2, desc: '遇上的事收益翻倍，但每波要多杀一只' },   // 2026-12-15 用户拍换：原「裙下之臣」字面撞微信审核低俗词库
+    { id: 'pojun',   name: '枪火', tier: 3, desc: '无视一切减伤' },
+    { id: 'cangbao', name: '炼金术', tier: 3, desc: '每口宝箱打开永远是双份' },
+    { id: 'budexian', name: '凡人歌', tier: 5, desc: '波波有事发生，就是每件事都打对折' },
+    { id: 'sangdan', name: '孤勇者', tier: 4, desc: '你被控的瞬间，控你的妖也被定身1秒' },
     // ---- 成长命格（绿起步，随波蜕变；越往后越慢：4/10/18/26 波四道坎，金→红最难破） ----
     { id: 'xuejingG', name: '血晶', tier: 1, growth: true,
-      names: ['血晶', '血玉', '血珀', '血河图', '禁忌·血河'],
+      names: ['血晶', '血玉', '血珀', '血河图', '禁忌·认真的血'],
       descs: ['每杀8只护盾+1层（波末清空）', '每杀6只护盾+1层（波末清空）', '每杀5只护盾+1层（波末清空）', '每杀4只护盾+1层（波末清空）', '每杀3只护盾+1层（波末清空）'],   // 旧「击杀回复N条命」=旧血量制残留+超模，2026-11-30 用户拍改护盾
       thresholds: [4, 10, 18, 26] },
     { id: 'potongG', name: '破铜', tier: 1, growth: true,
-      names: ['破铜', '铜精', '铜魂', '金铁图', '禁忌·金铁'],
+      names: ['破铜', '铜精', '铜魂', '金铁图', '禁忌·金钟罩铁布衫'],
       descs: ['攻击 +3%', '攻击 +7%', '攻击 +12%', '攻击 +18%', '攻击 +28%'],
       thresholds: [4, 10, 18, 26] },
     { id: 'fuzhongG', name: '福种', tier: 1, growth: true,
-      names: ['福种', '福苗', '福树', '福缘图', '禁忌·福运'],
+      names: ['福种', '福苗', '福树', '福缘图', '禁忌·十面埋福'],
       descs: ['功德获取 +5%', '功德获取 +12%', '功德获取 +20%', '功德获取 +30%', '功德获取 +45%'],
       thresholds: [4, 10, 18, 26] },
     { id: 'jiyingG', name: '疾影', tier: 1, growth: true,
-      names: ['疾影', '疾风', '疾雷', '罡风图', '禁忌·罡风'],
+      names: ['疾影', '疾风', '疾雷', '罡风图', '禁忌·面对疾风吧'],
       descs: ['移动速度 +4%', '移动速度 +8%', '移动速度 +13%', '移动速度 +19%', '移动速度 +26%'],
       thresholds: [4, 10, 18, 26] },
     // ---- v9.4 规则命格批：禁忌管「你要付什么代价」，金命管「世界给你什么方便」——条条挂活钩，鸡肋与苛刻自便 ----
-    { id: 'taozhai',    name: '禁忌·招灾', tier: 5, desc: '每波保底一只带词缀的妖，击杀功德获取 +40%' },
-    { id: 'xueqi',      name: '禁忌·卖命', tier: 5, desc: '闪身步无敌时间翻倍，闪身步冷却 +60%' },
-    { id: 'yaoluan',    name: '禁忌·捅妖窝', tier: 5, desc: '精英出没翻倍，终关妖王血 -20%' },
-    { id: 'sancai',     name: '禁忌·飞升', tier: 5, desc: '结算界面上继续深入，功德散一半；事件奇遇收益翻倍' },
-    { id: 'kongshou',   name: '仙命·苦修', tier: 4, desc: '不再掉补给，击杀功德 +1' },
-    { id: 'tanpiao',    name: '仙命·貔貅', tier: 4, desc: '行囊扩至六格；装满后再捡的道具折成功德，只 +5' },
-    { id: 'guzhu',      name: '仙命·手痒', tier: 4, desc: '每波都能收手，但结算界面只有两件挑' },
-    { id: 'ximing',     name: '仙命·怕死', tier: 4, desc: '闪身步冷却 -40%，挨打后无敌时间减半' },
-    { id: 'huyufu',     name: '玉符随行', tier: 3, desc: '开局行囊自带一枚护身符' },
-    { id: 'shunfeng',   name: '旗开得胜', tier: 3, desc: '每层第一波少杀 2 只，层末灵力 +1' },
-    { id: 'shuangtiao', name: '挑花眼', tier: 4, desc: '收手挑宝变四选一' },
-    { id: 'zhaocaijin', name: '开箱有喜', tier: 4, desc: '补给功德翻倍，附带装备品质更高' },
-    { id: 'jubao',      name: '聚宝盆', tier: 3, desc: '奇遇功德翻倍' },
-    { id: 'yaoxiang',   name: '药力浑厚', tier: 3, desc: '行囊里的回春丹多补 1 条命，金疮药效力 +50%' },
-    { id: 'sanjia',     name: '回头客', tier: 3, desc: '妖商心情好，买丹再送一件道具' },
-    { id: 'jianduo',    name: '长见识', tier: 3, desc: '每件事处理完，功德 +5' },
-    { id: 'touzhu',     name: '灵台清明', tier: 3, desc: '每层开始灵力 +3' },
+    { id: 'taozhai',    name: '禁忌·命硬', tier: 5, desc: '每波有突变妖物 - 击杀功德+40%' },   // 2026-12-15 压简批：「词缀」=开发词玩家没见过，伞词用户拍「突变妖物」；「必有+逗号」会把 9 单位行画成 108px 超框、8 字直排又劈出孤儿字，松成「每波有」正好两行干净落框
+    { id: 'xueqi',      name: '禁忌·小人国', tier: 5, desc: '闪身步无敌翻倍，冷却+60%' },
+    { id: 'yaoluan',    name: '禁忌·神啊救救我吧', tier: 5, desc: '精英出没翻倍，终关妖王血 -20%' },
+    { id: 'sancai',     name: '禁忌·尸变', tier: 5, desc: '结算后继续闯关 - 功德减半，奇遇翻倍' },
+    { id: 'kongshou',   name: '仙命·无人之境', tier: 4, desc: '不再掉补给，击杀功德 +1' },
+    { id: 'tanpiao',    name: '仙命·弱水三千', tier: 4, desc: '行囊扩至六格；装满后再捡的道具折成功德，只 +5' },
+    { id: 'guzhu',      name: '仙命·指纹', tier: 4, desc: '每波都能收手，但只有两件挑' },
+    { id: 'ximing',     name: '仙命·罗生门', tier: 4, desc: '挨打后无敌减半，闪身步冷却-40%' },   // 2026-12-15 压简批：原句第一行「闪身步冷却 -40%，」画出来约103px超卡框（用户实拍），两句换序避开逗号跟英文块拼行；只丢「时间」两字
+    { id: 'huyufu',     name: '防不胜防', tier: 3, desc: '开局行囊自带一枚护身符' },
+    { id: 'shunfeng',   name: '天下无双', tier: 3, desc: '每层第一波少杀 2 只，层末灵力 +1' },
+    { id: 'shuangtiao', name: '大开眼界', tier: 4, desc: '收手挑宝变四选一' },
+    { id: 'zhaocaijin', name: '无条件', tier: 4, desc: '补给功德翻倍，附带装备品质更高' },
+    { id: 'jubao',      name: '好运来', tier: 3, desc: '奇遇功德翻倍' },
+    { id: 'yaoxiang',   name: '阿司匹林', tier: 3, desc: '行囊里的回春丹多补 1 条命，金疮药效力 +50%' },
+    { id: 'sanjia',     name: '阴天快乐', tier: 3, desc: '妖商心情好，买丹再送一件道具' },
+    { id: 'jianduo',    name: '想自由', tier: 3, desc: '每件事处理完，功德 +5' },
+    { id: 'touzhu',     name: '残酷月光', tier: 3, desc: '每层开始灵力 +3' },
     { id: 'xueer',      name: '悟性过人', tier: 4, desc: '升级三选一变四选一' },
-    { id: 'shiyi',      name: '路上捡钱', tier: 3, desc: '碰上无事，也补 8 功德' },
-    { id: 'yingming',   name: '命硬', tier: 3, desc: '挨打后无敌更久' },
-    { id: 'qinggong',   name: '轻功', tier: 3, desc: '闪身步滑得更远（+30%）' },
-    { id: 'qianzhuang', name: '落袋为安', tier: 3, desc: '见好就收多带10%' },
-    { id: 'yaotanmi',   name: '妖谭常客', tier: 3, desc: '怪谈更容易找上门' },
-    { id: 'shuangdan',  name: '师门厚礼', tier: 3, desc: '开局师门多给一颗回春丹' },
-    { id: 'wendang',    name: '先礼后兵', tier: 3, desc: '每层第一波不出精英' },
-    { id: 'taotie',     name: '饕餮', tier: 3, desc: '服食任何道具，附带灵力 +1' },
-    { id: 'chiyi',      name: '妖怯场', tier: 4, desc: '每波开头三秒，妖物慢半拍' },
-    { id: 'shoulu',     name: '熬出头', tier: 4, desc: '撑到终关，妖王奖励 +50%' },
+    { id: 'shiyi',      name: '够钟', tier: 3, desc: '碰上无事，也补 8 功德' },
+    { id: 'yingming',   name: '打回原形', tier: 3, desc: '挨打后无敌更久' },
+    { id: 'qinggong',   name: '下山', tier: 3, desc: '闪身步滑得更远（+30%）' },
+    { id: 'qianzhuang', name: '体面', tier: 3, desc: '见好就收多带10%' },
+    { id: 'yaotanmi',   name: '说谎', tier: 3, desc: '怪谈更容易找上门' },
+    { id: 'shuangdan',  name: '你瞒我瞒', tier: 3, desc: '开局多给一颗回春丹' },
+    { id: 'wendang',    name: '人来人往', tier: 3, desc: '每层第一波不出精英' },
+    { id: 'taotie',     name: '人非草木', tier: 3, desc: '服食任何道具，附带灵力 +1' },
+    { id: 'chiyi',      name: '于心有愧', tier: 4, desc: '每波开头三秒，妖物减移速' },
+    { id: 'shoulu',     name: '生命树', tier: 4, desc: '撑到终关，妖王奖励 +50%' },   // 2026-12-15 用户拍换：原「一丝不挂」字面撞微信审核低俗词库（歌名身份不救字面扫描）
     // ---- v9.6.1 金红档大规则批（2026-11-27 用户挑号 5/6/7/8 落地；1~4 号未选作废） ----
-    { id: 'hongyun', name: '禁忌·鸿运当头', tier: 5, desc: '奖励宝物×2：猜一把赢到手两件，当场生效；收手时挑一件带走', modes: ['lever'] },
-    { id: 'yiya',    name: '禁忌·以牙还牙', tier: 5, desc: '挨打的瞬间反震一圈：身边小妖跟着挨一刀，杀一片' },
-    { id: 'duoshi',  name: '仙命·妖口夺食', tier: 4, desc: '带词缀的妖，死了必掉一颗奇石' },
-    { id: 'duoyi',   name: '仙命·多一件', tier: 4, desc: '每波清完的结算界面，永远多摆一件宝物' },
+    { id: 'hongyun', name: '禁忌·知足', tier: 5, desc: '猜赢拿两件 - 收手挑一件', modes: ['lever'] },
+    { id: 'yiya',    name: '禁忌·天后', tier: 5, desc: '反弹伤害' },
+    { id: 'duoshi',  name: '仙命·小幸运', tier: 4, desc: '突变妖物死后，必掉一颗奇石' },   // 2026-12-15 压简批：「词缀」=开发词玩家没见过（场上飘字叫高速妖/高攻妖），伞词用户拍「突变妖物」；句子骨架照旧（第一版压没了死了/一颗，用户打回）
+    { id: 'duoyi',   name: '仙命·特别的人', tier: 4, desc: '每波清完，结算多一件宝物' },
     // ---- 12-15 奇石/嗑药梗批（2026-12-15 用户逐条拍：「红豆」「每次放必杀掉1条命」「丹固醇」） ----
     { id: 'hongdou', name: '红豆', tier: 5, desc: '必杀只需一颗奇石 - 每次放必杀掉1条命' },   // 一颗红豆放必杀，代价=折寿1条（最后一条不收，照典当契先例）；开局掷的3~4作废、重掷也恒1（choose/_castWipe 两处收口）
-    { id: 'dangchu', name: '丹固醇', tier: 5, gmerit: true, desc: '吃任何道具永久+3%攻击 - 每嗑满5颗，寿命上限-1' },   // 行囊里吃进肚子的才数（被拒的透支锁丹不算）；+3%/颗挂 Origins.atkMult，扣上限挂 Talents.maxHp（DANGCHU_ATK/DANGCHU_BITE 顶层常数）；gmerit=吃丹成长→卡标「可成长」（豁免「只和功德」：吃丹=健美梗本体，用户逐字拍过的机制）
-    { id: 'tianglei', name: '天打雷劈', tier: 5, gmerit: true, note: '每100功德，多一道雷', desc: '每波天降4道天雷 - 劈妖当场劈死，劈你掉1条命' },   // 2026-12-15 用户拍「天打雷劈+黑白骨架」：天雷不分敌我=红阶「你要付什么代价」；雷数跟已赚功德实时走（九世好人同款钱包张力，花功德雷变少）；吃实伤的妖闪黑白骨架豆丁（用户点名的卡通电击效果）；雷劈死的妖算配额不算斩妖=功德/经验/灵力/连杀全不结（THUNDER_* 顶层常数）；gmerit=功德成长→卡标「可成长」
+    { id: 'dangchu', name: '小尖尖', tier: 5, gmerit: true, desc: '吃道具攻击永久+3%，嗑满5颗，寿命上限-1' },   // 行囊里吃进肚子的才数（被拒的透支锁丹不算）；+3%/颗挂 Origins.atkMult，扣上限挂 Talents.maxHp（DANGCHU_ATK/DANGCHU_BITE 顶层常数）；gmerit=吃丹成长→卡标「可成长」（豁免「只和功德」：吃丹=健美梗本体，用户逐字拍过的机制）；12-15 压简 4行→3行，数字机制一字不动
+    { id: 'tianglei', name: '惊雷', tier: 5, gmerit: true, note: '每100功德，多一道雷', desc: '每波天降4道天雷 - 劈妖当场劈死，劈你掉1条命' },   // 2026-12-15 用户拍「天打雷劈+黑白骨架」：天雷不分敌我=红阶「你要付什么代价」；雷数跟已赚功德实时走（九世好人同款钱包张力，花功德雷变少）；吃实伤的妖闪黑白骨架豆丁（用户点名的卡通电击效果）；雷劈死的妖算配额不算斩妖=功德/经验/灵力/连杀全不结（THUNDER_* 顶层常数）；gmerit=功德成长→卡标「可成长」
     // ---- 七彩命（全游戏唯一，永不入抽卡池：纯白彩蛋融合专属——全程白阶心法+白命格熬到关6层首融合，2026-12-11 用户拍「普通人罢了·动态霓虹流光·可成长」）----
-    { id: 'putongren', name: '普通人罢了', tier: 6, gmerit: true, desc: '每持有1张白阶心法，攻击+6%',   // 卡面实时数走 CONFIG.PUTONG_BASE/STAGE（融合弹窗按当前阶算），desc 只对齐基准值（2026-12-15 用户拍翻倍 3→6）
+    { id: 'putongren', name: '天命最高', tier: 6, gmerit: true, desc: '每持有1张白阶心法，攻击+6%',   // 卡面实时数走 CONFIG.PUTONG_BASE/STAGE（融合弹窗按当前阶算），desc 只对齐基准值（2026-12-15 用户拍翻倍 3→6）
       modes: ['normal', 'whale'] },   // 邪修开局命格两红一金=天然融不出，彩蛋归散修/仙二代
   ],
 

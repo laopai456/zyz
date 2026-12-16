@@ -65,6 +65,8 @@ class RoomScene {
     this._skulls = [];                                // 天打雷劈：黑白骨架豆丁闪烁记录（被劈死的妖出场后在这闪完再散）
     this._bolts = [];                                 // 天打雷劈：粗雷记录（三层描边分叉闪电，屏幕顶劈到落点）
     this._thdT = 3; this._thdWaveSeen = null; this._thdTidaoShown = false;   // 天打雷劈：出雷表/波号记账（新波=3秒宽限重上膛）/替天行道每波首只
+    this._hudieFx = [];                               // 蝴蝶效应：白蝴蝶飞行记录（飞到落一只碎一只）
+    this._hudieWaveSeen = null; this._hudieShown = false;   // 蝴蝶效应：波号记账/「蝴蝶效应」浮字每波首只
     this._rotPuddles = [];                            // 腐烂妖尸沼（4秒踩=2心/0.5s，2026-12-04 用户拍「都算」）
     this._infectedN = 0;                              // 感染妖同化计数（每房上限3）
     this._hookT = 0; this._hookBX = null; this._hookBY = null;   // 勾魂：站桩计时/基准点
@@ -704,6 +706,18 @@ class RoomScene {
         const b = this._bolts[i];
         b.t += dt;
         if (b.t >= b.dur) this._bolts.splice(i, 1);
+      }
+    }
+    if (this._hudieFx.length) {                       // 蝴蝶效应走表：白蝴蝶逐只飞落，落到即收账（连锁死算2只讨伐不结账）
+      for (let i = this._hudieFx.length - 1; i >= 0; i--) {
+        const b = this._hudieFx[i];
+        b.t += dt;
+        if (b.t < 0) continue;                        // 负t=错峰还没起飞
+        if (b.t >= b.dur) {
+          const t = b.target;
+          if (t && !t.dead && this.mobs.indexOf(t) >= 0) this._killMobByButterfly(t);
+          this._hudieFx.splice(i, 1);
+        }
       }
     }
     // ---- 天打雷劈（2026-12-15 用户拍「天打雷劈+黑白骨架」）：紫圈预警→落雷。普通小妖当场毙命=算配额不算斩妖（功德/经验/灵力/连杀全不结，天道收走）；
@@ -2822,6 +2836,37 @@ class RoomScene {
     if (!this._thdTidaoShown) { this._thdTidaoShown = true; this.float('替天行道', '#c8a2ff', m.x, m.y - 44, 12); }   // 每波首只飘一次（不糊屏）
   }
 
+  _hudieTrigger(m, r) {                               // 蝴蝶效应触发判定（2026-12-16 用户亲出「杀一只，同类全灭」）：池类+非圈外+该类本局首杀+非本房最后一类
+    if (m.boss || m.miniboss || m.elite || m.affix || m.buff) return;   // 圈外名单：妖王/守关妖/精英/突变词缀（突变牵着命硬/小幸运/石来运转，饿死不得）
+    const v = m.variant;
+    if (!v || !CONFIG.ROGUE.MOBS[v]) return;          // 只认池里的15类（召唤物不是池里的类）
+    if (!r._hudieExtinct) r._hudieExtinct = [];
+    if (r._hudieExtinct.indexOf(v) >= 0) return;      // 已绝迹（池里已摘，理论到不了=双保险）
+    const pool = CONFIG.layerCfg(this.cfg.layer).mobPool.filter(t => r._hudieExtinct.indexOf(t) < 0);   // 本房可刷类（定角池-绝迹名单）
+    if (pool.indexOf(v) < 0 || pool.length <= 1) return;   // 硬保底：本房可刷类只剩这一类时不连锁不绝迹（关1池[绿,红]连灭两样=断粮软锁）
+    r._hudieExtinct.push(v);
+    if (this._hudieWaveSeen !== r.wave) { this._hudieWaveSeen = r.wave; this._hudieShown = false; }   // 新一波：浮字重上膛
+    if (!r._hudieTaught) { r._hudieTaught = true; this.float('蝴蝶效应 - 斩一只，同类全灭', '#f4ecff', this.px, this.py - 60, 12); }   // 每局第一次触发教一次（一行一条一个信息）
+    let i = 0;
+    for (const t of this.mobs) {                      // 场上同类逐只上蝴蝶（错峰起飞，落到即碎）
+      if (t === m || t.dead || t.variant !== v) continue;
+      if (t.boss || t.miniboss || t.elite || t.affix || t.buff) continue;
+      this._hudieFx.push({ x0: m.x, y0: m.y - 20, x1: t.x, y1: t.y - 20, t: -i * CONFIG.BUTTERFLY_GAP, dur: CONFIG.BUTTERFLY_FLIGHT, target: t });
+      if (++i >= 8) break;                            // 同屏上限5，8是保险带
+    }
+  }
+
+  _killMobByButterfly(m) {                            // 蝴蝶连锁收账：算2只配额不算斩妖——不走 gainKill（功德/经验/灵力/连杀/血晶/妖口夺食全不结）；分裂/腐烂/自爆/诅咒不触发（天雷收账同款口径）
+    if (m.dead) return;
+    m.dead = true;                                    // 进门先落殡：同 _killMob 口径
+    this.mobs = this.mobs.filter(t => t !== m);
+    if (this.quota) this.roomKills += CONFIG.BUTTERFLY_QUOTA;   // 讨伐数X2统计（用户拍：防绝迹后配额凑不齐）
+    this.mobsLeft = this.mobs.length;
+    this._spark(m.x, m.y - 14, '#f4ecff', 10, 60);
+    Sfx.play('die');
+    if (!this._hudieShown) { this._hudieShown = true; this.float('蝴蝶效应', '#f4ecff', m.x, m.y - 44, 12); }   // 每波首只飘一次（不糊屏）
+  }
+
   _thunderBolt(x, y) {                                // 天打雷劈专用粗雷（2026-12-15 用户给真实闪电参照图重画）：锥形通道上粗下细+高频锯齿+多分叉错峰放电+紫晕白心——不是一根折线
     const top = this.mapY - 30;
     const main = [[x + U.randInt(-30, 30), top]];     // 主通道：14段左右交替锯齿，越靠落点越收拢
@@ -2891,6 +2936,7 @@ class RoomScene {
     if (m._thunderKill && !m.boss) { this._killMobByThunder(m); return; }   // 天雷收账：算配额不算斩妖（妖王除外=过关流程照走，遗宝照掉）
     m.dead = true;                                    // 进门先落殡：此后一切连锁爆炸/跳血都算碰尸（死亡碎裂粒子/浮字/音效照走本回合结算，演出不破）
     const r = Rogue.run;
+    if (Origins.has(r, 'hudie')) this._hudieTrigger(m, r);   // 蝴蝶效应：进正常结算的刀都算「亲手斩」（雷劈在上门分岔已走掉，连锁死不进 _killMob）
     this._hitstop(m.boss ? 0.09 : 0.045);             // 顿帧：击杀定格
     this.shake = Math.max(this.shake, m.boss ? 6 : 2);
     this.mobs = this.mobs.filter(t => t !== m);
@@ -4312,6 +4358,23 @@ class RoomScene {
     for (const s of this._skulls) {                   // 黑白骨架在最上层闪（死体不在 mobs 里，单独走一层）
       const el = CONFIG.THUNDER_SKULL_T - s.t;
       if (this._skullPhaseOn(el)) this._drawSkullDoudou(ctx, s.x, s.y, s.scale, s.crown, el);
+    }
+    for (const b of this._hudieFx) {                  // 蝴蝶效应顶层演出：白蝴蝶飞落（程序画，零新素材；拱弧线+高频扇翅，落点即碎）
+      if (b.t < 0) continue;
+      const p = Math.min(1, b.t / b.dur);
+      const bx = b.x0 + (b.x1 - b.x0) * p, by = b.y0 + (b.y1 - b.y0) * p - Math.sin(p * Math.PI) * 14;
+      const flap = Math.sin(performance.now() / 38 + b.x0) > 0 ? 1 : 0.45;   // 扇翅两帧
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.fillStyle = '#f4ecff';
+      for (const s2 of [-1, 1]) {
+        ctx.beginPath();
+        ctx.ellipse(s2 * 3.2, -2, 3.2 * flap + 0.6, 2.2, s2 * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#c9c2e8';
+      ctx.fillRect(-0.7, -3, 1.4, 6);
+      ctx.restore();
     }
     if (this._hookT > 0) {                              // 勾魂圈：站着不动的倒计时（满圈=掉1条命）
       const p = Math.min(1, this._hookT / 1.5);
