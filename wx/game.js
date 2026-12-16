@@ -7784,7 +7784,7 @@ class RoomScene {
     if (pool.indexOf(v) < 0 || pool.length <= 1) return;   // 硬保底：本房可刷类只剩这一类时不连锁不绝迹（关1池[绿,红]连灭两样=断粮软锁）
     r._hudieExtinct.push(v);
     if (this._hudieWaveSeen !== r.wave) { this._hudieWaveSeen = r.wave; this._hudieShown = false; }   // 新一波：浮字重上膛
-    if (!r._hudieTaught) { r._hudieTaught = true; this.float('蝴蝶效应 - 斩一只，同类全灭', '#f4ecff', this.px, this.py - 60, 12); }   // 每局第一次触发教一次（一行一条一个信息）
+    if (!r._hudieTaught) { r._hudieTaught = true; this.float('蝴蝶效应 - 斩一只，同类全灭', '#9fd8ff', this.px, this.py - 60, 12); }   // 每局第一次触发教一次（一行一条一个信息）
     let i = 0;
     for (const t of this.mobs) {                      // 场上同类逐只上蝴蝶（错峰起飞，落到即碎）
       if (t === m || t.dead || t.variant !== v) continue;
@@ -7800,10 +7800,10 @@ class RoomScene {
     this.mobs = this.mobs.filter(t => t !== m);
     if (this.quota) this.roomKills += CONFIG.BUTTERFLY_QUOTA;   // 讨伐数X2统计（用户拍：防绝迹后配额凑不齐）
     this.mobsLeft = this.mobs.length;
-    this._spark(m.x, m.y - 14, '#f4ecff', 16, 75);
-    this._ringFx(m.x, m.y - 14, '#f4ecff', 34, 0.4);    // 落地白环：连锁死看得见（12-16 用户反馈放大放慢）
+    this._spark(m.x, m.y - 14, '#8cc7ff', 16, 75);
+    this._ringFx(m.x, m.y - 14, '#8cc7ff', 34, 0.4);    // 落地幽蓝环：连锁死看得见（夜光蓝家族，参照图同色）
     Sfx.play('die');
-    if (!this._hudieShown) { this._hudieShown = true; this.float('蝴蝶效应', '#f4ecff', m.x, m.y - 44, 12); }   // 每波首只飘一次（不糊屏）
+    if (!this._hudieShown) { this._hudieShown = true; this.float('蝴蝶效应', '#9fd8ff', m.x, m.y - 44, 12); }   // 每波首只飘一次（不糊屏）
   }
 
   _thunderBolt(x, y) {                                // 天打雷劈专用粗雷（2026-12-15 用户给真实闪电参照图重画）：锥形通道上粗下细+高频锯齿+多分叉错峰放电+紫晕白心——不是一根折线
@@ -9298,28 +9298,44 @@ class RoomScene {
       const el = CONFIG.THUNDER_SKULL_T - s.t;
       if (this._skullPhaseOn(el)) this._drawSkullDoudou(ctx, s.x, s.y, s.scale, s.crown, el);
     }
-    for (const b of this._hudieFx) {                  // 蝴蝶效应顶层演出：白蝴蝶飞落（程序画，零新素材；拱弧线+高频扇翅，落点即碎；12-16 用户两连拍「没看到」「这个嘛？」=放大到小妖身位+柔光晕+放慢 0.45 秒）
+    for (const b of this._hudieFx) {                  // 蝴蝶效应顶层演出：夜光蓝蝶飞落（2026-12-16 用户给发光蓝蝶参照图重画：前大后小两对翅+蓝芯白尖+恒定辉光，收拢薄翼光不灭；程序画零新素材）
       if (b.t < 0) continue;
       const p = Math.min(1, b.t / b.dur);
       const bx = b.x0 + (b.x1 - b.x0) * p, by = b.y0 + (b.y1 - b.y0) * p - Math.sin(p * Math.PI) * 16;
-      const flap = Math.sin(performance.now() / 30 + b.x0) > 0 ? 1 : 0.6;    // 扇翅两帧（收翅不瘦成细片，保持蝶形）
+      const wf = 0.3 + 0.7 * Math.abs(Math.sin(performance.now() / 26 + b.x0));   // 翅面开合系数：展开↔薄翼连续摆（参考图收拢帧薄成一线但光晕恒在）
       ctx.save();
       ctx.translate(bx, by);
-      {   // 柔光晕垫底：深色地面上的白蝴蝶一眼可辨
-        const g = ctx.createRadialGradient(0, -3, 2, 0, -3, 17);
-        g.addColorStop(0, 'rgba(244,236,255,0.5)');
-        g.addColorStop(1, 'rgba(244,236,255,0)');
+      {   // 幽蓝辉光垫底（恒定，参照图那口夜光）
+        const g = ctx.createRadialGradient(0, -3, 2, 0, -3, 20);
+        g.addColorStop(0, 'rgba(90,180,255,0.42)');
+        g.addColorStop(1, 'rgba(90,180,255,0)');
         ctx.fillStyle = g;
-        ctx.beginPath(); ctx.arc(0, -3, 17, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, -3, 20, 0, Math.PI * 2); ctx.fill();
       }
-      ctx.fillStyle = '#f4ecff';
-      for (const s2 of [-1, 1]) {
+      for (const s2 of [-1, 1]) {                     // 每侧两对翅：前翅大斜上、后翅小斜下，蓝芯渐深边
+        const g1 = ctx.createLinearGradient(s2 * 10, -10, s2 * 3, 0);
+        g1.addColorStop(0, '#9fe8ff'); g1.addColorStop(1, '#1e56c8');
+        ctx.fillStyle = g1;
         ctx.beginPath();
-        ctx.ellipse(s2 * 8.5, -4, 8.5 * flap + 1.4, 5.6, s2 * 0.5, 0, Math.PI * 2);
+        ctx.ellipse(s2 * 8 * wf, -5, 8.5 * wf + 1, 5.5, s2 * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+        const g2 = ctx.createLinearGradient(s2 * 8, 6, s2 * 2, 2);
+        g2.addColorStop(0, '#7cc8ff'); g2.addColorStop(1, '#17399e');
+        ctx.fillStyle = g2;
+        ctx.beginPath();
+        ctx.ellipse(s2 * 6 * wf, 3.5, 6 * wf + 0.8, 4, s2 * -0.45, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.fillStyle = '#b9aee0';
-      ctx.fillRect(-1.6, -8, 3.2, 14);
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';       // 翅面高光白点（参照图的碎光）
+      ctx.beginPath(); ctx.ellipse(-6 * wf, -6, 1.6, 1.1, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(6 * wf, -6, 1.3, 0.9, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#eaf7ff';                      // 身：细长白亮
+      ctx.fillRect(-1.2, -9, 2.4, 15);
+      ctx.strokeStyle = '#cfeeff'; ctx.lineWidth = 1; // 触角
+      ctx.beginPath();
+      ctx.moveTo(0, -9); ctx.lineTo(-3.5, -13);
+      ctx.moveTo(0, -9); ctx.lineTo(3.5, -13);
+      ctx.stroke();
       ctx.restore();
     }
     if (this._hookT > 0) {                              // 勾魂圈：站着不动的倒计时（满圈=掉1条命）
