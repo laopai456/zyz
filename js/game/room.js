@@ -2837,7 +2837,7 @@ class RoomScene {
   }
 
   _hudieTrigger(m, r) {                               // 蝴蝶效应触发判定（2026-12-16 用户亲出「杀一只，同类全灭」）：池类+非圈外+该类本局首杀+非本房最后一类
-    if (m.boss || m.miniboss || m.elite || m.affix || m.buff) return;   // 圈外名单：妖王/守关妖/精英/突变词缀（突变牵着命硬/小幸运/石来运转，饿死不得）
+    if (m.boss || m.miniboss || m.elite) return;      // 圈外名单：妖王/守关妖/精英（12-17 用户实机「杀变种土条子没触发」修：词缀妖/变种皮妖都是同种成员入锅——词缀按15%概率铺在池内各种上，灭一种不减词缀总量，命硬/小幸运饿不死）
     const v = m.variant;
     if (!v || !CONFIG.ROGUE.MOBS[v]) return;          // 只认池里的15类（召唤物不是池里的类）
     if (!r._hudieExtinct) r._hudieExtinct = [];
@@ -2846,18 +2846,20 @@ class RoomScene {
     if (pool.indexOf(v) < 0 || pool.length <= 1) return;   // 硬保底：本房可刷类只剩这一类时不连锁不绝迹（关1池[绿,红]连灭两样=断粮软锁）
     r._hudieExtinct.push(v);
     if (this._hudieWaveSeen !== r.wave) { this._hudieWaveSeen = r.wave; this._hudieShown = false; }   // 新一波：浮字重上膛
+    if (!this._hudieShown) { this._hudieShown = true; this.float('蝴蝶效应', '#9fd8ff', m.x, m.y - 44, 12); }   // 每波首只飘一次，触发点上移到这（12-17 修「空连锁无声」：扫不到同类也要有字有蝶）
     if (!r._hudieTaught) { r._hudieTaught = true; this.float('蝴蝶效应 - 斩一只，同类全灭', '#9fd8ff', this.px, this.py - 60, 12); }   // 每局第一次触发教一次（一行一条一个信息）
     let i = 0;
     for (const t of this.mobs) {                      // 场上同类逐只上蝴蝶（错峰起飞，落到即碎）；尸点飞出=因果链看得见（2026-12-16 用户在「从天而降」和这版之间拍回 B：像追踪弹的误读正是「你的斩击引发连锁」的故事本身）
       if (t === m || t.dead || t.variant !== v) continue;
-      if (t.boss || t.miniboss || t.elite || t.affix || t.buff) continue;
+      if (t.boss || t.miniboss || t.elite) continue;
       this._hudieFx.push({ x0: m.x, y0: m.y - 20, x1: t.x, y1: t.y - 20, t: -i * CONFIG.BUTTERFLY_GAP, dur: CONFIG.BUTTERFLY_FLIGHT, target: t });
       if (++i >= 8) break;                            // 同屏上限5，8是保险带
     }
+    if (!i) this._hudieFx.push({ x0: m.x, y0: m.y - 20, x1: m.x - 34, y1: m.y - 92, t: 0, dur: CONFIG.BUTTERFLY_FLIGHT, target: null });   // 空连锁：没有同类在场也要有一只独舞的蝶从尸点飘起（12-17 修「杀了变种土条子没触发」读感=场上唯一那只时链条无目标，无声=像没触发）
   }
 
   _killMobByButterfly(m) {                            // 蝴蝶连锁收账：算2只配额不算斩妖——不走 gainKill（功德/经验/灵力/连杀/血晶/妖口夺食全不结）；分裂/腐烂/自爆/诅咒不触发（天雷收账同款口径）
-    if (m.dead) return;
+    if (!m || m.dead) return;                         // 空连锁的独舞蝶 target=null：落到半空自然散，无账可结
     m.dead = true;                                    // 进门先落殡：同 _killMob 口径
     this.mobs = this.mobs.filter(t => t !== m);
     if (this.quota) this.roomKills += CONFIG.BUTTERFLY_QUOTA;   // 讨伐数X2统计（用户拍：防绝迹后配额凑不齐）
@@ -2865,7 +2867,6 @@ class RoomScene {
     this._spark(m.x, m.y - 14, '#8cc7ff', 16, 75);
     this._ringFx(m.x, m.y - 14, '#8cc7ff', 34, 0.4);    // 落地幽蓝环：连锁死看得见（夜光蓝家族，参照图同色）
     Sfx.play('die');
-    if (!this._hudieShown) { this._hudieShown = true; this.float('蝴蝶效应', '#9fd8ff', m.x, m.y - 44, 12); }   // 每波首只飘一次（不糊屏）
   }
 
   _thunderBolt(x, y) {                                // 天打雷劈专用粗雷（2026-12-15 用户给真实闪电参照图重画）：锥形通道上粗下细+高频锯齿+多分叉错峰放电+紫晕白心——不是一根折线
