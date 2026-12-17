@@ -499,7 +499,9 @@ const CONFIG = {
     // ---------------- 模式（选职业后选，妖物强度与收益各不同） ----------------
     MODES: {
       normal: { name: '散修', mobMult: 1,  spawnMult: 1,   tag: '中等', hearts: 1,  desc: '飞升是一种智慧', deathLine: '她说：你是个好人' },
-      whale:  { name: '仙二代', mobMult: 3, spawnMult: 0.7, mobSpd: 0.75, fieldN: 5, tag: '简单', hearts: 10, waveFull: true, desc: '误闯仙家', note: '** 开局送三件宝物 - 行囊塞满丹符', deathLine: '不过是些许风霜罢了' },   // 每波重置满命（2026-11-30 用户拍）；fieldN=同屏下限显式化（2026-12-04 修「layer≤2压3」条款误伤后各模式都走自家字段）；note=选人卡注脚两颗星（2026-12-04 用户拍；开局三连抽=三件自动上身，无品阶保底所以不写「高级」；2026-12-06 用户拍「最省事」：三件里固定一件落在宝物槽，「宝物」页开局不空；2026-12-09 用户拍「写」：行囊塞满随 fillWhaleBag 上线补进卡面）
+      whale:  { name: '仙二代', mobMult: 3, spawnMult: 0.7, mobSpd: 0.75, fieldN: 5, tag: '简单', hearts: 10, waveFull: true,
+                ramp: { hp: [1.5, 1.8, 2.5, 3] },   // 开局降血（2026-12-17 用户「仙二代开局变种怪打起来太慢没体验」：变种=本体×2.07+军衔减伤23%，再叠全量3倍血=关1一刀21+刀磨死；关1-2 血×1.5/1.8、关3 ×2.5、关4起回到全量3，末位沿用=邪修 ramp 同机制）
+                desc: '误闯仙家', note: '** 开局送三件宝物 - 行囊塞满丹符', deathLine: '不过是些许风霜罢了' },   // 每波重置满命（2026-11-30 用户拍）；fieldN=同屏下限显式化（2026-12-04 修「layer≤2压3」条款误伤后各模式都走自家字段）；note=选人卡注脚两颗星（2026-12-04 用户拍；开局三连抽=三件自动上身，无品阶保底所以不写「高级」；2026-12-06 用户拍「最省事」：三件里固定一件落在宝物槽，「宝物」页开局不空；2026-12-09 用户拍「写」：行囊塞满随 fillWhaleBag 上线补进卡面）
       lever:  { name: '邪修', mobMult: 2, spawnMult: 2.1, quotaGrowth: 1.05, mobSpd: 1.4, atkIntMult: 0.6, fieldN: 16, capAdd: 12, xpMult: 0.35, tag: '地狱', rewardMult: 3, hearts: 24, empty: true, startMerit: -99999, atkMult: 2.5,
                 ramp: { mobSpd: [0.75, 0.78, 1.0, 1.2, 1.4], atkInt: [3.0, 2.8, 1.6, 1.0, 0.6], tokens: [2, 2, 4, 6, 0], hp: [1.2, 1.2, 2], special: [0, 0.2, null] },   // 邪修逐关曲线（CONFIG.layerRamp 按关取，末位一直沿用）：mobSpd=怪速倍率（关1-2 红妖 54-56，慢过主角 75，会走位就甩得开）/atkInt=咬人间隔倍率（越大咬得越稀，头一口的迟疑同乘）/tokens=围攻上限（同时贴身咬的普通怪只数，其余围而不打；0=不限）/hp=怪血倍率（关1-2 脆：站桩两刀、动手一刀一个；关3起回到 ×2）/special=刷怪时特殊怪的占比（关2 通用池原本一半是一口两条的自爆/分裂，压到两成；null=照旧池内等概率）
                 desc: '老实修仙，很枯燥吧？', note: '* 开局送高级宝物一件', deathLine: '天宫风好大，我好冷', deathLines: ['天宫风好大，我好冷', '不是修仙害了你，是这个乱世害了你啊。', '事到如今，最对不起的就是家人'], deathLinesSea: ['今天炼体，明天渡劫', '赢了位列仙班，输了地府上班'] },   // 三模式人设（2026-12-04 用户两拍：怪「移动快/血量少/讨伐多/蜂拥而至/攻击频次高」=风浪越大鱼越贵；2026-12-09 用户拍：xpMult 0.35 防怪海50级搬空牌库，前轻后重关1=10渐进到16+，借寿每波封顶2条）；2026-12-12 用户令「1-2关看起来很难很疯狂，但能过，后面再拉难度」→ 拆开「看着疯」和「真咬人」：上面的 mobSpd/atkIntMult/fieldN/capAdd/spawnMult 改回 12-04 全量值（=第5关起的口径，末位沿用），前4关走 ramp：同屏怪照旧铺满、讨伐数不削（看着疯），怪慢过主角+咬得稀+围攻上限（打得过）；命池 20→24 实心、前5波透支免息沿用 12-11 批；血×2/配额1.05^波/利息递增/丹药锁死不动。注：spawnMult 只进讨伐配额公式，不管同屏数量（12-11 批把它当「蜂拥」削是标错了，已改回）
@@ -4499,7 +4501,7 @@ const Rogue = {
       const b = CONFIG.ROGUE.MOBS[v] && CONFIG.ROGUE.MOBS[v].behavior;
       return !b || modes.indexOf(v) >= 0;
     }) : C.mobPool;                                                  // 蝴蝶效应绝迹过滤退役（2026-12-17 用户改口径「不影响再次刷新出该类怪物」）
-    const vCap = this.run && this.run.mode === 'normal' && layer <= 3 ? 3 : 99;   // 平民前三关变种限流（2026-12-03 用户拍「变种怪前三关最多每波出三个。血量太厚了影响平衡」——控量不控质：bz 档单价不动，超额的直接褪回本体皮）
+    const vCap = this.run && (this.run.mode === 'normal' || this.run.mode === 'whale') && layer <= 3 ? 3 : 99;   // 平民/仙二代前三关变种限流（2026-12-03 用户拍「变种怪前三关最多每波出三个。血量太厚了影响平衡」；2026-12-17 用户「仙二代开局变种打起来太慢」同享：控量+开局降血双管——bz 档单价不动，超额的直接褪回本体皮）
     const spShare = this.run ? CONFIG.layerRamp(CONFIG.ROGUE.MODES[this.run.mode], 'special', layer, null) : null;   // 邪修前两关特殊怪占比（2026-12-12「看着疯但能过」批）：spawnWave 原是池内等概率，关2 通用池「绿/红/自爆/分裂」一半是一口两条的特殊怪——散修一波杀四五只不显，邪修一波十五六只就是七八只；曲线给了 special 就按占比先分特殊/普通再各抽各的（没给=原样等概率，别的模式别的关零影响）
     const spList = spShare != null ? pool.filter(v => CONFIG.ROGUE.MOBS[v] && CONFIG.ROGUE.MOBS[v].behavior) : null, nmList = spList ? pool.filter(v => !spList.includes(v)) : null;
     const list = [];
@@ -5173,7 +5175,7 @@ class RoomScene {
     const base = CONFIG.ROGUE.MOBS[variant];
     const c = CONFIG.layerCfg(layer);
     const mdK = CONFIG.ROGUE.MODES[Rogue.run.mode] || {};   // 邪修逐关曲线（2026-12-12）：怪血/怪速/咬人间隔按关取——前2关又脆又慢又稀、第3关起血回到 ×2、第5关起全量值；没配曲线的模式原样走 run 上的值
-    const mm = +CONFIG.layerRamp(mdK, 'hp', layer, Rogue.run.mobMult || 1) || 1;   // 模式血量轴：仙二代3血厚/邪修2（2026-12-04 三模式人设）；邪修前两关 ×1.2（站桩两刀、动手一刀一个），第3关回到 ×2
+    const mm = +CONFIG.layerRamp(mdK, 'hp', layer, Rogue.run.mobMult || 1) || 1;   // 模式血量轴：邪修2（关1-2 ×1.2 站桩两刀，关3回全量）/仙二代关1-4 走自家 ramp 1.5→3 开局降血（2026-12-17 用户「开局变种打起来太慢」，妖王房不吃 ramp 照全量 mobMult）
     const spdM = +CONFIG.layerRamp(mdK, 'mobSpd', layer, Rogue.run.mobSpd || 1) || 1, biteM = +CONFIG.layerRamp(mdK, 'atkInt', layer, Rogue.run.atkIntMult || 1) || 1;
     const s = {
       variant, hp: Math.round(base.hp * c.hpMult * mm), maxHp: Math.round(base.hp * c.hpMult * mm),
@@ -5417,6 +5419,7 @@ class RoomScene {
 
   _nextDebut() {                                      // 出队一张：先确认台空再出队，绝不先 shift 再丢弃
     if (this.modal || !this._debutQueue || !this._debutQueue.length) return;
+    if (this._hudieFx && this._hudieFx.length) return;   // 蝴蝶连锁飞行中不插首见弹窗（update 每帧再来问，飞完自动出队；同升级弹窗压拍口径）
     const d = this._debutQueue.shift();
     d.prev = this.state;
     this.modal = d;
@@ -5923,8 +5926,8 @@ class RoomScene {
         this.modal = { kind: 'awaken', line };
       }
     }
-    // 升级三选一（清房瞬间升级也要当场弹：先记住回来时是战斗还是清房）
-    if ((this.state === 'fight' || this.state === 'clear') && r.pendingPicks > 0 && !this.modal) {
+    // 升级三选一（清房瞬间升级也要当场弹：先记住回来时是战斗还是清房）；蝴蝶连锁飞行中压一拍——先看完整因果链再谈升级（2026-12-17 用户「杀完就弹窗，蝴蝶效果莫名其妙」：弹窗把世界冻住，蝴蝶僵在尸点、收完弹窗怪突然齐死）
+    if ((this.state === 'fight' || this.state === 'clear') && r.pendingPicks > 0 && !this.modal && !(this._hudieFx && this._hudieFx.length)) {
       this._talentBack = this.state;
       this.state = 'talent';
       const picks = Talents.draw3(r);

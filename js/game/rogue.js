@@ -145,7 +145,7 @@ const Rogue = {
       const b = CONFIG.ROGUE.MOBS[v] && CONFIG.ROGUE.MOBS[v].behavior;
       return !b || modes.indexOf(v) >= 0;
     }) : C.mobPool;                                                  // 蝴蝶效应绝迹过滤退役（2026-12-17 用户改口径「不影响再次刷新出该类怪物」）
-    const vCap = this.run && this.run.mode === 'normal' && layer <= 3 ? 3 : 99;   // 平民前三关变种限流（2026-12-03 用户拍「变种怪前三关最多每波出三个。血量太厚了影响平衡」——控量不控质：bz 档单价不动，超额的直接褪回本体皮）
+    const vCap = this.run && (this.run.mode === 'normal' || this.run.mode === 'whale') && layer <= 3 ? 3 : 99;   // 平民/仙二代前三关变种限流（2026-12-03 用户拍「变种怪前三关最多每波出三个。血量太厚了影响平衡」；2026-12-17 用户「仙二代开局变种打起来太慢」同享：控量+开局降血双管——bz 档单价不动，超额的直接褪回本体皮）
     const spShare = this.run ? CONFIG.layerRamp(CONFIG.ROGUE.MODES[this.run.mode], 'special', layer, null) : null;   // 邪修前两关特殊怪占比（2026-12-12「看着疯但能过」批）：spawnWave 原是池内等概率，关2 通用池「绿/红/自爆/分裂」一半是一口两条的特殊怪——散修一波杀四五只不显，邪修一波十五六只就是七八只；曲线给了 special 就按占比先分特殊/普通再各抽各的（没给=原样等概率，别的模式别的关零影响）
     const spList = spShare != null ? pool.filter(v => CONFIG.ROGUE.MOBS[v] && CONFIG.ROGUE.MOBS[v].behavior) : null, nmList = spList ? pool.filter(v => !spList.includes(v)) : null;
     const list = [];

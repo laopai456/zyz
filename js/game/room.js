@@ -237,7 +237,7 @@ class RoomScene {
     const base = CONFIG.ROGUE.MOBS[variant];
     const c = CONFIG.layerCfg(layer);
     const mdK = CONFIG.ROGUE.MODES[Rogue.run.mode] || {};   // 邪修逐关曲线（2026-12-12）：怪血/怪速/咬人间隔按关取——前2关又脆又慢又稀、第3关起血回到 ×2、第5关起全量值；没配曲线的模式原样走 run 上的值
-    const mm = +CONFIG.layerRamp(mdK, 'hp', layer, Rogue.run.mobMult || 1) || 1;   // 模式血量轴：仙二代3血厚/邪修2（2026-12-04 三模式人设）；邪修前两关 ×1.2（站桩两刀、动手一刀一个），第3关回到 ×2
+    const mm = +CONFIG.layerRamp(mdK, 'hp', layer, Rogue.run.mobMult || 1) || 1;   // 模式血量轴：邪修2（关1-2 ×1.2 站桩两刀，关3回全量）/仙二代关1-4 走自家 ramp 1.5→3 开局降血（2026-12-17 用户「开局变种打起来太慢」，妖王房不吃 ramp 照全量 mobMult）
     const spdM = +CONFIG.layerRamp(mdK, 'mobSpd', layer, Rogue.run.mobSpd || 1) || 1, biteM = +CONFIG.layerRamp(mdK, 'atkInt', layer, Rogue.run.atkIntMult || 1) || 1;
     const s = {
       variant, hp: Math.round(base.hp * c.hpMult * mm), maxHp: Math.round(base.hp * c.hpMult * mm),
@@ -481,6 +481,7 @@ class RoomScene {
 
   _nextDebut() {                                      // 出队一张：先确认台空再出队，绝不先 shift 再丢弃
     if (this.modal || !this._debutQueue || !this._debutQueue.length) return;
+    if (this._hudieFx && this._hudieFx.length) return;   // 蝴蝶连锁飞行中不插首见弹窗（update 每帧再来问，飞完自动出队；同升级弹窗压拍口径）
     const d = this._debutQueue.shift();
     d.prev = this.state;
     this.modal = d;
@@ -987,8 +988,8 @@ class RoomScene {
         this.modal = { kind: 'awaken', line };
       }
     }
-    // 升级三选一（清房瞬间升级也要当场弹：先记住回来时是战斗还是清房）
-    if ((this.state === 'fight' || this.state === 'clear') && r.pendingPicks > 0 && !this.modal) {
+    // 升级三选一（清房瞬间升级也要当场弹：先记住回来时是战斗还是清房）；蝴蝶连锁飞行中压一拍——先看完整因果链再谈升级（2026-12-17 用户「杀完就弹窗，蝴蝶效果莫名其妙」：弹窗把世界冻住，蝴蝶僵在尸点、收完弹窗怪突然齐死）
+    if ((this.state === 'fight' || this.state === 'clear') && r.pendingPicks > 0 && !this.modal && !(this._hudieFx && this._hudieFx.length)) {
       this._talentBack = this.state;
       this.state = 'talent';
       const picks = Talents.draw3(r);
