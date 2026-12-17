@@ -586,6 +586,8 @@ class RoomScene {
       if (this._tutExitT > 0) { this._tutExitT -= dt; if (this._tutExitT <= 0) Main.exitTutorial(); }
     }
     if (this.hitstop > 0) { this.hitstop -= dt; return; }   // 顿帧：世界定格（打击感），一切表现一并暂停
+    const fdt = dt;                                   // 蝴蝶专用原始步长（子弹时间里蝴蝶比世界快一档，见 fx 走表）
+    if (this._hudieFx && this._hudieFx.length) dt *= CONFIG.BUTTERFLY_SLOWMO;   // 子弹时间：蝴蝶连锁在飞=全场慢速放镜头（2026-12-17 用户拍「为了表现效果让整个画面慢速」；飞完下一帧自动回原速，弹窗压拍同口径等飞完）
     if (this.banner && !this.modal) { this.banner.t -= dt; if (this.banner.t <= 0) this.banner = null; }   // 弹窗定格期间不消耗横幅倒计时，关掉弹窗后完整亮出关名
     if (!this.banner && !this.modal && this._bannerQ && this._bannerQ.length) this.banner = this._bannerQ.shift();   // 队首上屏：关名亮完才轮到排队的到账通知
     if (this.bossIntro > 0) this.bossIntro -= dt;
@@ -712,7 +714,7 @@ class RoomScene {
     if (this._hudieFx.length) {                       // 蝴蝶效应走表：白蝴蝶逐只飞落，落到即收账（连锁死算2只讨伐不结账）
       for (let i = this._hudieFx.length - 1; i >= 0; i--) {
         const b = this._hudieFx[i];
-        b.t += dt;
+        b.t += fdt * CONFIG.BUTTERFLY_SLOW_F;         // 蝴蝶走原始钟×自身半速（世界慢它也慢，但比世界快一档=子弹时间的主角；落地判定照 butterfly 钟一律）
         if (b.t < 0) continue;                        // 负t=错峰还没起飞
         if (b.t >= b.dur) {
           const t = b.target;

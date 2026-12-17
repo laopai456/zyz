@@ -579,8 +579,10 @@ const CONFIG = {
 
   // ---- 蝴蝶效应（金命格，2026-12-16 用户亲出「杀一只同类全灭」；2026-12-17 改口径=在场同名全灭不影响刷新；常数顶层——JIUSHI 错位雷防复发位） ----
   BUTTERFLY_QUOTA: 2,                   // 连锁死每只算2只讨伐配额（用户拍「讨伐数X2统计」）
-  BUTTERFLY_GAP: 0.2,                   // 白蝴蝶逐只起飞间隔秒
-  BUTTERFLY_FLIGHT: 0.45,               // 每只蝴蝶飞行时长秒（12-16 用户两连拍反馈从0.22两度放慢：眼睛要能跟着蝴蝶走；连锁1~2只全程<0.9秒不拖节奏）
+  BUTTERFLY_GAP: 0.15,                  // 蝴蝶逐只起飞间隔秒（蝴蝶钟；12-17 子弹时间批从0.2收：慢动作里错峰×2倍感知，0.15=实感0.3秒一只）
+  BUTTERFLY_FLIGHT: 0.45,               // 每只蝴蝶飞行时长秒（蝴蝶钟；12-16 用户两连拍从0.22两度放慢，12-17 子弹时间批保持——实感时长=÷SLOW_F=0.9秒）
+  BUTTERFLY_SLOWMO: 0.25,               // 子弹时间：蝴蝶在飞=全场时间×0.25（2026-12-17 用户拍「为了表现效果让整个画面慢速」；飞完下一帧自动回原速）
+  BUTTERFLY_SLOW_F: 0.5,                // 蝴蝶自身时间倍率（世界0.25蝴蝶0.5=比慢世界快一档，主角感）
 
   // ---------------- 攻击形式九件（2026-12-11 拍板，全邪修专属 modes:['lever']；数值=初稿，全程可调） ----------------
   // 全是条件型被动（命中/低血/贴身才触发），无自动决策；斩杀入财道 tids、罡风入命道 tids，余七件独立不进任何 SYS 线。
@@ -5524,6 +5526,8 @@ class RoomScene {
       if (this._tutExitT > 0) { this._tutExitT -= dt; if (this._tutExitT <= 0) Main.exitTutorial(); }
     }
     if (this.hitstop > 0) { this.hitstop -= dt; return; }   // 顿帧：世界定格（打击感），一切表现一并暂停
+    const fdt = dt;                                   // 蝴蝶专用原始步长（子弹时间里蝴蝶比世界快一档，见 fx 走表）
+    if (this._hudieFx && this._hudieFx.length) dt *= CONFIG.BUTTERFLY_SLOWMO;   // 子弹时间：蝴蝶连锁在飞=全场慢速放镜头（2026-12-17 用户拍「为了表现效果让整个画面慢速」；飞完下一帧自动回原速，弹窗压拍同口径等飞完）
     if (this.banner && !this.modal) { this.banner.t -= dt; if (this.banner.t <= 0) this.banner = null; }   // 弹窗定格期间不消耗横幅倒计时，关掉弹窗后完整亮出关名
     if (!this.banner && !this.modal && this._bannerQ && this._bannerQ.length) this.banner = this._bannerQ.shift();   // 队首上屏：关名亮完才轮到排队的到账通知
     if (this.bossIntro > 0) this.bossIntro -= dt;
@@ -5650,7 +5654,7 @@ class RoomScene {
     if (this._hudieFx.length) {                       // 蝴蝶效应走表：白蝴蝶逐只飞落，落到即收账（连锁死算2只讨伐不结账）
       for (let i = this._hudieFx.length - 1; i >= 0; i--) {
         const b = this._hudieFx[i];
-        b.t += dt;
+        b.t += fdt * CONFIG.BUTTERFLY_SLOW_F;         // 蝴蝶走原始钟×自身半速（世界慢它也慢，但比世界快一档=子弹时间的主角；落地判定照 butterfly 钟一律）
         if (b.t < 0) continue;                        // 负t=错峰还没起飞
         if (b.t >= b.dur) {
           const t = b.target;
