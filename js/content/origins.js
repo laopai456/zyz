@@ -231,12 +231,12 @@ const Origins = {
     if (id === 'nitian') r.merit += 200;
     if (id === 'hongdou') r.stoneNeed = 1;       // 红豆：开局掷的3~4作废，必杀只需一颗（重掷口径在 room._castWipe 同步）
     r.hp = Talents.maxHp(r);                     // 天命落定满血开局（读狗20实心拍板：空心设定退役——旧 empty→0心 是漏改的残留）
-    if (!(r.items || []).includes('huichun')) {    // 师门赠丹：序章给一次濒死自救（何时用=玩家的决策）
-      r.items = r.items || [];
-      r.items.push('huichun');
+    if (!(r.items && r.items.huichun)) {           // 师门赠丹：序章给一次濒死自救（何时用=玩家的决策）；堆叠制下双丹直接叠成 ×2
+      Events.bagNorm(r);
+      r.items.huichun = (r.items.huichun || 0) + 1;
       r._pillGiven = true;
     }
-    if (this.has(r, 'huyufu') && !(r.items || []).includes('hufu')) r.items.push('hufu');   // 护身玉符：开局一枚护身符
-    if (this.has(r, 'shuangdan')) r.items.push('huichun');                                   // 双丹：师门多给一颗
+    if (this.has(r, 'huyufu') && !r.items.hufu) r.items.hufu = 1;                            // 护身玉符：开局一枚护身符
+    if (this.has(r, 'shuangdan')) { r.items.huichun = (r.items.huichun || 0) + 1; }          // 双丹：师门多给一颗（叠进同一格）
   },
 };

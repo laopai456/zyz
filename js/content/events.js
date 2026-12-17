@@ -76,10 +76,25 @@ const Events = {
     shenxingfu: { name: '神行符', desc: '使用：本关移速+20%', w: 2 },
     mihunxiang: { name: '迷魂香', desc: '使用：全场妖物减速4秒（妖王减半）', w: 2 },
   },
-  bagCap(r) { return Origins.bagCap(r); },                 // 行囊阔绰命格 → 4 格
-  add(r, id) {
-    if (r.items.length >= this.bagCap(r)) return false;
-    r.items.push(id);
+  bagCap(r) { return Origins.bagCap(r); },                 // 行囊阔绰命格 → 4 格（堆叠制里=可放几种）
+  // ---- 堆叠制行囊（2026-12-17 用户拍「堆叠吧」）：r.items = {种类:颗数}，每类上限 CONFIG.ROGUE.BAG_STACK=99——「用了就没了」的格子制退役；bagNorm 把旧数组/外厂直塞一律归一 ----
+  bagNorm(r) {
+    if (Array.isArray(r.items)) { const o = {}; r.items.forEach(id => { if (id && this.ITEMS[id]) o[id] = (o[id] || 0) + 1; }); r.items = o; }
+    if (!r.items) r.items = {};
+    return r.items;
+  },
+  count(r, id) { return this.bagNorm(r)[id] || 0; },
+  kinds(r) { const o = this.bagNorm(r); return Object.keys(o).filter(id => this.ITEMS[id] && o[id] > 0); },   // 插入序=捡到序
+  add(r, id, n = 1) {
+    const o = this.bagNorm(r);
+    if (!o[id] && this.kinds(r).length >= this.bagCap(r)) return false;   // 新种类且格满=没处放（折功德走外层 randItem）
+    o[id] = Math.min(CONFIG.ROGUE.BAG_STACK, (o[id] || 0) + n);
+    return true;
+  },
+  take(r, id) {                                            // 无效果消耗一颗（护身符/房间侧先例）
+    const o = this.bagNorm(r);
+    if (!o[id]) return false;
+    if (--o[id] <= 0) delete o[id];
     return true;
   },
   randItem(r, text) {                       // 得随机道具（按 w 加权）；满则折功德
@@ -93,8 +108,8 @@ const Events = {
     return `${text}行囊已满，折成功德 +${gain}。`;
   },
   use(r, id) {
-    const i = r.items.indexOf(id);
-    if (i < 0) return null;
+    this.bagNorm(r);
+    if (!r.items[id]) return null;
     let text = '';
     const debt = r.merit < 0;                            // 底层设定：功德为负=透支状态=回血道具锁死（任何模式适用；读狗开局欠400，还清自动解锁）
     const noHeal = () => `功德是负的，身体透支着，${this.ITEMS[id].name}也没用。`;   // 拒用句里丹名跟着手里的丹走（2026-12-05 用户令「其他直接修」：回春丹那句原样不变，金疮药/大还丹原先也说「回春丹也没用」）
@@ -146,7 +161,7 @@ const Events = {
       r._shenxingLayer = r.layer;                        // 本关有效，跨关自动失效
       text = '神行上路，本关移速 +20%。';
     } else return null;                                  // 清心/天雷/迷魂在 room.js 战斗现场结算
-    r.items.splice(i, 1);
+    if (--r.items[id] <= 0) delete r.items[id];          // 堆叠制：用一颗少一颗，嗑完整堆才空格
     if (Origins.has(r, 'taotie')) r.shenli = Math.min(Rogue.shenliCap(r), r.shenli + 1);   // 饕餮：吃什么都顺一口灵力
     return text;
   },

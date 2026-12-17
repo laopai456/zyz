@@ -234,10 +234,10 @@ const Main = {
       r.mobMult = (r.mobMult || 1) * 0.8;
       r.adGift = true;
       Rogue.gainMerit(r, CONFIG.ROGUE.AD_GIFT.merit);
-      r.items.push('huichun', 'hufu');
+      Events.add(r, 'huichun'); Events.add(r, 'hufu');   // 堆叠制：直接进格（2026-12-17 用户拍「堆叠吧」）
       const gift = Equip.roll(3, r);               // 随机装备宝物一件，开局直接上身
       if (!r.equip[gift.slot]) Equip.putOn(r, gift);   // putOn 顺带入护盾耐久池（12-04 装备盾改耐久）
-      else r.items.push('huichun');                // 槽位竟被占（命格礼物路径）：折一颗回春丹
+      else Events.add(r, 'huichun');               // 槽位竟被占（命格礼物路径）：折一颗回春丹
       r._adGiftItem = gift.name;
     }
     if (mode === 'whale') {                        // 仙二代：开局三连抽（随机槽位不重复，自动装备）；第一件固定抽到宝物槽为止（2026-12-06 用户拍「最省事」：「宝物」页只列第五槽，三件全随机时四成的局面宝物页开局是空的——老周第10轮「啥都没有？说好的开局送三件宝物呢？」；现在宝物页必有东西，选人卡那句不用改）
@@ -285,8 +285,7 @@ const Main = {
     if (bm.incense) {
       const pool = ['jinchuang', 'huichun', 'jinzhongfu', 'dahuandan'];
       for (let i = 0; i < 2 * bm.incense; i++) {
-        if (r.items.length >= Events.bagCap(r)) break;   // 行囊满塞不进的就落下：没吃进的货不退钱（买前看包）
-        r.items.push(U.pick(pool));
+        if (!Events.add(r, U.pick(pool))) break;   // 堆叠制：同类直接叠格（买十颗金疮药=一格×10）；只有新种类且格满才落下，没吃进的货不退钱（买前看包）
       }
     }
     if (bm.reroll) r._rerollVoucher = true;        // 重抽券：这局头一次命格重抽不扣功德（见 room_table wa_redraw）
@@ -458,12 +457,14 @@ const Main = {
     }
   },
 
-  fillWhaleBag(r) {                                  // 仙二代行囊塞满（2026-12-09 用户拍「行囊满到道具塞满数量都是最大值」）：按行囊上限填满丹符；命格把上限扩到4/6格的话在选命格那一刻再补齐（menu.js 选命处同调）
+  fillWhaleBag(r) {                                  // 仙二代行囊塞满（2026-12-09 用户拍；2026-12-17 堆叠制：金疮药×3叠一格顶原三格+回春/罡气/大还各一颗）；launchRun 与选命格各调一次=必须幂等：已有的种类不重塞，格满不再添新种类（扩容命格[背包4类/弱水三千6类]选定时这里自动补缺）
     if (!r || r.mode !== 'whale') return;
-    const loadout = ['jinchuang', 'huichun', 'jinzhongfu', 'jinchuang', 'dahuandan', 'jinchuang'];
-    for (const id of loadout) {
-      if (r.items.length >= Events.bagCap(r)) break;
-      r.items.push(id);
+    Events.bagNorm(r);
+    const loadout = { jinchuang: 3, huichun: 1, jinzhongfu: 1, dahuandan: 1 };
+    for (const id in loadout) {
+      if (r.items[id]) continue;                     // 已有种类不重塞（幂等）
+      if (Events.kinds(r).length >= Events.bagCap(r)) break;
+      r.items[id] = loadout[id];
     }
   },
 
@@ -503,7 +504,7 @@ const Main = {
         origin: r.origin ? Origins.byId(r.origin) : null,   // 首败屏照 finishRun 如实列命格/功法/行囊（原先硬编码置空，功法与行囊两行不显示，2026-12-01 实测）
         newCodex: [],                                      // 图鉴新录留到真结算时再取，这里不提前取空
         gongfa: (r.gongfa || []).filter(id => Events.GONGFA[id]).map(id => Events.GONGFA[id].name),   // 坏编号兜底同 finishRun
-        items: (r.items || []).filter(id => Events.ITEMS[id]).map(id => Events.ITEMS[id].name),
+        items: Events.kinds(r).map(id => Events.ITEMS[id].name + ((r.items[id] || 1) > 1 ? '×' + r.items[id] : '')),   // 堆叠制：按种类列+颗数
         talents: Object.entries(r.talents).filter(([id]) => Talents.byId(+id)).map(([id, n]) => ({ t: Talents.byId(+id), n })),   // 首败屏也如实列心法（盲测赵姐：明明挑了却写「无」，账本睁眼瞎）
       };
       this.scene = 'settle';

@@ -197,7 +197,7 @@ class RoomScene {
           rr._ctrlHint = true;
           this.float('点击移动 - 拖曳闪身步 - 长按放技能 - 攻击全自动', '#9aa0b5', this.px, this.py - 62, 12);
         }
-        if ((rr.items || []).includes('huichun') && rr.merit >= 0 && !rr._pillHint) {   // 透支（功德为负）回血丹锁死：这句教不了，不画饼（2026-12-11 试玩挂账；两清回正后下次进房照常教）
+        if (Events.count(rr, 'huichun') > 0 && rr.merit >= 0 && !rr._pillHint) {   // 透支（功德为负）回血丹锁死：这句教不了，不画饼（2026-12-11 试玩挂账；两清回正后下次进房照常教）
           rr._pillHint = true;
           this.float('行囊里有颗回春丹 - 开行囊吃了多一条命', '#7de89a', this.px, this.py - 44, 11);
         }
@@ -2783,9 +2783,9 @@ class RoomScene {
         if (src.hp <= 0) this._killMob(src);
       }
     }
-    if (died && Rogue.run.items.includes('hufu')) {
-      // 护身符：免死并回复 30% 气血
-      Rogue.run.items.splice(Rogue.run.items.indexOf('hufu'), 1);
+    if (died && Events.count(Rogue.run, 'hufu') > 0) {
+      // 护身符：免死并回复 30% 气血（堆叠制：有符就挡，挡一次碎一颗）
+      Events.take(Rogue.run, 'hufu');
       Rogue.run.hp = Math.round(Talents.maxHp(Rogue.run) * 0.3);
       Sfx.play('chest');
       SkillFx.play('sig_hufu', this, {});             // 护身符碎裂视觉签名
@@ -3502,8 +3502,7 @@ class RoomScene {
     }
     if (this.modal && this.modal.kind === 'bag' && bid.startsWith('use')) {
       if (performance.now() < (this._bagUseLock || 0)) return;   // 行囊用道具短防连点：挡住手抖双击误用滑上来的下一件道具（不锁「合上」按钮）
-      const idx = +bid.slice(3);
-      const id = r.items[idx];
+      const id = bid.slice(3);                         // 堆叠制钮=种类slug（usehuichun），同一格连用颗颗递减
       const ROOM_FX = {                               // 战斗现场结算的三件（照护身符房间侧处理先例，Events.use 不掺战斗）
         qingxinfu: () => {
           this.frozen = 0; this.holdT = 0; this.holdKind = null; this.slowT = 0;
@@ -3523,11 +3522,11 @@ class RoomScene {
       let text = null, refused = false;
       if (id && ROOM_FX[id]) {
         text = ROOM_FX[id]();
-        r.items.splice(idx, 1);
+        Events.take(r, id);                          // 战斗现场三件照堆叠扣一颗
       } else if (id) {
-        const n0 = r.items.length;
+        const n0 = Events.count(r, id);
         text = Events.use(r, id);
-        refused = !!text && r.items.length === n0;   // 有回话却没消耗=被拒（功德为负，回血道具锁死）
+        refused = !!text && Events.count(r, id) === n0;   // 有回话却没消耗=被拒（功德为负，回血道具锁死）
       }
       if (text && !refused && Origins.has(r, 'dangchu')) {   // 丹固醇（2026-12-15 用户拍健美梗）：吃进肚子的才数——行囊用掉一颗记一颗，被拒的不算；每嗑满5颗上限-1（扣减在 Talents.maxHp），报句跟在丹药回话后面
         r._dangchu = (r._dangchu || 0) + 1;
@@ -5298,23 +5297,23 @@ class RoomScene {
           ctx.fillText(`【${Events.GONGFA[id].name}${gs ? '·' + Talents.SYS[gs].sys : ''}】`, x + 26, gy + 22 + i * 18);   // 体系呈现槽3（批1-6）：功法名缀【借力打力·盾】——让合算口径的两区都能看见同系成员
           ctx.textAlign = 'center';
         });
-      } else {                                        // 行囊页：道具+使用钮（12-04 从心法功法混排拆出，只管消耗品）
-        const iy = y + 40;
+      } else {                                        // 行囊页：道具+使用钮（12-04 从心法功法混排拆出，只管消耗品；2026-12-17 堆叠制=同类一格×N）
+        const iy = y + 40, kinds = Events.kinds(rr);
         ctx.font = 'bold 14px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffd166';
-        ctx.fillText(`- 行囊 ${rr.items.length}/${Events.bagCap(rr)} -`, W / 2, iy);
+        ctx.fillText(`- 行囊 ${kinds.length}/${Events.bagCap(rr)} -`, W / 2, iy);
         ctx.font = '12px "Microsoft YaHei", sans-serif';
-        if (!rr.items.length) { ctx.fillStyle = '#6f7590'; ctx.fillText('空空如也', W / 2, iy + 26); }
-        rr.items.forEach((id, i) => {
+        if (!kinds.length) { ctx.fillStyle = '#6f7590'; ctx.fillText('空空如也', W / 2, iy + 26); }
+        kinds.forEach((id, i) => {
           const it = Events.ITEMS[id];
-          if (!it) return;                                // 坏编号兜底：查不到的道具不画（下标仍按原数组，use{i} 对得上）
-          const ry = iy + 24 + i * 44;
+          if (!it) return;                                // 坏编号兜底：查不到的道具不画
+          const ry = iy + 24 + i * 44, n = rr.items[id] || 1;
           ctx.fillStyle = '#ffe8b0'; ctx.textAlign = 'left';
-          ctx.fillText(it.name, x + 26, ry + 14);
+          ctx.fillText(n > 1 ? `${it.name} ×${n}` : it.name, x + 26, ry + 14);   // 堆叠制：一格多颗报数量
           ctx.fillStyle = '#8f9bd4';
           ctx.fillText(it.desc, x + 26, ry + 30);
           ctx.textAlign = 'center';
           const healLocked = (rr.merit || 0) < 0 && (id === 'huichun' || id === 'jinchuang' || id === 'dahuandan');   // 透支锁回血丹：钮直接灰掉不给点（2026-12-03 老周第9轮「那你还让我点？」）
-          if (id !== 'hufu') UI.button(ctx, x + w - 82, ry, 60, 32, '使用', { id: 'use' + i, size: 12, color: '#1f6f43', grey: healLocked });   // 透支锁回血丹：钮照旧灰着、点不出效果，但点得动——点一下让 Events.use 把「功德是负的…也没用」那句原话说出来（2026-12-05 用户令；12-03 置灰后这句就说不出来了，老周第 10 轮「边上没一个字说为啥」）
+          if (id !== 'hufu') UI.button(ctx, x + w - 82, ry, 60, 32, '使用', { id: 'use' + id, size: 12, color: '#1f6f43', grey: healLocked });   // 堆叠制钮带种类slug；透支锁回血丹：钮照旧灰着、点不出效果，但点得动——点一下让 Events.use 把「功德是负的…也没用」那句原话说出来（2026-12-05 用户令）
           else { ctx.fillStyle = '#6f7590'; ctx.fillText('自动触发', x + w - 52, ry + 20); ctx.textAlign = 'center'; }
         });
       }                                               // 行囊/宝物/装备三页收口

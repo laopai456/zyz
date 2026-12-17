@@ -22,7 +22,7 @@ const Rogue = {
       stoneHave: 0,                              // 天降奇石：已收集数（每波随机掉，走过去摸）
       stoneNeed: U.randInt(CONFIG.ROGUE.STONE.min, CONFIG.ROGUE.STONE.max),   // 本轮集满所需（3~4随机，清屏后重掷；2026-12-15 用户拍「3-4颗就能发动」，原3~6）
       talents: {},
-      gongfa: [], items: [], seenEvents: [],     // 功法 / 道具(3格) / 已见事件
+      gongfa: [], items: {}, seenEvents: [],     // 功法 / 道具（堆叠制{种类:颗数}，2026-12-17 用户拍「堆叠」）/ 已见事件
       equip: {},                                 // 装备五槽 {weapon,armor,accessory,mask,treasure}
       pendingJump: null,                         // 奇遇跳层目标（room 结算用）
       layer: 1, kills: 0, pendingPicks: 0,
@@ -403,7 +403,7 @@ const Rogue = {
       // 坏编号兜底：表里查不到的心法/功法/道具直接跳过——结算屏按这些条目逐行取名字，一个查不到的编号会让整屏画到一半断掉、按钮全没（2026-12-01 实测）
       talents: Object.entries(r.talents).filter(([id]) => Talents.byId(+id)).map(([id, n]) => ({ t: Talents.byId(+id), n })),
       gongfa: (r.gongfa || []).filter(id => Events.GONGFA[id]).map(id => Events.GONGFA[id].name),
-      items: (r.items || []).filter(id => Events.ITEMS[id]).map(id => Events.ITEMS[id].name),
+      items: Events.kinds(r).map(id => Events.ITEMS[id].name + ((r.items[id] || 1) > 1 ? '×' + r.items[id] : '')),   // 堆叠制：按种类列+颗数（2026-12-17 用户拍「堆叠吧」）
     };
   },
 };

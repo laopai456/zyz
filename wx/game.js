@@ -512,6 +512,7 @@ const CONFIG = {
       leverage: { name: '倍功书', itemTier: 2, meritMult: 1.5, keepHp: 10, desc: ['功德奖励再×1.5，送一件上品宝物', '代价：每关末手里得留够10条命，不够就渡劫失败出局'] },
     },
     STONE: { chance: 0.75, delayMin: 2, delayMax: 4, warnT: 0.8, liveT: 6, pickR: 60, waitAfter: 2, min: 3, max: 4 },   // 天降奇石：每波75%掉一颗（预警0.8s→落地停6s→走近自动拾取），集满3~4颗（每轮重掷；2026-12-15 用户拍「3-4颗就能发动」，原3~6——乱战里捡石头费劲，先保证必杀开得出去）灭杀技就绪，手点清屏+立绘切屏，清屏后停2秒再进下一波；pickR 26→60（2026-12-03 用户拍「走近奇石自动拾取」——26=必须踩上去，老周盲测两回6秒内没摸到，还把金圈当危险圈不敢近身）
+    BAG_STACK: 99,                        // 行囊堆叠制每类上限（2026-12-17 用户拍「堆叠吧」——「99补给」执念落地：同类叠一格，用一颗少一颗；格子数=种类上限照旧 3/4/6）
     AD_GIFT: { merit: 120 },              // 新手礼包（直发，广告系统未实装）：功德+回春丹+护身符+妖物0.8倍+随机装备一件
     // ---------------- v9 十关机制表：每关教一种风险——难度来自机制不来自数值 ----------------
     // note=关机关提示（陨石/毒沼这类地形机关专用）；妖怪教学归首见弹窗一家=图鉴+机制，一句话提示退役（2026-12-01 用户拍）
@@ -2512,13 +2513,13 @@ const Origins = {
     if (id === 'nitian') r.merit += 200;
     if (id === 'hongdou') r.stoneNeed = 1;       // 红豆：开局掷的3~4作废，必杀只需一颗（重掷口径在 room._castWipe 同步）
     r.hp = Talents.maxHp(r);                     // 天命落定满血开局（读狗20实心拍板：空心设定退役——旧 empty→0心 是漏改的残留）
-    if (!(r.items || []).includes('huichun')) {    // 师门赠丹：序章给一次濒死自救（何时用=玩家的决策）
-      r.items = r.items || [];
-      r.items.push('huichun');
+    if (!(r.items && r.items.huichun)) {           // 师门赠丹：序章给一次濒死自救（何时用=玩家的决策）；堆叠制下双丹直接叠成 ×2
+      Events.bagNorm(r);
+      r.items.huichun = (r.items.huichun || 0) + 1;
       r._pillGiven = true;
     }
-    if (this.has(r, 'huyufu') && !(r.items || []).includes('hufu')) r.items.push('hufu');   // 护身玉符：开局一枚护身符
-    if (this.has(r, 'shuangdan')) r.items.push('huichun');                                   // 双丹：师门多给一颗
+    if (this.has(r, 'huyufu') && !r.items.hufu) r.items.hufu = 1;                            // 护身玉符：开局一枚护身符
+    if (this.has(r, 'shuangdan')) { r.items.huichun = (r.items.huichun || 0) + 1; }          // 双丹：师门多给一颗（叠进同一格）
   },
 };
 
@@ -3169,10 +3170,25 @@ const Events = {
     shenxingfu: { name: '神行符', desc: '使用：本关移速+20%', w: 2 },
     mihunxiang: { name: '迷魂香', desc: '使用：全场妖物减速4秒（妖王减半）', w: 2 },
   },
-  bagCap(r) { return Origins.bagCap(r); },                 // 行囊阔绰命格 → 4 格
-  add(r, id) {
-    if (r.items.length >= this.bagCap(r)) return false;
-    r.items.push(id);
+  bagCap(r) { return Origins.bagCap(r); },                 // 行囊阔绰命格 → 4 格（堆叠制里=可放几种）
+  // ---- 堆叠制行囊（2026-12-17 用户拍「堆叠吧」）：r.items = {种类:颗数}，每类上限 CONFIG.ROGUE.BAG_STACK=99——「用了就没了」的格子制退役；bagNorm 把旧数组/外厂直塞一律归一 ----
+  bagNorm(r) {
+    if (Array.isArray(r.items)) { const o = {}; r.items.forEach(id => { if (id && this.ITEMS[id]) o[id] = (o[id] || 0) + 1; }); r.items = o; }
+    if (!r.items) r.items = {};
+    return r.items;
+  },
+  count(r, id) { return this.bagNorm(r)[id] || 0; },
+  kinds(r) { const o = this.bagNorm(r); return Object.keys(o).filter(id => this.ITEMS[id] && o[id] > 0); },   // 插入序=捡到序
+  add(r, id, n = 1) {
+    const o = this.bagNorm(r);
+    if (!o[id] && this.kinds(r).length >= this.bagCap(r)) return false;   // 新种类且格满=没处放（折功德走外层 randItem）
+    o[id] = Math.min(CONFIG.ROGUE.BAG_STACK, (o[id] || 0) + n);
+    return true;
+  },
+  take(r, id) {                                            // 无效果消耗一颗（护身符/房间侧先例）
+    const o = this.bagNorm(r);
+    if (!o[id]) return false;
+    if (--o[id] <= 0) delete o[id];
     return true;
   },
   randItem(r, text) {                       // 得随机道具（按 w 加权）；满则折功德
@@ -3186,8 +3202,8 @@ const Events = {
     return `${text}行囊已满，折成功德 +${gain}。`;
   },
   use(r, id) {
-    const i = r.items.indexOf(id);
-    if (i < 0) return null;
+    this.bagNorm(r);
+    if (!r.items[id]) return null;
     let text = '';
     const debt = r.merit < 0;                            // 底层设定：功德为负=透支状态=回血道具锁死（任何模式适用；读狗开局欠400，还清自动解锁）
     const noHeal = () => `功德是负的，身体透支着，${this.ITEMS[id].name}也没用。`;   // 拒用句里丹名跟着手里的丹走（2026-12-05 用户令「其他直接修」：回春丹那句原样不变，金疮药/大还丹原先也说「回春丹也没用」）
@@ -3239,7 +3255,7 @@ const Events = {
       r._shenxingLayer = r.layer;                        // 本关有效，跨关自动失效
       text = '神行上路，本关移速 +20%。';
     } else return null;                                  // 清心/天雷/迷魂在 room.js 战斗现场结算
-    r.items.splice(i, 1);
+    if (--r.items[id] <= 0) delete r.items[id];          // 堆叠制：用一颗少一颗，嗑完整堆才空格
     if (Origins.has(r, 'taotie')) r.shenli = Math.min(Rogue.shenliCap(r), r.shenli + 1);   // 饕餮：吃什么都顺一口灵力
     return text;
   },
@@ -4380,7 +4396,7 @@ const Rogue = {
       stoneHave: 0,                              // 天降奇石：已收集数（每波随机掉，走过去摸）
       stoneNeed: U.randInt(CONFIG.ROGUE.STONE.min, CONFIG.ROGUE.STONE.max),   // 本轮集满所需（3~4随机，清屏后重掷；2026-12-15 用户拍「3-4颗就能发动」，原3~6）
       talents: {},
-      gongfa: [], items: [], seenEvents: [],     // 功法 / 道具(3格) / 已见事件
+      gongfa: [], items: {}, seenEvents: [],     // 功法 / 道具（堆叠制{种类:颗数}，2026-12-17 用户拍「堆叠」）/ 已见事件
       equip: {},                                 // 装备五槽 {weapon,armor,accessory,mask,treasure}
       pendingJump: null,                         // 奇遇跳层目标（room 结算用）
       layer: 1, kills: 0, pendingPicks: 0,
@@ -4761,7 +4777,7 @@ const Rogue = {
       // 坏编号兜底：表里查不到的心法/功法/道具直接跳过——结算屏按这些条目逐行取名字，一个查不到的编号会让整屏画到一半断掉、按钮全没（2026-12-01 实测）
       talents: Object.entries(r.talents).filter(([id]) => Talents.byId(+id)).map(([id, n]) => ({ t: Talents.byId(+id), n })),
       gongfa: (r.gongfa || []).filter(id => Events.GONGFA[id]).map(id => Events.GONGFA[id].name),
-      items: (r.items || []).filter(id => Events.ITEMS[id]).map(id => Events.ITEMS[id].name),
+      items: Events.kinds(r).map(id => Events.ITEMS[id].name + ((r.items[id] || 1) > 1 ? '×' + r.items[id] : '')),   // 堆叠制：按种类列+颗数（2026-12-17 用户拍「堆叠吧」）
     };
   },
 };
@@ -5137,7 +5153,7 @@ class RoomScene {
           rr._ctrlHint = true;
           this.float('点击移动 - 拖曳闪身步 - 长按放技能 - 攻击全自动', '#9aa0b5', this.px, this.py - 62, 12);
         }
-        if ((rr.items || []).includes('huichun') && rr.merit >= 0 && !rr._pillHint) {   // 透支（功德为负）回血丹锁死：这句教不了，不画饼（2026-12-11 试玩挂账；两清回正后下次进房照常教）
+        if (Events.count(rr, 'huichun') > 0 && rr.merit >= 0 && !rr._pillHint) {   // 透支（功德为负）回血丹锁死：这句教不了，不画饼（2026-12-11 试玩挂账；两清回正后下次进房照常教）
           rr._pillHint = true;
           this.float('行囊里有颗回春丹 - 开行囊吃了多一条命', '#7de89a', this.px, this.py - 44, 11);
         }
@@ -7723,9 +7739,9 @@ class RoomScene {
         if (src.hp <= 0) this._killMob(src);
       }
     }
-    if (died && Rogue.run.items.includes('hufu')) {
-      // 护身符：免死并回复 30% 气血
-      Rogue.run.items.splice(Rogue.run.items.indexOf('hufu'), 1);
+    if (died && Events.count(Rogue.run, 'hufu') > 0) {
+      // 护身符：免死并回复 30% 气血（堆叠制：有符就挡，挡一次碎一颗）
+      Events.take(Rogue.run, 'hufu');
       Rogue.run.hp = Math.round(Talents.maxHp(Rogue.run) * 0.3);
       Sfx.play('chest');
       SkillFx.play('sig_hufu', this, {});             // 护身符碎裂视觉签名
@@ -8442,8 +8458,7 @@ class RoomScene {
     }
     if (this.modal && this.modal.kind === 'bag' && bid.startsWith('use')) {
       if (performance.now() < (this._bagUseLock || 0)) return;   // 行囊用道具短防连点：挡住手抖双击误用滑上来的下一件道具（不锁「合上」按钮）
-      const idx = +bid.slice(3);
-      const id = r.items[idx];
+      const id = bid.slice(3);                         // 堆叠制钮=种类slug（usehuichun），同一格连用颗颗递减
       const ROOM_FX = {                               // 战斗现场结算的三件（照护身符房间侧处理先例，Events.use 不掺战斗）
         qingxinfu: () => {
           this.frozen = 0; this.holdT = 0; this.holdKind = null; this.slowT = 0;
@@ -8463,11 +8478,11 @@ class RoomScene {
       let text = null, refused = false;
       if (id && ROOM_FX[id]) {
         text = ROOM_FX[id]();
-        r.items.splice(idx, 1);
+        Events.take(r, id);                          // 战斗现场三件照堆叠扣一颗
       } else if (id) {
-        const n0 = r.items.length;
+        const n0 = Events.count(r, id);
         text = Events.use(r, id);
-        refused = !!text && r.items.length === n0;   // 有回话却没消耗=被拒（功德为负，回血道具锁死）
+        refused = !!text && Events.count(r, id) === n0;   // 有回话却没消耗=被拒（功德为负，回血道具锁死）
       }
       if (text && !refused && Origins.has(r, 'dangchu')) {   // 丹固醇（2026-12-15 用户拍健美梗）：吃进肚子的才数——行囊用掉一颗记一颗，被拒的不算；每嗑满5颗上限-1（扣减在 Talents.maxHp），报句跟在丹药回话后面
         r._dangchu = (r._dangchu || 0) + 1;
@@ -10238,23 +10253,23 @@ class RoomScene {
           ctx.fillText(`【${Events.GONGFA[id].name}${gs ? '·' + Talents.SYS[gs].sys : ''}】`, x + 26, gy + 22 + i * 18);   // 体系呈现槽3（批1-6）：功法名缀【借力打力·盾】——让合算口径的两区都能看见同系成员
           ctx.textAlign = 'center';
         });
-      } else {                                        // 行囊页：道具+使用钮（12-04 从心法功法混排拆出，只管消耗品）
-        const iy = y + 40;
+      } else {                                        // 行囊页：道具+使用钮（12-04 从心法功法混排拆出，只管消耗品；2026-12-17 堆叠制=同类一格×N）
+        const iy = y + 40, kinds = Events.kinds(rr);
         ctx.font = 'bold 14px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffd166';
-        ctx.fillText(`- 行囊 ${rr.items.length}/${Events.bagCap(rr)} -`, W / 2, iy);
+        ctx.fillText(`- 行囊 ${kinds.length}/${Events.bagCap(rr)} -`, W / 2, iy);
         ctx.font = '12px "Microsoft YaHei", sans-serif';
-        if (!rr.items.length) { ctx.fillStyle = '#6f7590'; ctx.fillText('空空如也', W / 2, iy + 26); }
-        rr.items.forEach((id, i) => {
+        if (!kinds.length) { ctx.fillStyle = '#6f7590'; ctx.fillText('空空如也', W / 2, iy + 26); }
+        kinds.forEach((id, i) => {
           const it = Events.ITEMS[id];
-          if (!it) return;                                // 坏编号兜底：查不到的道具不画（下标仍按原数组，use{i} 对得上）
-          const ry = iy + 24 + i * 44;
+          if (!it) return;                                // 坏编号兜底：查不到的道具不画
+          const ry = iy + 24 + i * 44, n = rr.items[id] || 1;
           ctx.fillStyle = '#ffe8b0'; ctx.textAlign = 'left';
-          ctx.fillText(it.name, x + 26, ry + 14);
+          ctx.fillText(n > 1 ? `${it.name} ×${n}` : it.name, x + 26, ry + 14);   // 堆叠制：一格多颗报数量
           ctx.fillStyle = '#8f9bd4';
           ctx.fillText(it.desc, x + 26, ry + 30);
           ctx.textAlign = 'center';
           const healLocked = (rr.merit || 0) < 0 && (id === 'huichun' || id === 'jinchuang' || id === 'dahuandan');   // 透支锁回血丹：钮直接灰掉不给点（2026-12-03 老周第9轮「那你还让我点？」）
-          if (id !== 'hufu') UI.button(ctx, x + w - 82, ry, 60, 32, '使用', { id: 'use' + i, size: 12, color: '#1f6f43', grey: healLocked });   // 透支锁回血丹：钮照旧灰着、点不出效果，但点得动——点一下让 Events.use 把「功德是负的…也没用」那句原话说出来（2026-12-05 用户令；12-03 置灰后这句就说不出来了，老周第 10 轮「边上没一个字说为啥」）
+          if (id !== 'hufu') UI.button(ctx, x + w - 82, ry, 60, 32, '使用', { id: 'use' + id, size: 12, color: '#1f6f43', grey: healLocked });   // 堆叠制钮带种类slug；透支锁回血丹：钮照旧灰着、点不出效果，但点得动——点一下让 Events.use 把「功德是负的…也没用」那句原话说出来（2026-12-05 用户令）
           else { ctx.fillStyle = '#6f7590'; ctx.fillText('自动触发', x + w - 52, ry + 20); ctx.textAlign = 'center'; }
         });
       }                                               // 行囊/宝物/装备三页收口
@@ -12723,10 +12738,10 @@ const Main = {
       r.mobMult = (r.mobMult || 1) * 0.8;
       r.adGift = true;
       Rogue.gainMerit(r, CONFIG.ROGUE.AD_GIFT.merit);
-      r.items.push('huichun', 'hufu');
+      Events.add(r, 'huichun'); Events.add(r, 'hufu');   // 堆叠制：直接进格（2026-12-17 用户拍「堆叠吧」）
       const gift = Equip.roll(3, r);               // 随机装备宝物一件，开局直接上身
       if (!r.equip[gift.slot]) Equip.putOn(r, gift);   // putOn 顺带入护盾耐久池（12-04 装备盾改耐久）
-      else r.items.push('huichun');                // 槽位竟被占（命格礼物路径）：折一颗回春丹
+      else Events.add(r, 'huichun');               // 槽位竟被占（命格礼物路径）：折一颗回春丹
       r._adGiftItem = gift.name;
     }
     if (mode === 'whale') {                        // 仙二代：开局三连抽（随机槽位不重复，自动装备）；第一件固定抽到宝物槽为止（2026-12-06 用户拍「最省事」：「宝物」页只列第五槽，三件全随机时四成的局面宝物页开局是空的——老周第10轮「啥都没有？说好的开局送三件宝物呢？」；现在宝物页必有东西，选人卡那句不用改）
@@ -12774,8 +12789,7 @@ const Main = {
     if (bm.incense) {
       const pool = ['jinchuang', 'huichun', 'jinzhongfu', 'dahuandan'];
       for (let i = 0; i < 2 * bm.incense; i++) {
-        if (r.items.length >= Events.bagCap(r)) break;   // 行囊满塞不进的就落下：没吃进的货不退钱（买前看包）
-        r.items.push(U.pick(pool));
+        if (!Events.add(r, U.pick(pool))) break;   // 堆叠制：同类直接叠格（买十颗金疮药=一格×10）；只有新种类且格满才落下，没吃进的货不退钱（买前看包）
       }
     }
     if (bm.reroll) r._rerollVoucher = true;        // 重抽券：这局头一次命格重抽不扣功德（见 room_table wa_redraw）
@@ -12947,12 +12961,14 @@ const Main = {
     }
   },
 
-  fillWhaleBag(r) {                                  // 仙二代行囊塞满（2026-12-09 用户拍「行囊满到道具塞满数量都是最大值」）：按行囊上限填满丹符；命格把上限扩到4/6格的话在选命格那一刻再补齐（menu.js 选命处同调）
+  fillWhaleBag(r) {                                  // 仙二代行囊塞满（2026-12-09 用户拍；2026-12-17 堆叠制：金疮药×3叠一格顶原三格+回春/罡气/大还各一颗）；launchRun 与选命格各调一次=必须幂等：已有的种类不重塞，格满不再添新种类（扩容命格[背包4类/弱水三千6类]选定时这里自动补缺）
     if (!r || r.mode !== 'whale') return;
-    const loadout = ['jinchuang', 'huichun', 'jinzhongfu', 'jinchuang', 'dahuandan', 'jinchuang'];
-    for (const id of loadout) {
-      if (r.items.length >= Events.bagCap(r)) break;
-      r.items.push(id);
+    Events.bagNorm(r);
+    const loadout = { jinchuang: 3, huichun: 1, jinzhongfu: 1, dahuandan: 1 };
+    for (const id in loadout) {
+      if (r.items[id]) continue;                     // 已有种类不重塞（幂等）
+      if (Events.kinds(r).length >= Events.bagCap(r)) break;
+      r.items[id] = loadout[id];
     }
   },
 
@@ -12992,7 +13008,7 @@ const Main = {
         origin: r.origin ? Origins.byId(r.origin) : null,   // 首败屏照 finishRun 如实列命格/功法/行囊（原先硬编码置空，功法与行囊两行不显示，2026-12-01 实测）
         newCodex: [],                                      // 图鉴新录留到真结算时再取，这里不提前取空
         gongfa: (r.gongfa || []).filter(id => Events.GONGFA[id]).map(id => Events.GONGFA[id].name),   // 坏编号兜底同 finishRun
-        items: (r.items || []).filter(id => Events.ITEMS[id]).map(id => Events.ITEMS[id].name),
+        items: Events.kinds(r).map(id => Events.ITEMS[id].name + ((r.items[id] || 1) > 1 ? '×' + r.items[id] : '')),   // 堆叠制：按种类列+颗数
         talents: Object.entries(r.talents).filter(([id]) => Talents.byId(+id)).map(([id, n]) => ({ t: Talents.byId(+id), n })),   // 首败屏也如实列心法（盲测赵姐：明明挑了却写「无」，账本睁眼瞎）
       };
       this.scene = 'settle';
