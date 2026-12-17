@@ -185,6 +185,7 @@ class RoomScene {
       this._spawnMobs(cfg.mobs || []);
       this._pawnToll();                               // 典当契：本波还债（波次守卫在函数里，续玩重进不重复扣）
       this._debtInterest();                           // 透支利息：DU狗每波付1条命（守卫同典当契，跨关重建房也只收一次）
+      this._juebieshiFX();                            // 诀别诗：拿牌横幅+降档教学（旗子守卫自记，重复调用不重复飘）
       if (Rogue.isFinalWave(Rogue.run.wave)) {        // 第30波=终关妖王（续玩落在这波也直接开打；有弹窗在台就别抢回战斗态）
         if (!this.modal) this.state = 'fight';
         this.quota = 0; this.roomKills = 0; this.bossWave = true;
@@ -339,6 +340,14 @@ class RoomScene {
         this.float('折寿抵账 - 支付1条命', '#ff9f6b', 180, this.mapY + 100, 12);
       } else this.float('最后一条命，债主不收', '#9aa0b5', 180, this.mapY + 100, 11);
     }
+  }
+
+  _juebieshiFX() {                                    // 诀别诗（2026-12-17）：拿牌横幅+降档教学——旗子守卫自记，跨关重建房/续玩重打不重复飘
+    const r = Rogue.run;
+    if (!r || !Origins.has(r, 'juebieshi')) return;
+    if (!r._jbsShown) { r._jbsShown = true; this.queueBanner({ text: '诀别诗 · 心火只留一颗', t: 2.2 }); }
+    if (r.layer >= CONFIG.JUEBIESHI_FADE[0] && !r._jbsFade1) { r._jbsFade1 = true; this.float('诗淡了 - 折算降一档', '#ffd166', 180, this.mapY + 120, 12); }
+    if (r.layer >= CONFIG.JUEBIESHI_FADE[1] && !r._jbsFade2) { r._jbsFade2 = true; this.float('诗念到头了 - 折算到此为止', '#9aa0b5', 180, this.mapY + 120, 12); }
   }
 
   _debtInterest() {                                   // 透支利息：DU狗每波开始支付（2026-12-04 用户拍A「利滚利」：债开始咬命，不只锁药）。
@@ -2369,8 +2378,12 @@ class RoomScene {
     this.state = 'tip';
   }
 
+  _contractList(r) {                                  // 桌上契名单：诀别诗在身去掉典当契（押命=每波1心，1心局变免费白送200功德+宝物）——摊牌画与签约同用一份，钮索引才对得上
+    return Origins.has(r, 'juebieshi') ? ['loan', 'leverage'] : ['pawn', 'loan', 'leverage'];
+  }
+
   _signContract(i) {                                  // 桌上三份契：签了当场生效，这局不反悔（用户定三选一）
-    const r = Rogue.run, id = ['pawn', 'loan', 'leverage'][i], C = id && CONFIG.ROGUE.CONTRACTS[id];
+    const r = Rogue.run, id = this._contractList(r)[i], C = id && CONFIG.ROGUE.CONTRACTS[id];
     if (!C || r.contract) return;
     r.contract = id;
     if (C.meritGain) { r.merit += C.meritGain; this.float(`功德+${C.meritGain}`, '#ffd166', 180, 300, 13); }   // 契上的钱白纸黑字给的，不走×3倍率
@@ -3261,6 +3274,7 @@ class RoomScene {
     r.wave++;
     this._pawnToll();                                 // 典当契：新一波开始先还债（同关推波；跨关由进房时收）
     this._debtInterest();                             // 透支利息：同上守卫，跨关分支进新房由构造器收（_intWaved 挡重复）
+    this._juebieshiFX();
     if (Rogue.isFinalWave(r.wave)) {                  // 第30波：终关妖王
       this.stage = 10;
       this.quota = 0; this.roomKills = 0;
@@ -3723,6 +3737,12 @@ class RoomScene {
         if (mh <= 1 && r.hp > 0) {                        // 只有真·单命档（寿命上限1）常驻提醒；寿命+1后不再喊（用户拍：最后一条命提示去掉，2026-11-28）
           ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ff6b81';
           ctx.fillText('最后一条命！', 12 + mh * hs + 4, 39);
+        }
+        if (Origins.has(r, 'juebieshi')) {                // 诀别诗：折算小字常驻（金色=还在淡的路上，灰字=念到头）；数字实时跟「上限-1」和关数走
+          const pct = Math.round(CONFIG.juebieshiRate(r.layer) * (Talents.maxHpRaw(r) - 1) * 100);
+          ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'left';
+          ctx.fillStyle = pct > 46 ? '#ffd166' : pct > 0 ? '#c9cede' : '#3a4166';
+          ctx.fillText(`诗 +${pct}%`, 12 + mh * hs + 4 + 72, 39);
         }
       }
     }
@@ -4990,14 +5010,14 @@ class RoomScene {
       UI.button(ctx, x + 100, y + h - 56, w - 200, 38, '继续', { id: 'fuse_ok', color: '#1f6f43', border: '#7fce9e' });
       ctx.textAlign = 'left';
     } else if (M.kind === 'contract') {               // 读狗过第1关：庄家摊牌三份契（用户定三选一，签了不反悔）
-      const w = 340, h = 356, x = (W - w) / 2, y = 128;
+      const cs = this._contractList(Rogue.run), w = 340, h = 110 + cs.length * 82, x = (W - w) / 2, y = 128;   // 诀别诗两份契时面板同步收矮（110+n×82：三份=356 照旧）
       UI.panel(ctx, x, y, w, h, { border: '#9a4a5a', corner: '#ff8a9a', color1: '#181c32' });
       ctx.textAlign = 'center';
       ctx.font = 'bold 17px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#e8d9a0';
-      ctx.fillText('摊主亮底 - 桌上三份契', W / 2, y + 30);
+      ctx.fillText(cs.length === 3 ? '摊主亮底 - 桌上三份契' : '摊主亮底 - 桌上两份契', W / 2, y + 30);
       ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#9aa0b5';
-      ctx.fillText('签一份，这局不反悔', W / 2, y + 48);
-      ['pawn', 'loan', 'leverage'].forEach((k, i) => {
+      ctx.fillText(cs.length === 3 ? '签一份，这局不反悔' : '命只剩一条，押命的典当契不上桌', W / 2, y + 48);
+      cs.forEach((k, i) => {
         const C = CONFIG.ROGUE.CONTRACTS[k], by = y + 62 + i * 82;
         ctx.font = 'bold 14px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffd166';
         ctx.fillText(`【${C.name}】`, W / 2, by + 14);

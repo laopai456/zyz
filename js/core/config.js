@@ -281,6 +281,8 @@ const CONFIG = {
   // ---------------- 命格攻击系数（顶层！命格侧代码读 CONFIG.X——JIUSHI 曾错放 ROGUE 块内致真实页面读 undefined=NaN，f7a3cfd 带出的雷 2026-12-11 修） ----------------
   JIUSHI_RATE: 0.05,                    // 九世好人（金命格，2026-12-11 用户拍「九世好人，攻击力等于功德」）：每100已赚功德攻击+5%（口径=CONFIG.meritEarned 与两清/香火情同款）
   DANGCHU_ATK: 0.03,                    // 丹固醇（红命格，2026-12-15 用户拍健美梗「不断嗑药增加属性」）：每嗑一颗道具永久+3%攻击，可叠加
+  JUEBIESHI_RATES: [0.05, 0.03, 0.02],  // 诀别诗（邪修专属金命，2026-12-17 用户拍「做成衰减」）：多余寿命折攻阶梯=关1-3/关4-6/关7起，末位=下限钉死。sim真值探针(scripts/juebieshi_probe.mjs三种子)验过：开局+115%只把保护关绿妖压到一刀、关10妖王70→46刀、关7起绿妖回2刀不蒸发
+  JUEBIESHI_FADE: [4, 7],               // 诀别诗降档关位：进第4关/第7关各淡一档（浮字各教一次；与 RATES 三档一一对应）
   DANGCHU_BITE: 5,                      // 丹固醇代价（类固醇副作用）：每嗑满5颗，寿命上限-1
   // ---- 七彩彩蛋「普通人罢了」（2026-12-11 用户拍）：全程白阶心法+白命格熬到关6层首融合，动态霓虹流光+可成长 ----
   PUTONG_LAYER: 6,                      // 融合触发层：关6层首（纯白熬到关6=考验彩心；邪修开局命格两红一金天然无法触发）
@@ -405,6 +407,9 @@ CONFIG.debtInterest = function (wave) {
 CONFIG.meritEarned = function (r) {
   return r.merit - ((CONFIG.ROGUE.MODES[r.mode] || {}).startMerit || 0);
 };
+
+// 诀别诗阶梯率：关1-3=5%/关4-6=3%/关7起=2%（档位跟 JUEBIESHI_FADE 关位走，改关位两处自动同步）
+CONFIG.juebieshiRate = function (n) { return CONFIG.JUEBIESHI_RATES[n < CONFIG.JUEBIESHI_FADE[0] ? 0 : n < CONFIG.JUEBIESHI_FADE[1] ? 1 : 2]; };
 
 
 // 层曲线公式：按 run 的难度档取参（凡间平缓/墙在25-30 · 修罗原版节奏 · 地狱旧版指数墙）

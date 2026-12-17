@@ -477,6 +477,9 @@ const Talents = {
     this._sysCheck(run);                              // 觉醒判定挂 onPick 后（批2）：达标→置缓存+入队（房间台空时弹窗；卸卡不存在=无需撤销）
   },
   maxHp(run) {
+    return Origins.has(run, 'juebieshi') ? 1 : this.maxHpRaw(run);   // 诀别诗（2026-12-17）：上限锁1——多余心只进折算不进血条；破釜沉舟上限闸/回血/妖王回满/升级补心全被这道钳到1，各处自动不用改
+  },
+  maxHpRaw(run) {
     const eq = Equip.stats(run);
     const loanCut = run.contract === 'loan' ? CONFIG.ROGUE.CONTRACTS.loan.maxHpNow + Math.max(0, run.layer - 2) * CONFIG.ROGUE.CONTRACTS.loan.maxHpPerLayer : 0;   // 借据：签时-5上限，进第N关再-(N-2)（用户定：上限没了借寿借不回来）
     const dangchuCut = Math.floor((run._dangchu || 0) / CONFIG.DANGCHU_BITE);   // 丹固醇：每嗑满5颗上限-1（类固醇副作用，2026-12-15 用户拍）

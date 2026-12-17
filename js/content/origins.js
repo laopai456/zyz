@@ -32,6 +32,7 @@ const Origins = {
     { id: 'gongde',  name: '乱世巨星', tier: 3, desc: '击杀功德获取 +20%' },
     { id: 'xianlin', name: '借过一下', tier: 3, desc: '移速 +15%，技能冷却 -15%' },
     { id: 'hudie', name: '蝴蝶效应', tier: 4, desc: '杀一只，在场同类全灭' },   // 2026-12-16 用户亲出整张卡（名字+金色+机制）；2026-12-17 用户改口径「在场的所有同名怪全灭，不影响再次刷新出该类怪物」=绝迹机制退役，desc 同步去掉「本局绝迹」；连锁按同名家族算一家（皮底名，_d 变种皮同家；唤妖师帮手穿燕妖皮=燕妖家、感染同化体=infect 家——账本类≠玩家眼里同类的坑）；圈外只留妖王/守关妖（精英照触发照被扫；杀妖王守关浮字教一次）；连锁死算2只讨伐不结账（天雷收账口径+用户拍「讨伐数X2统计」）；雷劈不算亲手斩；BUTTERFLY_* 顶层常数
+    { id: 'juebieshi', name: '诀别诗', tier: 4, modes: ['lever'], desc: '寿命锁定 1，多余寿命折算成攻击。' },   // 2026-12-17 用户亲拍机制+文案（原话「寿命锁定 1 ，多余寿命折算成攻击。」逐字收，只去了逗号前多余空格）；衰减阶梯5/3/2%挂顶层CONFIG.JUEBIESHI_RATES（sim真值探针定）；锁上限走 Talents.maxHp 包装（折算读 maxHpRaw-1：捡命涨攻、借据/丹固醇削上限也削攻，一个公式）；透支反噬「打死不收」与赌桌五件「永远留1心」守卫现成兜底=赌桌经济冻结是牌面代价；典当契押命在1心局变免费白送→摊牌滤除（room._contractList）
     // ---- 禁忌命（红） ----
     { id: 'tidie',   name: '禁忌·向天再借五百年', tier: 5, desc: '每层免死，回 30% 寿命' },
     { id: 'duoshe',  name: '男儿当自强', tier: 5, desc: '攻击 +25%，寿命上限 -2', capCut: 2 },
@@ -143,6 +144,7 @@ const Origins = {
       : this.has(r, 'tiansha') ? 1.12 : this.has(r, 'duoshe') ? 1.25 : 1;
     if (this.has(r, 'jiushi')) m *= 1 + Math.max(0, CONFIG.meritEarned(r)) / 100 * CONFIG.JIUSHI_RATE;   // 九世好人（2026-12-11 用户拍）：攻击随已赚功德涨（实时跟钱包走：赚功德涨攻、花功德掉攻）
     if (this.has(r, 'dangchu')) m *= 1 + (r._dangchu || 0) * CONFIG.DANGCHU_ATK;   // 丹固醇（2026-12-15 用户拍健美梗）：嗑下的每一颗都长在身上
+    if (this.has(r, 'juebieshi')) m *= 1 + CONFIG.juebieshiRate(r.layer) * Math.max(0, Talents.maxHpRaw(r) - 1);   // 诀别诗：折算读实时「上限-1」——强体/金刚/命硬捡了涨攻，借据/丹固醇副作用削上限也削攻（九世/丹固醇同款乘法链旁挂；阶梯率随关走=「诗越念越淡」）
     if (this.has(r, 'putongren')) {                // 七彩·普通人罢了（2026-12-11 用户拍彩蛋）：白即是力——每张白阶心法攻击+（3%+成长阶1%），白卡越多越强
       let wn = 0;
       for (const id in (r.talents || {})) { const t = Talents.byId(+id); if (t && t.tier === 0) wn += 1; }

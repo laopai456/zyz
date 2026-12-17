@@ -560,6 +560,8 @@ const CONFIG = {
   // ---------------- 命格攻击系数（顶层！命格侧代码读 CONFIG.X——JIUSHI 曾错放 ROGUE 块内致真实页面读 undefined=NaN，f7a3cfd 带出的雷 2026-12-11 修） ----------------
   JIUSHI_RATE: 0.05,                    // 九世好人（金命格，2026-12-11 用户拍「九世好人，攻击力等于功德」）：每100已赚功德攻击+5%（口径=CONFIG.meritEarned 与两清/香火情同款）
   DANGCHU_ATK: 0.03,                    // 丹固醇（红命格，2026-12-15 用户拍健美梗「不断嗑药增加属性」）：每嗑一颗道具永久+3%攻击，可叠加
+  JUEBIESHI_RATES: [0.05, 0.03, 0.02],  // 诀别诗（邪修专属金命，2026-12-17 用户拍「做成衰减」）：多余寿命折攻阶梯=关1-3/关4-6/关7起，末位=下限钉死。sim真值探针(scripts/juebieshi_probe.mjs三种子)验过：开局+115%只把保护关绿妖压到一刀、关10妖王70→46刀、关7起绿妖回2刀不蒸发
+  JUEBIESHI_FADE: [4, 7],               // 诀别诗降档关位：进第4关/第7关各淡一档（浮字各教一次；与 RATES 三档一一对应）
   DANGCHU_BITE: 5,                      // 丹固醇代价（类固醇副作用）：每嗑满5颗，寿命上限-1
   // ---- 七彩彩蛋「普通人罢了」（2026-12-11 用户拍）：全程白阶心法+白命格熬到关6层首融合，动态霓虹流光+可成长 ----
   PUTONG_LAYER: 6,                      // 融合触发层：关6层首（纯白熬到关6=考验彩心；邪修开局命格两红一金天然无法触发）
@@ -684,6 +686,9 @@ CONFIG.debtInterest = function (wave) {
 CONFIG.meritEarned = function (r) {
   return r.merit - ((CONFIG.ROGUE.MODES[r.mode] || {}).startMerit || 0);
 };
+
+// 诀别诗阶梯率：关1-3=5%/关4-6=3%/关7起=2%（档位跟 JUEBIESHI_FADE 关位走，改关位两处自动同步）
+CONFIG.juebieshiRate = function (n) { return CONFIG.JUEBIESHI_RATES[n < CONFIG.JUEBIESHI_FADE[0] ? 0 : n < CONFIG.JUEBIESHI_FADE[1] ? 1 : 2]; };
 
 
 // 层曲线公式：按 run 的难度档取参（凡间平缓/墙在25-30 · 修罗原版节奏 · 地狱旧版指数墙）
@@ -2314,6 +2319,7 @@ const Origins = {
     { id: 'gongde',  name: '乱世巨星', tier: 3, desc: '击杀功德获取 +20%' },
     { id: 'xianlin', name: '借过一下', tier: 3, desc: '移速 +15%，技能冷却 -15%' },
     { id: 'hudie', name: '蝴蝶效应', tier: 4, desc: '杀一只，在场同类全灭' },   // 2026-12-16 用户亲出整张卡（名字+金色+机制）；2026-12-17 用户改口径「在场的所有同名怪全灭，不影响再次刷新出该类怪物」=绝迹机制退役，desc 同步去掉「本局绝迹」；连锁按同名家族算一家（皮底名，_d 变种皮同家；唤妖师帮手穿燕妖皮=燕妖家、感染同化体=infect 家——账本类≠玩家眼里同类的坑）；圈外只留妖王/守关妖（精英照触发照被扫；杀妖王守关浮字教一次）；连锁死算2只讨伐不结账（天雷收账口径+用户拍「讨伐数X2统计」）；雷劈不算亲手斩；BUTTERFLY_* 顶层常数
+    { id: 'juebieshi', name: '诀别诗', tier: 4, modes: ['lever'], desc: '寿命锁定 1，多余寿命折算成攻击。' },   // 2026-12-17 用户亲拍机制+文案（原话「寿命锁定 1 ，多余寿命折算成攻击。」逐字收，只去了逗号前多余空格）；衰减阶梯5/3/2%挂顶层CONFIG.JUEBIESHI_RATES（sim真值探针定）；锁上限走 Talents.maxHp 包装（折算读 maxHpRaw-1：捡命涨攻、借据/丹固醇削上限也削攻，一个公式）；透支反噬「打死不收」与赌桌五件「永远留1心」守卫现成兜底=赌桌经济冻结是牌面代价；典当契押命在1心局变免费白送→摊牌滤除（room._contractList）
     // ---- 禁忌命（红） ----
     { id: 'tidie',   name: '禁忌·向天再借五百年', tier: 5, desc: '每层免死，回 30% 寿命' },
     { id: 'duoshe',  name: '男儿当自强', tier: 5, desc: '攻击 +25%，寿命上限 -2', capCut: 2 },
@@ -2425,6 +2431,7 @@ const Origins = {
       : this.has(r, 'tiansha') ? 1.12 : this.has(r, 'duoshe') ? 1.25 : 1;
     if (this.has(r, 'jiushi')) m *= 1 + Math.max(0, CONFIG.meritEarned(r)) / 100 * CONFIG.JIUSHI_RATE;   // 九世好人（2026-12-11 用户拍）：攻击随已赚功德涨（实时跟钱包走：赚功德涨攻、花功德掉攻）
     if (this.has(r, 'dangchu')) m *= 1 + (r._dangchu || 0) * CONFIG.DANGCHU_ATK;   // 丹固醇（2026-12-15 用户拍健美梗）：嗑下的每一颗都长在身上
+    if (this.has(r, 'juebieshi')) m *= 1 + CONFIG.juebieshiRate(r.layer) * Math.max(0, Talents.maxHpRaw(r) - 1);   // 诀别诗：折算读实时「上限-1」——强体/金刚/命硬捡了涨攻，借据/丹固醇副作用削上限也削攻（九世/丹固醇同款乘法链旁挂；阶梯率随关走=「诗越念越淡」）
     if (this.has(r, 'putongren')) {                // 七彩·普通人罢了（2026-12-11 用户拍彩蛋）：白即是力——每张白阶心法攻击+（3%+成长阶1%），白卡越多越强
       let wn = 0;
       for (const id in (r.talents || {})) { const t = Talents.byId(+id); if (t && t.tier === 0) wn += 1; }
@@ -3074,6 +3081,9 @@ const Talents = {
     this._sysCheck(run);                              // 觉醒判定挂 onPick 后（批2）：达标→置缓存+入队（房间台空时弹窗；卸卡不存在=无需撤销）
   },
   maxHp(run) {
+    return Origins.has(run, 'juebieshi') ? 1 : this.maxHpRaw(run);   // 诀别诗（2026-12-17）：上限锁1——多余心只进折算不进血条；破釜沉舟上限闸/回血/妖王回满/升级补心全被这道钳到1，各处自动不用改
+  },
+  maxHpRaw(run) {
     const eq = Equip.stats(run);
     const loanCut = run.contract === 'loan' ? CONFIG.ROGUE.CONTRACTS.loan.maxHpNow + Math.max(0, run.layer - 2) * CONFIG.ROGUE.CONTRACTS.loan.maxHpPerLayer : 0;   // 借据：签时-5上限，进第N关再-(N-2)（用户定：上限没了借寿借不回来）
     const dangchuCut = Math.floor((run._dangchu || 0) / CONFIG.DANGCHU_BITE);   // 丹固醇：每嗑满5颗上限-1（类固醇副作用，2026-12-15 用户拍）
@@ -5141,6 +5151,7 @@ class RoomScene {
       this._spawnMobs(cfg.mobs || []);
       this._pawnToll();                               // 典当契：本波还债（波次守卫在函数里，续玩重进不重复扣）
       this._debtInterest();                           // 透支利息：DU狗每波付1条命（守卫同典当契，跨关重建房也只收一次）
+      this._juebieshiFX();                            // 诀别诗：拿牌横幅+降档教学（旗子守卫自记，重复调用不重复飘）
       if (Rogue.isFinalWave(Rogue.run.wave)) {        // 第30波=终关妖王（续玩落在这波也直接开打；有弹窗在台就别抢回战斗态）
         if (!this.modal) this.state = 'fight';
         this.quota = 0; this.roomKills = 0; this.bossWave = true;
@@ -5295,6 +5306,14 @@ class RoomScene {
         this.float('折寿抵账 - 支付1条命', '#ff9f6b', 180, this.mapY + 100, 12);
       } else this.float('最后一条命，债主不收', '#9aa0b5', 180, this.mapY + 100, 11);
     }
+  }
+
+  _juebieshiFX() {                                    // 诀别诗（2026-12-17）：拿牌横幅+降档教学——旗子守卫自记，跨关重建房/续玩重打不重复飘
+    const r = Rogue.run;
+    if (!r || !Origins.has(r, 'juebieshi')) return;
+    if (!r._jbsShown) { r._jbsShown = true; this.queueBanner({ text: '诀别诗 · 心火只留一颗', t: 2.2 }); }
+    if (r.layer >= CONFIG.JUEBIESHI_FADE[0] && !r._jbsFade1) { r._jbsFade1 = true; this.float('诗淡了 - 折算降一档', '#ffd166', 180, this.mapY + 120, 12); }
+    if (r.layer >= CONFIG.JUEBIESHI_FADE[1] && !r._jbsFade2) { r._jbsFade2 = true; this.float('诗念到头了 - 折算到此为止', '#9aa0b5', 180, this.mapY + 120, 12); }
   }
 
   _debtInterest() {                                   // 透支利息：DU狗每波开始支付（2026-12-04 用户拍A「利滚利」：债开始咬命，不只锁药）。
@@ -7325,8 +7344,12 @@ class RoomScene {
     this.state = 'tip';
   }
 
+  _contractList(r) {                                  // 桌上契名单：诀别诗在身去掉典当契（押命=每波1心，1心局变免费白送200功德+宝物）——摊牌画与签约同用一份，钮索引才对得上
+    return Origins.has(r, 'juebieshi') ? ['loan', 'leverage'] : ['pawn', 'loan', 'leverage'];
+  }
+
   _signContract(i) {                                  // 桌上三份契：签了当场生效，这局不反悔（用户定三选一）
-    const r = Rogue.run, id = ['pawn', 'loan', 'leverage'][i], C = id && CONFIG.ROGUE.CONTRACTS[id];
+    const r = Rogue.run, id = this._contractList(r)[i], C = id && CONFIG.ROGUE.CONTRACTS[id];
     if (!C || r.contract) return;
     r.contract = id;
     if (C.meritGain) { r.merit += C.meritGain; this.float(`功德+${C.meritGain}`, '#ffd166', 180, 300, 13); }   // 契上的钱白纸黑字给的，不走×3倍率
@@ -8217,6 +8240,7 @@ class RoomScene {
     r.wave++;
     this._pawnToll();                                 // 典当契：新一波开始先还债（同关推波；跨关由进房时收）
     this._debtInterest();                             // 透支利息：同上守卫，跨关分支进新房由构造器收（_intWaved 挡重复）
+    this._juebieshiFX();
     if (Rogue.isFinalWave(r.wave)) {                  // 第30波：终关妖王
       this.stage = 10;
       this.quota = 0; this.roomKills = 0;
@@ -8679,6 +8703,12 @@ class RoomScene {
         if (mh <= 1 && r.hp > 0) {                        // 只有真·单命档（寿命上限1）常驻提醒；寿命+1后不再喊（用户拍：最后一条命提示去掉，2026-11-28）
           ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ff6b81';
           ctx.fillText('最后一条命！', 12 + mh * hs + 4, 39);
+        }
+        if (Origins.has(r, 'juebieshi')) {                // 诀别诗：折算小字常驻（金色=还在淡的路上，灰字=念到头）；数字实时跟「上限-1」和关数走
+          const pct = Math.round(CONFIG.juebieshiRate(r.layer) * (Talents.maxHpRaw(r) - 1) * 100);
+          ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'left';
+          ctx.fillStyle = pct > 46 ? '#ffd166' : pct > 0 ? '#c9cede' : '#3a4166';
+          ctx.fillText(`诗 +${pct}%`, 12 + mh * hs + 4 + 72, 39);
         }
       }
     }
@@ -9946,14 +9976,14 @@ class RoomScene {
       UI.button(ctx, x + 100, y + h - 56, w - 200, 38, '继续', { id: 'fuse_ok', color: '#1f6f43', border: '#7fce9e' });
       ctx.textAlign = 'left';
     } else if (M.kind === 'contract') {               // 读狗过第1关：庄家摊牌三份契（用户定三选一，签了不反悔）
-      const w = 340, h = 356, x = (W - w) / 2, y = 128;
+      const cs = this._contractList(Rogue.run), w = 340, h = 110 + cs.length * 82, x = (W - w) / 2, y = 128;   // 诀别诗两份契时面板同步收矮（110+n×82：三份=356 照旧）
       UI.panel(ctx, x, y, w, h, { border: '#9a4a5a', corner: '#ff8a9a', color1: '#181c32' });
       ctx.textAlign = 'center';
       ctx.font = 'bold 17px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#e8d9a0';
-      ctx.fillText('摊主亮底 - 桌上三份契', W / 2, y + 30);
+      ctx.fillText(cs.length === 3 ? '摊主亮底 - 桌上三份契' : '摊主亮底 - 桌上两份契', W / 2, y + 30);
       ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#9aa0b5';
-      ctx.fillText('签一份，这局不反悔', W / 2, y + 48);
-      ['pawn', 'loan', 'leverage'].forEach((k, i) => {
+      ctx.fillText(cs.length === 3 ? '签一份，这局不反悔' : '命只剩一条，押命的典当契不上桌', W / 2, y + 48);
+      cs.forEach((k, i) => {
         const C = CONFIG.ROGUE.CONTRACTS[k], by = y + 62 + i * 82;
         ctx.font = 'bold 14px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffd166';
         ctx.fillText(`【${C.name}】`, W / 2, by + 14);
