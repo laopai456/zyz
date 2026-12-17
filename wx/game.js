@@ -575,8 +575,8 @@ const CONFIG = {
   THUNDER_BITE_CAP: 3,                  // 波内每只最多吃3口（封顶18%：雷海磨不死王，最后一刀留玩家）
   THUNDER_SKULL_T: 0.4,                 // 黑白骨架闪烁时长（亮80/灭60/亮100/灭60/亮80ms；初版0.25秒用户实测看不清，加长）
 
-  // ---- 蝴蝶效应（金命格，2026-12-16 用户亲出「杀一只同类全灭+该类本局绝迹」；常数顶层——JIUSHI 错位雷防复发位） ----
-  BUTTERFLY_QUOTA: 2,                   // 连锁死每只算2只讨伐配额（用户拍「讨伐数X2统计」=防绝迹后配额凑不齐）
+  // ---- 蝴蝶效应（金命格，2026-12-16 用户亲出「杀一只同类全灭」；2026-12-17 改口径=在场同名全灭不影响刷新；常数顶层——JIUSHI 错位雷防复发位） ----
+  BUTTERFLY_QUOTA: 2,                   // 连锁死每只算2只讨伐配额（用户拍「讨伐数X2统计」）
   BUTTERFLY_GAP: 0.2,                   // 白蝴蝶逐只起飞间隔秒
   BUTTERFLY_FLIGHT: 0.45,               // 每只蝴蝶飞行时长秒（12-16 用户两连拍反馈从0.22两度放慢：眼睛要能跟着蝴蝶走；连锁1~2只全程<0.9秒不拖节奏）
 
@@ -2308,7 +2308,7 @@ const Origins = {
     { id: 'shashen', name: '我没那种命', tier: 4, desc: '击杀回6条命' },
     { id: 'gongde',  name: '乱世巨星', tier: 3, desc: '击杀功德获取 +20%' },
     { id: 'xianlin', name: '借过一下', tier: 3, desc: '移速 +15%，技能冷却 -15%' },
-    { id: 'hudie', name: '蝴蝶效应', tier: 4, desc: '杀一只，同类全灭 - 这类妖本局绝迹' },   // 2026-12-16 用户亲出整张卡（名字+金色+机制）：杀一只→场上同 variant 全灭（含异色皮）+该类本局绝迹（spawnWave 摘除）；连锁死算2只讨伐不结账（天雷收账口径+用户拍「讨伐数X2统计」）；硬保底=本房可刷类只剩这类时不连锁不绝迹（关1池[绿,红]连灭两样=断粮软锁）；圈外=妖王/守关/精英/召唤物（词缀妖/变种皮妖=同种成员入锅，12-17 用户实机「杀变种土条子没触发」修）；雷劈不算亲手斩；BUTTERFLY_* 顶层常数
+    { id: 'hudie', name: '蝴蝶效应', tier: 4, desc: '杀一只，在场同类全灭' },   // 2026-12-16 用户亲出整张卡（名字+金色+机制）；2026-12-17 用户改口径「在场的所有同名怪全灭，不影响再次刷新出该类怪物」=绝迹机制退役，desc 同步去掉「本局绝迹」；连锁按同名家族算一家（皮底名，_d 变种皮同家；唤妖师帮手穿燕妖皮=燕妖家、感染同化体=infect 家——账本类≠玩家眼里同类的坑）；圈外只留妖王/守关妖（精英照触发照被扫；杀妖王守关浮字教一次）；连锁死算2只讨伐不结账（天雷收账口径+用户拍「讨伐数X2统计」）；雷劈不算亲手斩；BUTTERFLY_* 顶层常数
     // ---- 禁忌命（红） ----
     { id: 'tidie',   name: '禁忌·向天再借五百年', tier: 5, desc: '每层免死，回 30% 寿命' },
     { id: 'duoshe',  name: '男儿当自强', tier: 5, desc: '攻击 +25%，寿命上限 -2', capCut: 2 },
@@ -4495,12 +4495,10 @@ const Rogue = {
   // 生成一批妖物（波次刷怪共用）：变体按层池抽；精英由房间定额指派（防随机掉包感）
   spawnWave(layer, n, modes) {
     const C = CONFIG.layerCfg(layer);
-    const ext = (this.run && this.run._hudieExtinct) || [];         // 蝴蝶效应绝迹名单：灭绝的类不再刷出（本局，2026-12-16 用户拍）
-    const allowed = (modes ? C.mobPool.filter(v => {                 // 场上特殊模式≤4家（用户令）：模式集外的特殊怪不出
+    const pool = modes ? C.mobPool.filter(v => {                     // 场上特殊模式≤4家（用户令）：模式集外的特殊怪不出
       const b = CONFIG.ROGUE.MOBS[v] && CONFIG.ROGUE.MOBS[v].behavior;
       return !b || modes.indexOf(v) >= 0;
-    }) : C.mobPool).filter(v => ext.indexOf(v) < 0);
-    const pool = allowed.length ? allowed : C.mobPool;
+    }) : C.mobPool;                                                  // 蝴蝶效应绝迹过滤退役（2026-12-17 用户改口径「不影响再次刷新出该类怪物」）
     const vCap = this.run && this.run.mode === 'normal' && layer <= 3 ? 3 : 99;   // 平民前三关变种限流（2026-12-03 用户拍「变种怪前三关最多每波出三个。血量太厚了影响平衡」——控量不控质：bz 档单价不动，超额的直接褪回本体皮）
     const spShare = this.run ? CONFIG.layerRamp(CONFIG.ROGUE.MODES[this.run.mode], 'special', layer, null) : null;   // 邪修前两关特殊怪占比（2026-12-12「看着疯但能过」批）：spawnWave 原是池内等概率，关2 通用池「绿/红/自爆/分裂」一半是一口两条的特殊怪——散修一波杀四五只不显，邪修一波十五六只就是七八只；曲线给了 special 就按占比先分特殊/普通再各抽各的（没给=原样等概率，别的模式别的关零影响）
     const spList = spShare != null ? pool.filter(v => CONFIG.ROGUE.MOBS[v] && CONFIG.ROGUE.MOBS[v].behavior) : null, nmList = spList ? pool.filter(v => !spList.includes(v)) : null;
@@ -7774,22 +7772,22 @@ class RoomScene {
     if (!this._thdTidaoShown) { this._thdTidaoShown = true; this.float('替天行道', '#c8a2ff', m.x, m.y - 44, 12); }   // 每波首只飘一次（不糊屏）
   }
 
-  _hudieTrigger(m, r) {                               // 蝴蝶效应触发判定（2026-12-16 用户亲出「杀一只，同类全灭」）：池类+非圈外+该类本局首杀+非本房最后一类
-    if (m.boss || m.miniboss || m.elite) return;      // 圈外名单：妖王/守关妖/精英（12-17 用户实机「杀变种土条子没触发」修：词缀妖/变种皮妖都是同种成员入锅——词缀按15%概率铺在池内各种上，灭一种不减词缀总量，命硬/小幸运饿不死）
-    const v = m.variant;
-    if (!v || !CONFIG.ROGUE.MOBS[v]) return;          // 只认池里的15类（召唤物不是池里的类）
-    if (!r._hudieExtinct) r._hudieExtinct = [];
-    if (r._hudieExtinct.indexOf(v) >= 0) return;      // 已绝迹（池里已摘，理论到不了=双保险）
-    const pool = CONFIG.layerCfg(this.cfg.layer).mobPool.filter(t => r._hudieExtinct.indexOf(t) < 0);   // 本房可刷类（定角池-绝迹名单）
-    if (pool.indexOf(v) < 0 || pool.length <= 1) return;   // 硬保底：本房可刷类只剩这一类时不连锁不绝迹（关1池[绿,红]连灭两样=断粮软锁）
-    r._hudieExtinct.push(v);
+  _hudieFam(m) {                                      // 同名家族=皮底名（2026-12-17 二修：账本类≠玩家眼里的「同类」——唤妖师帮手账上是 green 却穿燕妖皮、感染同化体账上是 infect，按 variant 连锁就「杀了没反应」）：_d 变种皮去尾算同家，无皮怪=池类本身
+    return String(m.skin || m.variant).replace(/_d$/, '');
+  }
+  _hudieTrigger(m, r) {                               // 蝴蝶效应触发判定（2026-12-16 用户亲出「杀一只，同类全灭」；2026-12-17 用户改口径「在场的所有同名怪全灭，不影响再次刷新出该类怪物」=绝迹/硬保底/刷怪过滤全部退役，纯场上结算）：同形家族连锁
+    if (m.boss || m.miniboss) {                       // 圈外只留妖王/守关妖（终关必须真打+守关房结算拴在它身上）；精英照触发照被扫（卡面「同类全灭」没写除外）；杀妖王守关时浮字教一次
+      if (!r._hudieKingTaught) { r._hudieKingTaught = true; this.float('蝴蝶效应 - 妖王守关不吃', '#9fd8ff', m.x, m.y - 44, 12); }
+      return;
+    }
+    const fam = this._hudieFam(m);
     if (this._hudieWaveSeen !== r.wave) { this._hudieWaveSeen = r.wave; this._hudieShown = false; }   // 新一波：浮字重上膛
     if (!this._hudieShown) { this._hudieShown = true; this.float('蝴蝶效应', '#9fd8ff', m.x, m.y - 44, 12); }   // 每波首只飘一次，触发点上移到这（12-17 修「空连锁无声」：扫不到同类也要有字有蝶）
     if (!r._hudieTaught) { r._hudieTaught = true; this.float('蝴蝶效应 - 斩一只，同类全灭', '#9fd8ff', this.px, this.py - 60, 12); }   // 每局第一次触发教一次（一行一条一个信息）
     let i = 0;
-    for (const t of this.mobs) {                      // 场上同类逐只上蝴蝶（错峰起飞，落到即碎）；尸点飞出=因果链看得见（2026-12-16 用户在「从天而降」和这版之间拍回 B：像追踪弹的误读正是「你的斩击引发连锁」的故事本身）
-      if (t === m || t.dead || t.variant !== v) continue;
-      if (t.boss || t.miniboss || t.elite) continue;
+    for (const t of this.mobs) {                      // 场上同名家族逐只上蝴蝶（错峰起飞，落到即碎）；尸点飞出=因果链看得见（2026-12-16 用户拍回 B）；看皮算一家=帮手/同化体/精英/变种皮全在锅里（12-17 二修）
+      if (t === m || t.dead || t.boss || t.miniboss) continue;
+      if (this._hudieFam(t) !== fam) continue;
       this._hudieFx.push({ x0: m.x, y0: m.y - 20, x1: t.x, y1: t.y - 20, t: -i * CONFIG.BUTTERFLY_GAP, dur: CONFIG.BUTTERFLY_FLIGHT, target: t });
       if (++i >= 8) break;                            // 同屏上限5，8是保险带
     }
@@ -7800,7 +7798,7 @@ class RoomScene {
     if (!m || m.dead) return;                         // 空连锁的独舞蝶 target=null：落到半空自然散，无账可结
     m.dead = true;                                    // 进门先落殡：同 _killMob 口径
     this.mobs = this.mobs.filter(t => t !== m);
-    if (this.quota) this.roomKills += CONFIG.BUTTERFLY_QUOTA;   // 讨伐数X2统计（用户拍：防绝迹后配额凑不齐）
+    if (this.quota) this.roomKills += CONFIG.BUTTERFLY_QUOTA;   // 讨伐数X2统计（用户拍「讨伐数X2统计」）
     this.mobsLeft = this.mobs.length;
     this._spark(m.x, m.y - 14, '#8cc7ff', 16, 75);
     this._ringFx(m.x, m.y - 14, '#8cc7ff', 34, 0.4);    // 落地幽蓝环：连锁死看得见（夜光蓝家族，参照图同色）
