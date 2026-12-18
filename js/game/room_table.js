@@ -296,7 +296,7 @@ Object.assign(RoomScene.prototype, {
       if (canRedraw) {                                // 功德重抽：关≥6每局一次；闸波台禁用（与普通档同款）
         const afford = Save.data.merit >= CONFIG.ROGUE.XIANG_REROLL_COST;
         UI.button(ctx, x + 90, cy + 2, w - 180, 26, `功德重抽 - 余额${Math.floor(Save.data.merit)}`, { id: 'wa_redraw', enabled: afford && !lock, size: 12, color: '#5a4326', border: '#d9b45a' });
-        ctx.fillText('花100功德 - 重抽开局命格', W / 2, cy + 38, w - 36);
+        ctx.fillText('花100功德 - 重抽开局BGM', W / 2, cy + 38, w - 36);
         cy += 48;
       }
     }
@@ -554,7 +554,7 @@ Object.assign(RoomScene.prototype, {
       if (canRedraw) {                                // 功德重抽：关≥6（波16起）每局一次；闸波台禁用（不能拿重玩躲买路钱）；按钮带余额（赵姐盲测：余额全程不可见→已上钮）
         const afford = Save.data.merit >= CONFIG.ROGUE.XIANG_REROLL_COST;
         UI.button(ctx, x + 90, cy + 2, w - 180, 26, `功德重抽 - 余额${Math.floor(Save.data.merit)}`, { id: 'wa_redraw', enabled: afford, size: 12, color: '#5a4326', border: '#d9b45a' });
-        ctx.fillText('花100功德 - 重抽开局命格', W / 2, cy + 38, w - 36);
+        ctx.fillText('花100功德 - 重抽开局BGM', W / 2, cy + 38, w - 36);
       }
       ctx.textAlign = 'left';
   }

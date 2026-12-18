@@ -430,7 +430,8 @@ class RoomScene {
     this._tagEliteList(list);
     this._tagBuffList(list, !this._buffTagged || Origins.has(Rogue.run, 'taozhai'));   // 讨债：每波必带词缀；常规只保底首秀窝
     this._buffTagged = true;
-    let sp = this._spawnPoints().filter(p => U.dist(p.x, p.y, this.px, this.py) > 80);
+    const minSpawn = (this.cfg.layer === 1 && Rogue.run.wave === 1 && !Rogue.run._tutorial) ? 150 : 80;   // 开局第一波刷点保底拉远（2026-12-18 阿澈第1轮「第一波5秒撞上贴脸刷的妖暴毙」：80px 手一动就撞脸上，150≈两步路程留反应窗；教学关本来不刷怪不参与）
+    let sp = this._spawnPoints().filter(p => U.dist(p.x, p.y, this.px, this.py) > minSpawn);
     if (Rogue.run.mode === 'normal' && this.cfg.layer === 1 && Rogue.run.wave <= 2)   // 头两波刷点压进 300 脱战线内：300 外的怪每帧被「追丢脱战」解掉战意，最近怪锁战意也压不过它（room.js:1528 后手于 :634），站桩不动的玩家眼前永远没怪走近、波卡死——怪减到 3 只后此局才高发（2026-12-08 验「修2」发现）
       sp = sp.filter(p => U.dist(p.x, p.y, this.px, this.py) <= 260);
     const pool = sp.length ? sp : this._spawnPoints();
@@ -460,7 +461,8 @@ class RoomScene {
 
   _spawnMobs(list) {
     const sp0 = this._spawnPoints();
-    const spf = sp0.filter(p => U.dist(p.x, p.y, this.px || 180, this.py || 400) > 80);   // 随机点位也避开玩家
+    const minSpawn = (this.cfg.layer === 1 && Rogue.run.wave === 1 && !Rogue.run._tutorial) ? 150 : 80;   // 开局第一波同款保底（2026-12-18 阿澈第1轮，见补波处注）
+    const spf = sp0.filter(p => U.dist(p.x, p.y, this.px || 180, this.py || 400) > minSpawn);   // 随机点位也避开玩家
     const sp = spf.length ? spf : sp0;
     list.forEach((m, i) => {
       const s = this._mobStats(m.variant, this.cfg.layer, { elite: m.elite, miniboss: m.miniboss, buff: m.buff, skin: m.skin });
@@ -645,6 +647,7 @@ class RoomScene {
       (this.modal && (['bag', 'gift', 'contract', 'tip', 'debut', 'awaken'].includes(this.modal.kind) || this.modal._keepDoors ||
         (this.modal.kind === 'event' && this.modal.encounter)));
     if (paused) {
+      if (this.modal && this._skillCutT > 0.32) this._skillCutT = 0.32;   // 弹窗开门：技能立绘立即进收尾滑出（2026-12-18 阿澈第1轮：2秒立绘压住奇遇弹窗第三个选项钮，17_skill_result.png 实锤；必杀切屏照 2026-12-10 拍板照演满不动）
       if (this._blastFlash > 0) this._blastFlash = Math.max(0, this._blastFlash - dt);   // 爆后弹出升级等弹窗时，让施法演出自然淡出收尾不卡屏
       if (this._castGlowT > 0) this._castGlowT = Math.max(0, this._castGlowT - dt);
       if (this._castTitleT > 0) this._castTitleT = Math.max(0, this._castTitleT - dt);
@@ -893,7 +896,7 @@ class RoomScene {
       // ---- 天降奇石（2026-11-25 用户拍板）：每波随机落一颗，走过去摸；集满3~4颗（每轮重掷，2026-12-15 用户拍「3-4颗就能发动」）灭杀技就绪，手点清屏 ----
     if (this._wipeCutT > 0) this._wipeCutT -= dt;     // 必杀切屏走表挪出闸门（2026-12-10：原先挂在 !this.modal 里，弹窗一开就冻屏）
     if (this._wipeWait > 0) this._wipeWait -= dt;   // 清屏后的等待：金光驻留，缓一拍再进下一波
-      if (!this.modal && this.waveMode && !this.bossWave) {
+      if (!this.modal && this.waveMode && !this.bossWave && !Rogue.run._tutorial) {   // 教学关不落石（2026-12-18 阿澈第1轮：奇石教学弹窗盖住四步清单打断练习；退教学后第一波照常掷石头）
         const r1 = Rogue.run, ST = CONFIG.ROGUE.STONE;
         if (this._stoneWave !== r1.wave) {            // 新波开：掷这一波掉不掉（约75%）
           this._stoneWave = r1.wave;
@@ -2011,6 +2014,11 @@ class RoomScene {
     const R = CONFIG.ROOM;
     const bid = UI.hit(x, y);
     if (bid) { this.onClick(x, y); return; }          // 按钮/弹窗优先
+    if (this.modal && this.modal.kind === 'bag') {    // 行囊面板点外面=合上（2026-12-18 阿澈第1轮：唯一关闭口是字小的「合上」钮还被看成「台上」，点外面/点底栏都不关=卡「关不掉」十几秒）；面板矩形同 drawBag 的 20,78,320,500，改面板先改两处
+      const bx = (CONFIG.LOGICAL_W - 320) / 2, by = 78;
+      if (x < bx || x > bx + 320 || y < by || y > by + 500) this.modal = null;
+      return;                                         // 面板开着：点里面空白不走路不误关
+    }
     {   // 顶栏的数（功德/灵力/战力）：点一下飘一句说明，3 秒内不重复；有句子的数才接这一下，接住了就不算点地走路
       const k = !this.modal && this.state === 'fight' ? this._numAt(x, y) : null;
       if (k) { if (!(this._numTipT > 0)) { this._numTipT = 3; this._numTip(k); } return; }
@@ -2705,6 +2713,7 @@ class RoomScene {
       Rogue.run._eqShieldLeft = Math.max(0, Rogue.run._eqShieldLeft - Math.min(Rogue.run._eqShieldLeft, ab));   // 装备耐久先耗（12-04 用户拍：掉了无法恢复跟耐久一样）
     }
     const kn = src ? ((src.boss || src.miniboss) && src.bossName ? src.bossName : (src.behavior && DEBUT_NAMES[src.behavior] || src.name)) : null;   // 凶手名跟头顶名走：行为怪报首见名（自爆妖），普通怪才报皮肤名（2026-12-10 修）
+    this._lastKiller = kn;                            // 记下最近一口的凶手：死亡结算屏要报「碰死你的是谁」（2026-12-18 阿澈第1轮：掉命浮字带凶手名在，但一条命秒死时浮字和结算屏同帧被盖掉，两次死都不知道被谁碰）
     if (ab >= nHeart) {                               // 盾全挡：一滴不掉
       SkillFx.play('sig_shield', this, {});
       this.float(kn ? `${kn}打过来 - 盾挡${nHeart}条命` : `盾挡${nHeart}条命`, '#6ab4f0', this.px, this.py - 34);
@@ -3329,7 +3338,7 @@ class RoomScene {
       if (s > (r._growthSeen && r._growthSeen[id] || 0)) {
         r._growthSeen = r._growthSeen || {};
         r._growthSeen[id] = s;
-        this.banner = { text: `命格蜕变 - ${o.names[s]}（${Origins.TIERS[1 + s]}）`, t: 3 };
+        this.banner = { text: `BGM蜕变 - ${o.names[s]}`, t: 3 };   // （阶名）摘掉：阶名退役后空档会画出空括号（2026-12-18 用户拍阶名退役）；头一词随 BGM 批换
         this.float(`★ ${o.names[s]} 蜕变 - ${o.descs[s]}`, '#ffd166', 180, this.mapY + 140, 14);
         Sfx.play('event');
       }
@@ -3406,7 +3415,7 @@ class RoomScene {
       if (bid === 'tipBet') {                         // 怂恿offer「邪道人人如龙」：先弹转投说明与代价，再问一次「转不转」才转（2026-12-03 用户拍「再询问一次」——老周第9轮：说明弹窗只有确定没有反悔路=「那是上套」）
         this.modal = {
           kind: 'tip',
-          texts: ['这就转投邪修模式？ - 整局重开，这局进度清零 - 开局可选高级命格 - 开局送高级宝物一件'],
+          texts: ['这就转投邪修模式？ - 整局重开，这局进度清零 - 开局可选高级BGM - 开局送高级宝物一件'],
           launchLever: true, confirmBet: true, after: this.modal.after,
         };
         return;
@@ -3638,13 +3647,13 @@ class RoomScene {
           const ask = this._waveModal || null;
           this._waveModal = null;
           this.modal = ask;
-          this.banner = { text: `命格更替 - ${o.name}`, t: 2.5 };
+          this.banner = { text: `BGM更替 - ${o.name}`, t: 2.5 };
           return;
         }
         const next = this.modal.nextLayer;
         this.modal = null;
         Main.startNextLayer(next);
-        if (Main.room) Main.room.banner = { text: `命格更替 - ${o.name}`, t: 2.5 };
+        if (Main.room) Main.room.banner = { text: `BGM更替 - ${o.name}`, t: 2.5 };
       }
       return;
     }
@@ -5001,9 +5010,9 @@ class RoomScene {
       UI.panel(ctx, x, y, w, h, { border: `hsl(${hue},85%,62%)`, corner: `hsl(${(hue + 60) % 360},85%,62%)`, color1: '#181c32' });
       ctx.textAlign = 'center';
       ctx.font = 'bold 17px "Microsoft YaHei", sans-serif'; ctx.fillStyle = `hsl(${hue},85%,68%)`;   // 行1：七彩命·命格融合（霓虹色随帧转）
-      ctx.fillText('七彩命·命格融合', W / 2, y + 42);
-      ctx.font = 'bold 22px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#fff';                     // 行2：命格名
-      ctx.fillText('普通人罢了', W / 2, y + 86);
+      ctx.fillText('神曲·BGM融合', W / 2, y + 42);
+      ctx.font = 'bold 22px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#fff';                     // 行2：命格名（读卡名：2026-12-18 起不写死，改名自动跟；此前写死「普通人罢了」漏跟了用户改名「天命最高」）
+      ctx.fillText(Origins.byId('putongren').name, W / 2, y + 86);
       ctx.font = '12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#c9cede';                       // 行3：当前阶效果一行（数字实时）
       const pn = CONFIG.PUTONG_BASE + Origins.pstage(r) * CONFIG.PUTONG_STAGE;
       UI.chunk(`每持有1张白阶心法，攻击+${pn}%`, 17).slice(0, 3).forEach((ln, i) => ctx.fillText(ln, W / 2, y + 120 + i * 18));
@@ -5108,7 +5117,7 @@ class RoomScene {
       if (note) { ctx.font = `11px ${F}`; ctx.fillStyle = '#8f96b3'; ctx.fillText(note, W / 2, cy, w - 36); cy += 16; }
       if (loot.length) { ctx.font = `11px ${F}`; ctx.fillStyle = '#a8b3d8'; for (const ln of loot) { ctx.fillText(ln, W / 2, cy); cy += 15; } }
       for (const [card, label, d2, name, color] of [
-        [o, '已解锁新命格', desc, o && o.name, o && (Origins.TIER_COLOR[o.tier] || '#fff')],
+        [o, '已解锁新BGM', desc, o && o.name, o && (Origins.TIER_COLOR[o.tier] || '#fff')],
         [tt, '已解锁新心法', tdesc, tt && (tt.cls ? `${Talents.CLS_TAG[tt.cls]}·${tt.name}` : tt.name), tt && (Talents.TIER_COLOR[tt.tier] || '#fff')],
       ]) {                                            // 两块解锁提示：金字一句（「已解锁新命格」句子用户给；心法那句是同句换名词）+ 名字用自己的品阶色（用户令）+ 效果
         if (!card) continue;
@@ -5137,7 +5146,7 @@ class RoomScene {
       else ctx.fillText('HP 已回满 - 深入一层妖气+1，奖励倍率上浮', W / 2, y + 88);
       if (M.unlocked) {                                // 打过关底妖王新解锁一档：金字报一句（句子用户 2026-12-02 给「已解锁新命格」）；闸口那屏挤，顶掉头回过闸的吐槽那一行
         ctx.font = 'bold 12px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#ffd166';
-        ctx.fillText('已解锁新命格', W / 2, y + (gate ? 106 : 124));
+        ctx.fillText('已解锁新BGM', W / 2, y + (gate ? 106 : 124));
       }
       if (gate) {                                      // 庄家 lore：赌坊定律 + 头回过闸的吐槽
         ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8a7a4a';
@@ -5170,7 +5179,7 @@ class RoomScene {
     } else if (M.kind === 'redraw') {
       // 命格重玩：重抽三选一（功德已扣，挂机不代点，玩家必须亲手挑）
       ctx.font = 'bold 18px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#c8a2ff';
-      ctx.fillText('命格重抽 - 三选一', W / 2, 130);
+      ctx.fillText('BGM重抽 - 三选一', W / 2, 130);
       M.picks.forEach((o, i) => {
         const x = 24 + i * 106, y = 160, w = 100, h = 210;
         const tc = Origins.TIER_COLOR[o.tier];
@@ -5178,8 +5187,10 @@ class RoomScene {
         UI.panel(ctx, x, y, w, h, { border: tc + 'aa', corner: tc, color1: '#181c32' });
         ctx.fillStyle = tc; ctx.fillRect(x + 9, y + 4, w - 18, 3);
         ctx.textAlign = 'center';
-        ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = tc;
-        ctx.fillText(Origins.TIERS[o.tier], x + w / 2, y + 24);
+        if (Origins.TIERS[o.tier]) {                // 阶名只留七彩「神曲」（2026-12-18 用户拍，同开局卡）
+          ctx.font = '10px "Microsoft YaHei", sans-serif'; ctx.fillStyle = tc;
+          ctx.fillText(Origins.TIERS[o.tier], x + w / 2, y + 24);
+        }
         const nm = (o.name || '').split('·');
         const tierLead = nm.length >= 2 && (Origins.TIERS[o.tier] || '').indexOf(nm[0]) === 0;
         ctx.font = 'bold 17px "Microsoft YaHei", sans-serif'; ctx.fillStyle = tc;   // 名字用自己的品阶色（2026-12-02 用户令）；阶词卡顶已有只画本名，压进卡宽（原样溢出卡框，2026-12-03 用户拍「字全在框外面不合适」）

@@ -415,7 +415,7 @@ const Main = {
       const r = Rogue.run;
       if (r.mode === 'normal' && !r.trial && !r._recruitShown && layer >= 2) {   // 试炼场（调试）不弹怂恿
         r._recruitShown = true;
-        r._recruitTips = ['老实修仙，很枯燥吧？ 你修仙的钱我出了， 进邪修模式， 额外送一个金色命格！'];   // 空格=断行点（弹窗按空格排 4 行）；仅放怂恿本身；转投说明只在玩家点「开启邪修」后弹（2026-12-03 修：原先排第二条，点「不碰理财产品」反而弹出来）
+        r._recruitTips = ['老实修仙，很枯燥吧？ 你修仙的钱我出了， 进邪修模式， 额外送一首金色BGM！'];   // 空格=断行点（弹窗按空格排 4 行）；仅放怂恿本身；转投说明只在玩家点「开启邪修」后弹（2026-12-03 修：原先排第二条，点「不碰理财产品」反而弹出来）；量词一个→一首+名词随 2026-12-18 BGM 批
       }
     }
     {   // 读狗过了第一关：庄家摊牌三份契三选一（用户定：过一关再弹，信息量不压新手）
@@ -441,7 +441,7 @@ const Main = {
       this.room._fuseBack = this.room.state === 'fight' ? 'fight' : this.room.state;
       this.room.state = 'fuse';
       this.room.modal = { kind: 'fuse' };
-      this.room.float('命格融合 - 普通人罢了', '#ffffff', 180, 240, 14);
+      this.room.float('BGM融合 - ' + Origins.byId('putongren').name, '#ffffff', 180, 240, 14);   // 读卡名不写死（2026-12-18：此前写死「普通人罢了」漏跟了用户改名「天命最高」）
     }
     return true;
   },
@@ -500,6 +500,7 @@ const Main = {
     if (!vowed && r._deaths === 1 && !r.trial) {               // 本局首死仁慈：不结算——保留续玩档，可原地重打本房（【不入轮回】的局连这道闸也没有：绿钮就是另一场复活）
       this.settle = {
         death: true, retry: true, layer: r.layer, wave: r.wave, lv: r.lv, kills: r.kills, merit: 0,
+        killer: this.room && this.room._lastKiller || null,   // 碰死你的妖上结算屏（2026-12-18 阿澈第1轮：两次死都不知道被谁碰）
         equip: Rogue.equipList(r),
         origin: r.origin ? Origins.byId(r.origin) : null,   // 首败屏照 finishRun 如实列命格/功法/行囊（原先硬编码置空，功法与行囊两行不显示，2026-12-01 实测）
         newCodex: [],                                      // 图鉴新录留到真结算时再取，这里不提前取空
@@ -511,7 +512,7 @@ const Main = {
       return;
     }
     const res = Rogue.finishRun('death');
-    this.settle = { ...res, death: true };
+    this.settle = { ...res, death: true, killer: this.room && this.room._lastKiller || null };   // 凶手同行（2026-12-18 阿澈第1轮）
     this.scene = 'settle';
   },
 
@@ -527,7 +528,7 @@ const Main = {
   // 首败放弃：按死亡结算（功德入账、续玩档作废）回山门
   abandonRun() {
     const res = Rogue.finishRun('death');
-    this.settle = { ...res, death: true };
+    this.settle = { ...res, death: true, killer: this.room && this.room._lastKiller || null };   // 凶手同行（2026-12-18 阿澈第1轮）
     this.scene = 'menu';
   },
 
