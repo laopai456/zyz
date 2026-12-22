@@ -43,14 +43,15 @@ const Sfx = {
     s.start(c.currentTime + delay);
   },
 
-  play(name) {
+  // k：只有 'die' 用——连斩内第几杀（0 起），逐杀升半音、最多升一个八度，断了从头数（2026-12-19 打击感包）
+  play(name, k = 0) {
     if (!this.enabled) return;
     if (!this.ensure()) return;
     switch (name) {
       case 'atk':     this.tone(620, 0.06, 'square', 0.05, 380); break;
       case 'skill':   this.tone(740, 0.09, 'square', 0.06, 980); this.noise(0.06, 0.04); break;
       case 'heal':    this.tone(523, 0.1, 'sine', 0.06, 660); this.tone(784, 0.12, 'sine', 0.05, 0, 0.08); break;
-      case 'die':     this.tone(440, 0.14, 'square', 0.06, 110); this.noise(0.1, 0.05); break;
+      case 'die':     { const f = 440 * Math.pow(2, Math.max(0, Math.min(12, Math.floor(k) || 0)) / 12); this.tone(f, 0.14, 'square', 0.06, f / 4); this.noise(0.1, 0.05); break; }   // k=0 时与原音一模一样（440→110）
       case 'hurt':    this.tone(200, 0.16, 'sawtooth', 0.07, 80); break;
       case 'levelup': [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.12, 'square', 0.06, 0, i * 0.09)); break;
       case 'chest':   [659, 830, 988].forEach((f, i) => this.tone(f, 0.1, 'square', 0.055, 0, i * 0.07)); break;

@@ -59,6 +59,8 @@ class RoomScene {
     this.t0 = 0;
     this.shake = 0;                                   // 受击震屏强度（像素，随时间衰减）
     this.hurtFx = 0;                                  // 受伤红晕强度 0~1
+    this._streak = 0; this._streakT = 0; this._streakPop = 0;   // 连斩计数 / 距断还剩几秒 / 上屏弹一下的进度（纯表现，不碰任何数值；参数 CONFIG.ROGUE.STREAK）
+    this._hitDir = null;                              // 受击方向指示 {a: 朝凶手的角度, t: 1→0}（时长 CONFIG.PLAYER.HIT_DIR_T）
     this.parts = [];                                  // 粒子/光环/剑痕特效
     this.zones = [];                                  // 符修燃灯符阵（地面灼烧区）
     this.hazards = [];                                // v9 关卡机制：陨石/毒沼预警圈（+天打雷劈的紫圈）
@@ -573,6 +575,12 @@ class RoomScene {
     this.floats.push(new FloatText(x, y, text, color, { size, ...opts }));   // opts：说明句要停得久、飘得慢（dur/vy）
   }
   _hitstop(s) { this.hitstop = Math.max(this.hitstop || 0, s); }   // 顿帧：世界短暂定格（打击感）
+  _streakStyle(n) {                                    // 连斩计数的样子：越连越大越红（纯表现）
+    if (n >= 50) return { c: '#ff6b81', s: 20 };
+    if (n >= 20) return { c: '#ff9f6b', s: 18 };
+    if (n >= 10) return { c: '#ffd166', s: 17 };
+    return { c: '#e6eaf4', s: 15 };
+  }
   inMap(x, y) { return x > 8 && x < CONFIG.ROOM.COLS * CONFIG.ROOM.TILE - 8 && y > this.mapY + 8 && y < this.mapY + this.MH - 8; }
   _ended() { return this.state === 'dead' || this.state === 'win' || (typeof Main !== 'undefined' && (Main.scene !== 'room' || Main.room !== this)); }
 
@@ -663,6 +671,10 @@ class RoomScene {
       }
       return;
     }
+
+    if (this._streakT > 0) { this._streakT -= dt; if (this._streakT <= 0) { this._streakT = 0; this._streak = 0; } }   // 连斩走表：窗口内没再斩就断（顿帧/弹窗/技能定格期间本函数走不到这里=不走表，看卡不亏连斩）
+    if (this._streakPop > 0) this._streakPop = Math.max(0, this._streakPop - dt * 6);
+    if (this._hitDir) { this._hitDir.t -= dt / CONFIG.PLAYER.HIT_DIR_T; if (this._hitDir.t <= 0) this._hitDir = null; }
 
     // 氪佬护底：功德恒不为负（有钱人透支不了这个字）——每帧钳制自愈，永远用得了道具
     if (Rogue.run.mode === 'whale' && Rogue.run.merit < 0) Rogue.run.merit = 0;
@@ -2703,6 +2715,7 @@ class RoomScene {
     this.playerFlash = 1;
     this.shake = 5;
     this.hurtFx = 0.8;
+    if (src && src.x != null && src.y != null) this._hitDir = { a: Math.atan2(src.y - this.py, src.x - this.px), t: 1 };   // 受击方向指示：记下凶手在哪边，主角四周朝那边亮一道红弧（2026-12-19 阿澈第1轮「两次死都不知道被谁从哪个方向碰」）；地形机关没有凶手=不出弧
     this._hitstop(0.02);
     Sfx.play('hurt');
     const shBefore = rH.shield || 0;                  // 盾破检测基线（以盾为刃「盾破瞬间爆一圈」用）
@@ -2965,6 +2978,13 @@ class RoomScene {
     const r = Rogue.run;
     if (Origins.has(r, 'hudie')) this._hudieTrigger(m, r);   // 蝴蝶效应：进正常结算的刀都算「亲手斩」（雷劈在上门分岔已走掉，连锁死不进 _killMob）
     this._hitstop(m.boss ? 0.09 : 0.045);             // 顿帧：击杀定格
+    {   // 连斩计数（纯表现，2026-12-19 打击感包）：走进击杀出口的都算，窗口从这一杀重新起算；雷劈/蝴蝶连锁在上一行已经分岔走掉=不算斩（同「算配额不算斩妖」口径）
+      const SK = CONFIG.ROGUE.STREAK;
+      this._streak = (this._streakT > 0 ? this._streak : 0) + 1;
+      this._streakT = SK.window;
+      this._streakPop = 1;
+      if (SK.milestones.includes(this._streak)) this.float(`连斩 ×${this._streak}`, this._streakStyle(this._streak).c, this.px, this.py - 72, 17, { dur: 1.3 });
+    }
     this.shake = Math.max(this.shake, m.boss ? 6 : 2);
     this.mobs = this.mobs.filter(t => t !== m);
     this._yaochao = (this._yaochao || 0) + 1;                       // 妖潮：房内连击计数
@@ -3050,7 +3070,9 @@ class RoomScene {
     // 死亡碎裂粒子（按妖物主色）
     const col = { green: '#2ecc71', red: '#e74c3c', purple: '#9b59b6', gold: '#f1c40f' }[m.variant] || '#fff';
     this._spark(m.x, m.y - 14, col, 16, 80);
-    Sfx.play('die');
+    this._ringFx(m.x, m.y - 14, '#fff3c4', Math.round(24 * (m.scale || 1.65)), 0.22, col);   // 击杀光环：妖倒下那一下炸一圈（原只有火星，暗底上不起眼——2026-12-19 打击感包）
+    this._ringFx(m.x, m.y - 14, '#ffffff', Math.round(14 * (m.scale || 1.65)), 0.13);      // 里圈白闪：外圈单独一圈细线摆场实拍偏弱，叠一层更小更快的白圈才有「炸开」的分量
+    Sfx.play('die', this._streak - 1);                // 连斩内逐杀升半音（最多升一个八度），断了从头数
     this.float(`+${drop.xp || CONFIG.ROGUE.XP_PER_KILL}经验`, '#a8e6cf', m.x, m.y - 34, 11);
     this.float(`+${drop.merit}功德`, '#ffd166', m.x + 8, m.y - 20, 11);
     if (drop.shenli > 0) this.float(`+${drop.shenli}灵力`, '#c8a2ff', m.x - 8, m.y - 46, 11);
@@ -4473,6 +4495,33 @@ class RoomScene {
     if (this.hurtFx > 0) {
       ctx.fillStyle = `rgba(255,60,80,${(0.22 * this.hurtFx).toFixed(3)})`;
       ctx.fillRect(0, this.mapY, W, this.MH);
+    }
+    if (this._hitDir && this.state === 'fight') {      // 受击方向指示（2026-12-19 阿澈第1轮）：主角四周朝凶手方向亮一道红弧，边淡边散开；时长 CONFIG.PLAYER.HIT_DIR_T
+      const hd = this._hitDir, a = hd.a, rr = 34 + (1 - hd.t) * 10, [hx, hy] = this._heroPos(performance.now());
+      ctx.save();
+      ctx.translate(hx, hy);
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = `rgba(255,70,95,${(0.95 * Math.min(1, hd.t * 1.8)).toFixed(3)})`;
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(0, 0, rr, a - 0.62, a + 0.62); ctx.stroke();
+      ctx.strokeStyle = `rgba(255,226,140,${(0.9 * hd.t).toFixed(3)})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, rr, a - 0.3, a + 0.3); ctx.stroke();
+      ctx.restore();
+    }
+    if (this._streak >= CONFIG.ROGUE.STREAK.showAt && this.state === 'fight') {   // 连斩计数：右上角顶栏正下方；每斩一只弹一下，窗口只剩最后一秒时闪（要断了，赶紧再斩）
+      const SK = CONFIG.ROGUE.STREAK, st = this._streakStyle(this._streak), txt = `连斩 ×${this._streak}`;
+      ctx.save();
+      ctx.globalAlpha = this._streakT < 1 ? 0.45 + 0.55 * Math.abs(Math.sin(this._streakT * 14)) : 1;
+      ctx.translate(W - 10, this.mapY + 20);
+      const pop = 1 + 0.5 * this._streakPop;           // 出手那一下 1.5 倍缩回原大
+      ctx.scale(pop, pop);
+      ctx.font = `bold ${st.s}px "Microsoft YaHei", sans-serif`;
+      ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+      ctx.lineWidth = 3; ctx.strokeStyle = this._streakPop > 0.6 ? '#ffffff' : 'rgba(0,0,0,0.75)';   // 弹的那一下描白边=「又斩到一只」
+      ctx.strokeText(txt, 0, 0);
+      ctx.fillStyle = st.c; ctx.fillText(txt, 0, 0);
+      ctx.restore();
     }
     {   // 濒死红晕：血线三成以下持续脉动（过程感——危险是看得见的，不是突然力尽身陨）
       const rD = Rogue.run, mhD = Talents.maxHp(rD);

@@ -114,6 +114,11 @@ const Origins = {
   byId(id) { return this.DATA.find(o => o.id === id); },
   has(r, id) { return !!r && (r.origin === id || r.origin2 === id); },
   unlocked(o) { return Save.tierOpen(o.tier); },
+  // 卡池深浅（纯提示，2026-12-19 阿澈第1轮：主留存钩子「打过关底妖王逐档解锁」第一小时够不到，也没人知道后面还有多少）：这个模式抽得到的卡里已解锁几张/共几张；七彩不算（永不入池）
+  poolCount(mode) {
+    const all = this.DATA.filter(o => o.tier < 6 && (!o.modes || o.modes.includes(mode)));
+    return { have: all.filter(o => this.unlocked(o)).length, all: all.length };
+  },
   // 三类标（2026-12-15 用户拍「命格：可融合，可成长，或者即战力这样的区分提示」）：一词一类，原样上卡
   cat(o) {
     if (o.growth || o.gmerit) return '可成长';   // 五绿波数蜕变 + 功德/吃丹成长（九世/天雷/丹固醇/七彩）

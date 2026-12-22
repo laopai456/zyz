@@ -126,6 +126,11 @@ const Save = {
     const i = (D.bossAt || []).indexOf(layer);
     return i >= 0 ? Math.min(4, 3 + i) : 0;
   },
+  // 下一档还差哪个妖王（纯提示用，2026-12-19 阿澈第1轮）：紫=第一个关底位、金=第二个关底位、红=终关，口径同 unlockTierAt；返回 [层位, 档位]，全开完返回 null
+  nextBossTier(run) {
+    const D = CONFIG.diffOf(run), ba = D.bossAt || [], cur = this.data.unlocks.boss || 0;
+    return [[ba[0], 3], [ba[1], 4], [D.layers, 5]].filter(s => s[0]).find(s => s[1] > cur) || null;
+  },
   // 打过关底妖王时记一笔（试炼局不记，调用方把关）；返回这次新解锁的档位，没新增返回 0
   recordBoss(layer, run) {
     const tier = this.unlockTierAt(layer, run);

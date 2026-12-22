@@ -622,6 +622,11 @@ const MenuUI = {
     this._title(ctx, '选择你的专属BGM提升战力', 66, 26);   // 2026-12-18 用户定稿加长版（当日先拍「选 择 你 的 B G M」后又给这句替换；原「命 格 天 定」；10 CJK+3 拉丁≈314px，360 宽居中放得下）
     ctx.textAlign = 'center';
     this._goldLine(ctx, '在我的BGM里没人能打败我', W / 2, 520, 18);   // 2026-12-18 用户亲出（原「十局九输？我即是那十分之一」）；镶金+卡区下方空白位置不动
+    if (Rogue.run.mode === 'normal' && !Rogue.run.trial) {   // 卡池深浅（2026-12-19 阿澈第1轮）：三选一只抽得到已解锁的，这里报一句还锁着多少；仙二代/邪修整档挑卡不出
+      const pc = Origins.poolCount('normal');
+      ctx.font = '11px "Microsoft YaHei", sans-serif'; ctx.fillStyle = '#8a94c4';
+      ctx.fillText(`已解锁 BGM ${pc.have}/${pc.all}`, W / 2, 98);
+    }
     D.picks.forEach((o, i) => {
       const v = Origins.view(o, Rogue.run);           // 成长命格显示当前阶段（起手=绿）
       const x = 24 + i * 106, y = 118, w = 100, h = 250;
@@ -1044,11 +1049,16 @@ const MenuUI = {
     const nTal = tal.length, nEq = talEq.length;
     const nMisc = (S.gongfa && S.gongfa.length ? 1 : 0) + (S.items && S.items.length ? 1 : 0) + (S.newCodex && S.newCodex.length ? 1 : 0) + (S.unlocked ? 2 : 0) + (S.unlockedTalent ? 2 : 0);   // 解锁那档占两行一块：金字一句 + 那张卡（命格一块、心法一块）
     const talH = nTal > 5 ? Math.ceil(nTal / 4) * 16 : nTal ? nTal * 17 : 15;   // 超过5条打包写×数字（用户定），否则屏幕装不下
+    // 解锁预告 + 卡池深浅只对散修出（2026-12-19 阿澈第1轮：主留存钩子「打过关底妖王逐档解锁新BGM」第一小时够得到却没人知道有奖）：仙二代/邪修开局整档挑卡不看解锁（draw3），写了反而对不上
+    const poolRun = !!Rogue.run && Rogue.run.mode === 'normal' && !Rogue.run.trial;
+    const nextTier = poolRun ? Save.nextBossTier(Rogue.run) : null;
+    const poolH = poolRun ? (nextTier ? 18 : 0) + 16 : 0;
     let contentH = (!S.retry && !S.win && !S.cashout && st.paid != null ? 21 : 42) + flavor.length * 18   // 只有纯死亡屏（无重打）是「倒在了」一行；重打屏还多一行「本局功德 +0」，要按两行算——原先按一行算，面板矮 21px，末尾的功法/行囊行被挤掉（2026-12-01 实测）     // 正账 + 梗行
       + 18 + talH                                                                    // 心法节
       + 18 + (nEq ? Math.min(nEq, 4) * 16 + (nEq > 4 ? 15 : 0) : 15)                 // 装备节
       + nMisc * 16
-      + (S.death && S.killer ? 18 : 0);                                              // 凶手行占位（2026-12-18 阿澈第1轮，画在「倒在了」下面）
+      + (S.death && S.killer ? 18 : 0)                                              // 凶手行占位（2026-12-18 阿澈第1轮，画在「倒在了」下面）
+      + poolH;                                                                      // 解锁预告一行 + 卡池计数一行（排在清单最末：面板挤时先让位的是它们，不动原有内容）
     const h = Math.max(300, Math.min(400, 96 + contentH + 58));   // 面板随内容伸缩：空屏不空转，满屏截断兜底
     UI.panel(ctx, x, y, w, h, { border: S.win ? '#4a9a6a' : S.cashout ? '#9a8a4a' : '#9a4a5a', corner: S.win ? '#66cc88' : S.cashout ? '#e8d9a0' : '#ff8a9a' });
     ctx.textAlign = 'center';
@@ -1153,6 +1163,11 @@ const MenuUI = {
         UI.richLine(ctx, [{ text: (ut.cls ? `${Talents.CLS_TAG[ut.cls]}·${ut.name}` : ut.name) + ' - ', color: Talents.TIER_COLOR[ut.tier] || '#fff', font: F12B }, { text: ut.desc, color: '#c9cede', font: F12 }], W / 2, cy, w - 24);
         cy += 16;
       }
+    }
+    if (poolRun) {                                      // 解锁预告（下一档差哪个妖王）+ 卡池深浅（已解锁几张/共几张）：放在清单最末、按钮正上方——决定「再来一把」之前最后读到的一句
+      if (nextTier) line(`打过第 ${nextTier[0]} 关妖王 - 解锁新BGM`, '#ffd166', F12B, 18);
+      const pc = Origins.poolCount('normal');
+      line(`已解锁 BGM ${pc.have}/${pc.all}`, '#8a94c4', F12, 16);
     }
     if (S.retry) {
       UI.button(ctx, x + 24, y + h - 46, 124, 36, '我命由我不由天', { id: 'retryRoom', color: '#1f6f43', border: '#7fce9e', size: 12 });

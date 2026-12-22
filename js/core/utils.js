@@ -33,6 +33,7 @@ class FloatText {
     this.x = x; this.y = y; this.text = text; this.color = color;
     this.t = 0; this.dur = opts.dur || 1.0;
     this.size = opts.size || 12; this.vy = opts.vy ?? -28;
+    this.pop = /^(?:-\d|[^\s-]{1,6} -\d)/.test(text);   // 只有伤害/掉命数字出场才弹一下：「-7」「-1条命 - 妖名」，以及带短标签的「破甲 -12」；击杀掉落三连字上下只隔 14px，放大就叠成一团（2026-12-19 实拍后收窄）
     this.dead = false;
   }
   update(dt) { this.t += dt; if (this.t >= this.dur) this.dead = true; }
@@ -43,9 +44,9 @@ class FloatText {
     ctx.font = `bold ${this.size}px "Microsoft YaHei", sans-serif`;
     ctx.textAlign = 'center';
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.7)';
-    ctx.strokeText(this.text, this.x, y);
-    ctx.fillStyle = this.color;
-    ctx.fillText(this.text, this.x, y);
+    const pop = this.pop && this.t < 0.12 ? 1.35 - 0.35 * (this.t / 0.12) : 1;   // 出场头 0.12 秒从 1.35 倍缩回原大：伤害数字「砸」出来（2026-12-19 打击感包；原一出生就是原大=没出手感）
+    if (pop !== 1) { ctx.save(); ctx.translate(this.x, y); ctx.scale(pop, pop); ctx.strokeText(this.text, 0, 0); ctx.fillStyle = this.color; ctx.fillText(this.text, 0, 0); ctx.restore(); }
+    else { ctx.strokeText(this.text, this.x, y); ctx.fillStyle = this.color; ctx.fillText(this.text, this.x, y); }
     ctx.globalAlpha = 1;
   }
 }
